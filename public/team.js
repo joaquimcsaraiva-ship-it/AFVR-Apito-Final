@@ -156,7 +156,12 @@ const teamStandings =
       );
     }
 
-    const matches = await response.json();
+    const searchMatches = await response.json();
+
+    const matches = searchMatches.filter(match =>
+      isSameTeam(match.homeTeam, teamName) ||
+      isSameTeam(match.awayTeam, teamName)
+    );
 
 const competitionsResponse =
   await fetch("/api/competitions");
