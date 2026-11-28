@@ -11,6 +11,7 @@
   "typecheck": "tsc --noEmit",
   "build": "tsc",
   "test": "jest",
+  "sync:fpf:auto": "tsx src/scripts/sync-fpf-automatic.ts",
   "start": "node dist/src/server.js"
 },
   "dependencies": {
