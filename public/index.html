@@ -1267,6 +1267,42 @@ $("#heroCompetitions").textContent =
       $("#cancelModal").addEventListener("click", closeModal);
       $("#modalBackdrop").addEventListener("click", (event) => { if (event.target === $("#modalBackdrop")) closeModal(); });
       document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !$("#modalBackdrop").hidden) closeModal(); });
+
+function getMatchedTeamName(match, term) {
+  const normalizedTerm =
+    String(term || "")
+      .trim()
+      .toLocaleLowerCase("pt-PT");
+
+  const homeTeam =
+    String(match.homeTeam || "")
+      .trim();
+
+  const awayTeam =
+    String(match.awayTeam || "")
+      .trim();
+
+  const homeMatches =
+    homeTeam
+      .toLocaleLowerCase("pt-PT")
+      .includes(normalizedTerm);
+
+  const awayMatches =
+    awayTeam
+      .toLocaleLowerCase("pt-PT")
+      .includes(normalizedTerm);
+
+  if (homeMatches && !awayMatches) {
+    return homeTeam;
+  }
+
+  if (awayMatches && !homeMatches) {
+    return awayTeam;
+  }
+
+  return term;
+}
+
 window.handleGlobalSearch = async function() {
 
   const term =
@@ -1293,10 +1329,17 @@ window.handleGlobalSearch = async function() {
       A apresentar os primeiros 10 resultados 
     </p>
   ` +
-  firstResults.map(match => `
+  firstResults.map(match => {
+  const matchedTeam =
+    getMatchedTeamName(match, term);
+
+  const teamUrl =
+    `/team?name=${encodeURIComponent(matchedTeam)}`;
+
+  return `
     <div
   class="search-result"
-  onclick="openSearchResult('${term}')"
+  onclick="window.location.href='${teamUrl}'"
 >
 
       <div class="search-teams">
@@ -1324,7 +1367,8 @@ window.handleGlobalSearch = async function() {
 </div>
 
     </div>
-  `).join("");
+    `;
+}).join("");
 
   } catch (error) {
 
