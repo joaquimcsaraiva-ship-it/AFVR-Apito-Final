@@ -35,3 +35,18 @@ services:
         value: "236"
       - key: FPF_SEASON_ID
         value: "106"
+  - type: cron
+    name: afvr-sync-fpf-weekend
+    runtime: node
+    schedule: "*/15 11-17 * * 6,0"
+    buildCommand: "npm ci && npm run build"
+    startCommand: "npm run sync:fpf:auto"
+    envVars:
+      - key: NODE_VERSION
+        value: "24.22.1"
+      - key: DATABASE_URL
+        sync: false
+      - key: FPF_ASSOCIATION_ID
+        value: "236"
+      - key: FPF_SEASON_ID
+        value: "106"
