@@ -1302,6 +1302,48 @@ function getMatchedTeamName(match, term) {
   return term;
 }
 
+function getMatchingTeamNames(results, term) {
+  const normalizedTerm =
+    String(term || "")
+      .trim()
+      .toLocaleLowerCase("pt-PT");
+
+  const teams = new Map();
+
+  results.forEach(match => {
+    [match.homeTeam, match.awayTeam]
+      .forEach(team => {
+        const teamName =
+          String(team || "").trim();
+
+        if (
+          !teamName ||
+          !teamName
+            .toLocaleLowerCase("pt-PT")
+            .includes(normalizedTerm)
+        ) {
+          return;
+        }
+
+        const key =
+          teamName.toLocaleLowerCase("pt-PT");
+
+        if (!teams.has(key)) {
+          teams.set(key, teamName);
+        }
+      });
+  });
+
+  return [...teams.values()]
+    .sort((a, b) =>
+      a.localeCompare(
+        b,
+        "pt-PT",
+        { sensitivity: "base" }
+      )
+    );
+}
+
 window.handleGlobalSearch = async function() {
 
   const term =
@@ -1317,15 +1359,51 @@ window.handleGlobalSearch = async function() {
       `/api/results/search?q=${encodeURIComponent(term)}`
     );
 
+const matchingTeams =
+  getMatchingTeamNames(
+    results,
+    term
+  );
+
     const firstResults =
       results.slice(0, 10);
 
     $("#searchResults").innerHTML =
   `
+    <h3>Equipas encontradas</h3>
+
+    ${
+      matchingTeams.length
+        ? matchingTeams.map(team => {
+            const teamUrl =
+              `/team?name=${encodeURIComponent(team)}`;
+
+            return `
+              <div
+                class="search-result"
+                onclick="window.location.href='${teamUrl}'"
+              >
+                <div class="search-teams">
+                  <span>${team}</span>
+                </div>
+
+                <div class="search-link">
+                  Ver equipa →
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `
+            <p class="search-summary">
+              Não foram encontradas equipas correspondentes.
+            </p>
+          `
+    }
+
     <h3>${results.length} jogos encontrados</h3>
 
     <p class="search-summary">
-      A apresentar os primeiros 10 resultados 
+      A apresentar os primeiros 10 resultados
     </p>
   ` +
   firstResults.map(match => {
