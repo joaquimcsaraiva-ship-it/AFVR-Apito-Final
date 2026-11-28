@@ -254,6 +254,15 @@ function getAgeGroup(competition) {
   return "Outro";
 }
 
+function isNonCompetitiveAgeGroup(ageGroup) {
+  return [
+    "Sub-11",
+    "Sub-10",
+    "Traquinas",
+    "Petizes"
+  ].includes(ageGroup);
+}
+
 const competitionIds =
   new Set(
     matches
@@ -304,6 +313,15 @@ const filteredTeamCompetitionList =
           getAgeGroup(competition) === selectedAgeGroup
       )
     : teamCompetitionList;
+
+const isNonCompetitiveContext =
+  filteredTeamCompetitionList.length > 0 &&
+  filteredTeamCompetitionList.every(
+    competition =>
+      isNonCompetitiveAgeGroup(
+        getAgeGroup(competition)
+      )
+  );
 
 const contextSports = [
   ...new Set(
@@ -518,8 +536,18 @@ const teamStandingRows =
   );
 
 teamStandings.innerHTML =
-  teamStandingRows.length
-    ? teamStandingRows.map(standing => `
+  isNonCompetitiveContext
+    ? `
+        <div class="team-empty">
+          <strong>Escalão formativo</strong>
+          <p>
+            Neste escalão não são apresentados
+            resultados nem classificação competitiva.
+          </p>
+        </div>
+      `
+    : teamStandingRows.length
+      ? teamStandingRows.map(standing => `
         <article class="team-standing-card">
 
           <div class="team-standing-head">
@@ -773,7 +801,15 @@ const playedMatches = filteredMatches
       }
     });
 
-    teamStats.innerHTML = `
+    teamStats.innerHTML =
+      isNonCompetitiveContext
+        ? `
+            <div class="team-stat">
+              <strong>Formativo</strong>
+              <span>Sem estatísticas competitivas</span>
+            </div>
+          `
+        : `
       <div class="team-stat">
         <strong>${playedMatches.length}</strong>
         <span>Jogos realizados</span>
@@ -865,7 +901,13 @@ const recentForm = lastFive.map(match => {
 });
 
 teamForm.innerHTML =
-  recentForm.length
+  isNonCompetitiveContext
+    ? `
+        <span class="team-form-empty">
+          Sem forma competitiva neste escalão.
+        </span>
+      `
+    : recentForm.length
     ? `
         <div class="team-form-label">
           Forma recente
