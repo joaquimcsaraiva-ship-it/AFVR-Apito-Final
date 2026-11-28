@@ -551,7 +551,30 @@ for (const match of matches) {
         ]
       );
 
+      await client.query(
+        `
+          DELETE FROM matches
+          WHERE competition_id = $1
+            AND id <> $2
+            AND source = 'fpf'
+            AND status = 'scheduled'
+            AND home_score IS NULL
+            AND away_score IS NULL
+            AND LOWER(home_team) = LOWER($3)
+            AND LOWER(away_team) = LOWER($4)
+            AND DATE(played_at) = DATE($5::timestamptz)
+        `,
+        [
+          localCompetitionId,
+          manualMatch!.id,
+          match.homeTeam,
+          match.awayTeam,
+          match.playedAt
+        ]
+      );
+
       continue;
+
     }
   }
 
