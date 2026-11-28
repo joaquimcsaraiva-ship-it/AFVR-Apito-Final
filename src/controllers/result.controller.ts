@@ -7,7 +7,6 @@ import {
 import * as repository from "../repositories/result.repository";
 import {
   fetchFpfCompetitionMatches,
-  fetchFpfMatchesForCompetition,
   listFpfCompetitions
 } from "../services/fpf.service";
 import {
@@ -16,24 +15,10 @@ import {
   manualResultSchema,
   resultUploadSchema
 } from "../validators/result.validator";
-
-interface FpfBulkSyncStatus {
-  state: "idle" | "running" | "completed" | "failed";
-  associationId?: number;
-  seasonId?: number;
-  total: number;
-  completed: number;
-  competitionsSynced: number;
-  matchesSaved: number;
-  failed: number;
-  currentCompetition?: string;
-  errors: string[];
-}
-
-let fpfBulkSync: FpfBulkSyncStatus = {
-  state: "idle", total: 0, completed: 0, competitionsSynced: 0,
-  matchesSaved: 0, failed: 0, errors: []
-};
+import {
+  getFpfBulkSyncStatus as getBulkSyncStatus,
+  runFpfBulkSync
+} from "../services/fpf-bulk-sync.service";
 
 function sendValidationError(res: Response, message: string): void {
   res.status(400).json({ message });
@@ -283,70 +268,63 @@ export async function syncAfvr(
   }
 }
 
-export async function getFpfBulkSyncStatus(_req: Request, res: Response): Promise<void> {
-  res.json(fpfBulkSync);
+export async function getFpfBulkSyncStatus(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  res.json(
+    getBulkSyncStatus()
+  );
 }
 
-export async function startFpfBulkSync(req: Request, res: Response): Promise<void> {
-  const parsed = fpfCompetitionsQuerySchema.safeParse(req.body);
+export async function startFpfBulkSync(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const parsed =
+    fpfCompetitionsQuerySchema.safeParse(
+      req.body
+    );
+
   if (!parsed.success) {
-    sendValidationError(res, "Os identificadores da associação e época devem ser números positivos.");
-    return;
-  }
-  if (fpfBulkSync.state === "running") {
-    res.status(409).json({ message: "Já existe uma sincronização FPF em curso." });
+    sendValidationError(
+      res,
+      "Os identificadores da associação e época devem ser números positivos."
+    );
     return;
   }
 
-  try {
-    const competitions = await listFpfCompetitions(parsed.data.associationId, parsed.data.seasonId);
-    fpfBulkSync = {
-      state: "running",
-      associationId: parsed.data.associationId,
-      seasonId: parsed.data.seasonId,
-      total: competitions.length,
-      completed: 0,
-      competitionsSynced: 0,
-      matchesSaved: 0,
-      failed: 0,
-      errors: []
-    };
-    void (async () => {
-      try {
-        for (const competition of competitions) {
-          fpfBulkSync.currentCompetition = competition.name;
-          try {
-            const result = await fetchFpfMatchesForCompetition(competition);
-            const saved = await repository.syncFpfResults(parsed.data.associationId, competition, result.matches);
-            fpfBulkSync.competitionsSynced++;
-            fpfBulkSync.matchesSaved += saved.saved;
-            if (result.skipped) fpfBulkSync.errors.push(`${competition.name}: ${result.skipped} jogos não foram interpretados.`);
-          } catch (error) {
-            fpfBulkSync.failed++;
-            const message = error instanceof Error ? error.message : "Erro desconhecido.";
-            fpfBulkSync.errors.push(`${competition.name}: ${message}`);
-          } finally {
-            fpfBulkSync.completed++;
-          }
-        }
-        
-await rebuildStandings();
-
-fpfBulkSync.state = "completed";
-      } catch (error) {
-        fpfBulkSync.state = "failed";
-        fpfBulkSync.errors.push(error instanceof Error ? error.message : "Não foi possível sincronizar o catálogo FPF.");
-      } finally {
-        fpfBulkSync.currentCompetition = undefined;
-      }
-    })();
-    res.status(202).json(fpfBulkSync);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Não foi possível iniciar a sincronização FPF.";
-    res.status(502).json({ message });
+  if (
+    getBulkSyncStatus().state === "running"
+  ) {
+    res.status(409).json({
+      message:
+        "Já existe uma sincronização FPF em curso."
+    });
+    return;
   }
+
+  const {
+    associationId,
+    seasonId
+  } = parsed.data;
+
+  void runFpfBulkSync(
+    associationId,
+    seasonId
+  ).catch(error => {
+    console.error(
+      "FPF_BULK_SYNC_ERROR",
+      error instanceof Error
+        ? error.stack
+        : error
+    );
+  });
+
+  res.status(202).json(
+    getBulkSyncStatus()
+  );
 }
-
 export async function saveManual(req: Request, res: Response): Promise<void> {
   const parsed = manualResultSchema.safeParse(req.body);
   if (!parsed.success) {

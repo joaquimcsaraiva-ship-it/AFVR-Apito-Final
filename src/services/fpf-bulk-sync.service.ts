@@ -1,0 +1,126 @@
+import * as repository
+  from "../repositories/result.repository";
+
+import {
+  fetchFpfMatchesForCompetition,
+  listFpfCompetitions
+} from "./fpf.service";
+
+import {
+  rebuildStandings
+} from "./standings.service";
+export interface FpfBulkSyncStatus {
+  state: "idle" | "running" | "completed" | "failed";
+  associationId?: number;
+  seasonId?: number;
+  total: number;
+  completed: number;
+  competitionsSynced: number;
+  matchesSaved: number;
+  failed: number;
+  currentCompetition?: string;
+  errors: string[];
+}
+
+let fpfBulkSync: FpfBulkSyncStatus = {
+  state: "idle",
+  total: 0,
+  completed: 0,
+  competitionsSynced: 0,
+  matchesSaved: 0,
+  failed: 0,
+  errors: []
+};
+
+export function getFpfBulkSyncStatus(): FpfBulkSyncStatus {
+  return fpfBulkSync;
+}
+
+export async function runFpfBulkSync(
+  associationId: number,
+  seasonId: number
+): Promise<FpfBulkSyncStatus> {
+  if (fpfBulkSync.state === "running") {
+    throw new Error(
+      "Já existe uma sincronização FPF em curso."
+    );
+  }
+
+  const competitions =
+    await listFpfCompetitions(
+      associationId,
+      seasonId
+    );
+
+  fpfBulkSync = {
+    state: "running",
+    associationId,
+    seasonId,
+    total: competitions.length,
+    completed: 0,
+    competitionsSynced: 0,
+    matchesSaved: 0,
+    failed: 0,
+    errors: []
+  };
+
+  try {
+    for (const competition of competitions) {
+      fpfBulkSync.currentCompetition =
+        competition.name;
+
+      try {
+        const result =
+          await fetchFpfMatchesForCompetition(
+            competition
+          );
+
+        const saved =
+          await repository.syncFpfResults(
+            associationId,
+            competition,
+            result.matches
+          );
+
+        fpfBulkSync.competitionsSynced++;
+        fpfBulkSync.matchesSaved += saved.saved;
+
+        if (result.skipped) {
+          fpfBulkSync.errors.push(
+            `${competition.name}: ${result.skipped} jogos não foram interpretados.`
+          );
+        }
+      } catch (error) {
+        fpfBulkSync.failed++;
+
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Erro desconhecido.";
+
+        fpfBulkSync.errors.push(
+          `${competition.name}: ${message}`
+        );
+      } finally {
+        fpfBulkSync.completed++;
+      }
+    }
+
+    await rebuildStandings();
+
+    fpfBulkSync.state = "completed";
+  } catch (error) {
+    fpfBulkSync.state = "failed";
+
+    fpfBulkSync.errors.push(
+      error instanceof Error
+        ? error.message
+        : "Não foi possível sincronizar o catálogo FPF."
+    );
+  } finally {
+    fpfBulkSync.currentCompetition =
+      undefined;
+  }
+
+  return fpfBulkSync;
+}
