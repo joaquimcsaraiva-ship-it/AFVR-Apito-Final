@@ -21,6 +21,15 @@ jest.mock("../../src/repositories/result.repository", () => ({
   listConflicts: jest.fn(),
   getConflictDetails: jest.fn()
 }));
+jest.mock(
+  "../../src/repositories/sync-status.repository",
+  () => ({
+    getSyncStatus: jest.fn()
+  })
+);
+
+import * as syncStatusRepository
+  from "../../src/repositories/sync-status.repository";
 import * as controller from "../../src/controllers/result.controller";
 
 describe("result.controller extra coverage", () => {
@@ -37,6 +46,62 @@ describe("result.controller extra coverage", () => {
     );
 
     expect(json).toHaveBeenCalled();
+  });
+  test("getPublicSyncStatus devolve a ultima sincronizacao FPF", async () => {
+    const lastSuccessAt =
+      new Date("2026-11-29T01:01:24.934Z");
+
+        jest.mocked(
+      syncStatusRepository.getSyncStatus
+    ).mockResolvedValue({
+      source: "fpf",
+      lastSuccessAt,
+      competitionsSynced: 32,
+      matchesSaved: 2088,
+      failed: 0,
+      updatedAt: lastSuccessAt
+    });
+
+    const json = jest.fn();
+
+    const res = {
+      json
+    } as any;
+
+    await controller.getPublicSyncStatus(
+      {} as any,
+      res
+    );
+
+    expect(json).toHaveBeenCalledWith({
+      source: "fpf",
+      lastSuccessAt,
+      competitionsSynced: 32,
+      matchesSaved: 2088,
+      failed: 0
+    });
+  });
+
+  test("getPublicSyncStatus devolve null quando ainda nao existe sincronizacao", async () => {
+        jest.mocked(
+      syncStatusRepository.getSyncStatus
+    ).mockResolvedValue(null);
+
+    const json = jest.fn();
+
+    const res = {
+      json
+    } as any;
+
+    await controller.getPublicSyncStatus(
+      {} as any,
+      res
+    );
+
+    expect(json).toHaveBeenCalledWith({
+      source: "fpf",
+      lastSuccessAt: null
+    });
   });
 
   test("syncFpf devolve 400 quando body é inválido", async () => {

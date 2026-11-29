@@ -19,6 +19,12 @@ router.get(
   "/dashboard",
   controller.getDashboard
 );
+
+router.get(
+  "/sync-status",
+  controller.getPublicSyncStatus
+);
+
 router.get(
   "/search",
   controller.search

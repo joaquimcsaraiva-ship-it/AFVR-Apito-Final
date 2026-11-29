@@ -5,6 +5,8 @@ import {
   fetchAfvrResults
 } from "../services/afvr.service";
 import * as repository from "../repositories/result.repository";
+import * as syncStatusRepository
+  from "../repositories/sync-status.repository";
 import {
   fetchFpfCompetitionMatches,
   listFpfCompetitions
@@ -356,6 +358,33 @@ export async function uploadManual(req: Request, res: Response): Promise<void> {
     const message = error instanceof Error ? error.message : "Não foi possível importar os resultados.";
     res.status(message.includes("não existe") ? 404 : 500).json({ message });
   }
+}
+export async function getPublicSyncStatus(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  const status =
+    await syncStatusRepository.getSyncStatus(
+      "fpf"
+    );
+
+  if (!status) {
+    res.json({
+      source: "fpf",
+      lastSuccessAt: null
+    });
+    return;
+  }
+
+  res.json({
+    source: status.source,
+    lastSuccessAt: status.lastSuccessAt,
+    competitionsSynced:
+      status.competitionsSynced,
+    matchesSaved:
+      status.matchesSaved,
+    failed: status.failed
+  });
 }
 export async function getDashboard(
   _req: Request,
