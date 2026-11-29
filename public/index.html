@@ -841,7 +841,9 @@ table {
 
           <div class="panel-head"><h2 class="panel-title">Competições recentes</h2><a class="button button-quiet" href="/competitions">Ver todas <span aria-hidden="true">→</span></a></div>
           <div id="dashboardList"><div class="loading">A carregar resumo…</div></div>
-          <div class="footer">Os dados são atualizados a partir da base de dados do AFVR Apito Final.
+          <div class="footer"><div id="fpfLastUpdate">
+  Última atualização FPF: a consultar…
+</div>Os dados são atualizados a partir da base de dados do AFVR Apito Final.
 </div>
         </section>
       </section>
@@ -1182,6 +1184,50 @@ $("#heroCompetitions").textContent =
   $("#dashboardLastResults").innerHTML =
     '<div class="error">Não foi possível carregar os resultados.</div>';
 });
+request("/api/results/sync-status")
+  .then((syncStatus) => {
+    const element =
+      $("#fpfLastUpdate");
+
+    if (!element) {
+      return;
+    }
+
+    if (!syncStatus.lastSuccessAt) {
+      element.textContent =
+        "Última atualização FPF: ainda não disponível.";
+      return;
+    }
+
+    const lastSuccessAt =
+      new Date(syncStatus.lastSuccessAt);
+
+    const formattedDate =
+      new Intl.DateTimeFormat(
+        "pt-PT",
+        {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+          timeZone: "Europe/Lisbon"
+        }
+      ).format(lastSuccessAt);
+
+    element.textContent =
+      `Última atualização FPF: ${formattedDate.replace(", ", " às ")}`;
+  })
+  .catch(() => {
+    const element =
+      $("#fpfLastUpdate");
+
+    if (element) {
+      element.textContent =
+        "Última atualização FPF: indisponível.";
+    }
+  });
         const recent = state.competitions.slice(0, 5);
         const region = $("#dashboardList");
         if (!recent.length) {
