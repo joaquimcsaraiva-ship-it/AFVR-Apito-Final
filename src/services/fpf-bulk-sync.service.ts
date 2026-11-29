@@ -1,6 +1,7 @@
 import * as repository
   from "../repositories/result.repository";
-
+import * as syncStatusRepository
+  from "../repositories/sync-status.repository";
 import {
   fetchFpfMatchesForCompetition,
   listFpfCompetitions
@@ -109,6 +110,13 @@ export async function runFpfBulkSync(
     await rebuildStandings();
 
     fpfBulkSync.state = "completed";
+
+    await syncStatusRepository.markSuccessfulSync(
+      "fpf",
+      fpfBulkSync.competitionsSynced,
+      fpfBulkSync.matchesSaved,
+      fpfBulkSync.failed
+    );
   } catch (error) {
     fpfBulkSync.state = "failed";
 

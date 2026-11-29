@@ -2,6 +2,7 @@ const mockListFpfCompetitions = jest.fn();
 const mockFetchFpfMatchesForCompetition = jest.fn();
 const mockSyncFpfResults = jest.fn();
 const mockRebuildStandings = jest.fn();
+const mockMarkSuccessfulSync = jest.fn();
 
 jest.mock("../../src/services/fpf.service", () => ({
   listFpfCompetitions: mockListFpfCompetitions,
@@ -19,7 +20,13 @@ jest.mock(
 jest.mock("../../src/services/standings.service", () => ({
   rebuildStandings: mockRebuildStandings
 }));
-
+jest.mock(
+  "../../src/repositories/sync-status.repository",
+  () => ({
+    markSuccessfulSync:
+      mockMarkSuccessfulSync
+  })
+);
 import {
   getFpfBulkSyncStatus,
   runFpfBulkSync
@@ -32,7 +39,17 @@ describe("fpf-bulk-sync.service", () => {
     mockRebuildStandings.mockResolvedValue(
       undefined
     );
-  });
+mockMarkSuccessfulSync.mockResolvedValue({
+  source: "fpf",
+  lastSuccessAt:
+    new Date("2026-11-29T00:12:35.826Z"),
+  competitionsSynced: 0,
+  matchesSaved: 0,
+  failed: 0,
+  updatedAt:
+    new Date("2026-11-29T00:12:35.826Z")
+});
+   });
 
   it("sincroniza competicoes e reconstrói classificacoes", async () => {
     const competitions = [
@@ -119,7 +136,16 @@ describe("fpf-bulk-sync.service", () => {
 
     expect(mockRebuildStandings)
       .toHaveBeenCalledTimes(1);
+expect(mockMarkSuccessfulSync)
+  .toHaveBeenCalledTimes(1);
 
+expect(mockMarkSuccessfulSync)
+  .toHaveBeenCalledWith(
+    "fpf",
+    2,
+    2,
+    0
+  );
     expect(result).toMatchObject({
       state: "completed",
       associationId: 236,
@@ -209,5 +235,49 @@ describe("fpf-bulk-sync.service", () => {
 
     expect(mockRebuildStandings)
       .toHaveBeenCalledTimes(1);
+  });
+  it("nao atualiza a ultima sincronizacao quando o processo falha", async () => {
+    const competition = {
+      fpfCompetitionId: 30614,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Competicao com falha",
+      sport: "football",
+      detailsUrl: "https://example.test/failed"
+    };
+
+    mockListFpfCompetitions
+      .mockResolvedValue([competition]);
+
+    mockFetchFpfMatchesForCompetition
+      .mockResolvedValue({
+        competition,
+        matches: [],
+        skipped: 0
+      });
+
+    mockSyncFpfResults.mockResolvedValue({
+      localCompetitionId: 10,
+      saved: 0
+    });
+
+    mockRebuildStandings.mockRejectedValue(
+      new Error(
+        "Falha ao reconstruir classificacoes"
+      )
+    );
+
+    const result =
+      await runFpfBulkSync(
+        236,
+        106
+      );
+
+    expect(result.state)
+      .toBe("failed");
+
+    expect(mockMarkSuccessfulSync)
+      .not
+      .toHaveBeenCalled();
   });
 });
