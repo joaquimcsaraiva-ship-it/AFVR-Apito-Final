@@ -27,16 +27,27 @@ const searchTerm =
     element.textContent = message;
     element.classList.toggle("preview-error", isError);
   }
-
   async function loadCompetitions(selectedId = "") {
-    state.competitions = await api("/api/competitions");
-    const options = '<option value="">Selecione uma competição</option>' + state.competitions
-      .map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} · ${escapeHtml(item.season)}</option>`)
-      .join("");
-    $("#resultCompetition").innerHTML = options;
-    if (selectedId) $("#resultCompetition").value = String(selectedId);
-  }
+    state.competitions =
+      await api("/api/competitions");
 
+    const options =
+      '<option value="">Todos os escalões / competições</option>' +
+      state.competitions
+        .map(
+          (item) =>
+            `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} · ${escapeHtml(item.season)}</option>`
+        )
+        .join("");
+
+    $("#resultCompetition").innerHTML =
+      options;
+
+    if (selectedId) {
+      $("#resultCompetition").value =
+        String(selectedId);
+    }
+  }
   function formatDate(value) {
     if (!value) return "Data por definir";
     const date = new Date(value);
@@ -380,38 +391,58 @@ function updateTeamsDatalist(matches) {
     $("#resultCompetition").value;
 
   if (searchTerm) {
-
-     $("#resultsList").innerHTML =
+    $("#resultsList").innerHTML =
       '<div class="loading">A pesquisar jogos...</div>';
 
     try {
-
-      const matches =
+      const searchMatches =
         await api(
           `/api/results/search?q=${encodeURIComponent(searchTerm)}`
         );
 
+      const matches = competitionId
+        ? searchMatches.filter(
+            (match) =>
+              String(match.competitionId) ===
+              String(competitionId)
+          )
+        : searchMatches;
+
       state.matches = matches;
 
       updateTeamsDatalist(matches);
-
       renderMatches();
 
+      if (competitionId) {
+        $("#standingsList").innerHTML =
+          '<div class="loading">A calcular classificação...</div>';
+
+        const standings =
+          await api(
+            `/api/standings/${encodeURIComponent(competitionId)}`
+          );
+
+        renderStandings(standings);
+      } else {
+        renderStandings([]);
+      }
+
       $("#resultsFooter").textContent =
-        `🔍 Pesquisa ativa: ${searchTerm}`;
+        competitionId
+          ? `🔍 Pesquisa ativa: ${searchTerm} · competição selecionada`
+          : `🔍 Pesquisa ativa: ${searchTerm} · todos os escalões`;
 
       return;
+    } catch (error) {
+      $("#resultsList").innerHTML =
+        `<div class="error">${escapeHtml(error.message)}</div>`;
 
-  } catch (error) {
+      $("#standingsList").innerHTML =
+        `<div class="error">${escapeHtml(error.message)}</div>`;
 
-    $("#resultsList").innerHTML =
-      `<div class="error">${escapeHtml(error.message)}</div>`;
-
-    return;
-
+      return;
+    }
   }
-
-}
 
   if (!competitionId && !searchTerm) {
   state.matches = [];

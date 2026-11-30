@@ -852,6 +852,23 @@ table {
         <div class="heading">
           <div><div class="eyebrow">Jogos e classificações</div><h1>Resultados</h1><p class="subtitle">Consulte resultados, próximos jogos e classificações do futebol distrital.</p></div>
         </div>
+<section class="panel result-panel">
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">Competição / Escalão</h2>
+      <p class="panel-help">
+        Escolha uma prova para consultar os jogos e a respetiva classificação.
+      </p>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <label for="resultCompetition">Competição</label>
+    <select class="field" id="resultCompetition">
+      <option value="">Selecione uma competição</option>
+    </select>
+  </div>
+</section>
         <section class="panel result-panel" data-management-only hidden>
           <div class="panel-head"><div><h2 class="panel-title">Sincronizar com a FPF</h2><p class="panel-help">Escolha uma competição do catálogo e atualize os seus jogos e resultados.</p></div><span class="source-tag">FPF · A.F. Vila Real</span></div>
           <div class="sync-controls">
@@ -881,7 +898,6 @@ table {
           <div class="manual-grid">
             <form class="manual-form" id="manualMatchForm">
               <h3>Registar jogo</h3>
-              <div class="form-row"><label for="resultCompetition">Competição</label><select class="field" id="resultCompetition" required><option value="">Selecione uma competição</option></select></div>
               <div class="form-grid">
                 <div class="form-row"><label for="homeTeam">Equipa da casa</label><input
   class="field"
