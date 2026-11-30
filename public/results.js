@@ -389,14 +389,8 @@ function updateTeamsDatalist(matches) {
   ]);
 
     state.matches = matches;
-state.matches = matches;
 
-
-updateTeamsDatalist(matches);
-
-renderMatches();
-
-updateTeamsDatalist(matches);
+    updateTeamsDatalist(matches);
 
     renderMatches();
     renderStandings(standings);
