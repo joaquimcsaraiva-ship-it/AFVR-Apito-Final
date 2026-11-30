@@ -23,18 +23,24 @@ export async function rebuildStandings(): Promise<void> {
     await client.query("TRUNCATE TABLE standings RESTART IDENTITY");
 
     const { rows } = await client.query(`
-  SELECT
-    competition_id,
-    group_name,
-    home_team,
-    away_team,
-    home_score,
-    away_score
-  FROM matches
-  WHERE status = 'played'
-    AND home_score IS NOT NULL
-    AND away_score IS NOT NULL
-`);
+      SELECT
+        m.competition_id,
+        m.group_name,
+        m.home_team,
+        m.away_team,
+        m.home_score,
+        m.away_score
+      FROM matches m
+      JOIN competitions c
+        ON c.id = m.competition_id
+      WHERE m.status = 'played'
+        AND m.home_score IS NOT NULL
+        AND m.away_score IS NOT NULL
+        AND c.competition_format IN (
+          'league',
+          'group_knockout'
+        )
+    `);
 
     const standings = new Map<string, Standing>();
 

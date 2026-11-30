@@ -197,8 +197,7 @@ export async function standingsByCompetition(competitionId: number): Promise<Tea
      JOIN competitions c ON c.id = m.competition_id
      WHERE m.competition_id = $1
        AND m.status IN ('scheduled', 'played')
-       AND c.name ~* '(campeonato|divisão|liga|atividades)'
-       AND c.name !~* '(encontros|taça)'
+       AND c.competition_format IN ('league', 'group_knockout')
      `,
     [competitionId]
   );

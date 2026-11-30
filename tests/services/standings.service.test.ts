@@ -124,5 +124,70 @@ describe("standings.service", () => {
 
     warn.mockRestore();
   });
+  test("nao cria classificacoes para competicao knockout", async () => {
+    const insertedStandings: unknown[][] = [];
+
+    const query = jest.fn(async (sql: string, params?: unknown[]) => {
+      if (sql === "BEGIN") {
+        return { rows: [] };
+      }
+
+      if (sql.includes("TRUNCATE TABLE standings")) {
+        return { rows: [] };
+      }
+
+      if (
+        sql.includes("FROM matches") &&
+        sql.includes("status = 'played'")
+      ) {
+        if (
+          sql.includes("competition_format") &&
+          sql.includes("'league'") &&
+          sql.includes("'group_knockout'")
+        ) {
+          return {
+            rows: []
+          };
+        }
+
+        return {
+          rows: [
+            {
+              competition_id: 30,
+              group_name: null,
+              home_team: "Equipa A",
+              away_team: "Equipa B",
+              home_score: 4,
+              away_score: 2
+            }
+          ]
+        };
+      }
+
+      if (sql.includes("INSERT INTO standings")) {
+        insertedStandings.push(params ?? []);
+        return { rows: [] };
+      }
+
+      if (sql === "COMMIT" || sql === "ROLLBACK") {
+        return { rows: [] };
+      }
+
+      return { rows: [] };
+    });
+
+    const release = jest.fn();
+
+    (pool.connect as jest.Mock).mockResolvedValue({
+      query,
+      release
+    });
+
+    await rebuildStandings();
+
+    expect(insertedStandings).toHaveLength(0);
+    expect(query).toHaveBeenCalledWith("COMMIT");
+    expect(release).toHaveBeenCalled();
+  });
 });
       
