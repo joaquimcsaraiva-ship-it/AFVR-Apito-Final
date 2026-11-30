@@ -281,6 +281,50 @@ export async function saveManualResults(input: ResultUploadDTO): Promise<MatchRe
 
     const saved: MatchResult[] = [];
     for (const match of input.matches) {
+      if (match.playedAt) {
+        const officialCandidates = await client.query(
+          `SELECT ${matchColumns}
+           FROM matches
+           WHERE competition_id = $1
+             AND source = 'fpf'
+             AND DATE(played_at) = DATE($2::timestamptz)
+           FOR SHARE`,
+          [
+            input.competitionId,
+            match.playedAt
+          ]
+        );
+
+        const officialMatch = officialCandidates.rows.find(
+          (row: Record<string, unknown>) =>
+            normalizeTeamName(String(row.home_team)) ===
+              normalizeTeamName(match.homeTeam) &&
+            normalizeTeamName(String(row.away_team)) ===
+              normalizeTeamName(match.awayTeam)
+        );
+
+        if (officialMatch) {
+          console.warn(
+            "SKIPPED_MANUAL_DUPLICATE_OF_FPF",
+            {
+              competitionId: input.competitionId,
+              officialMatchId: officialMatch.id,
+              homeTeam: match.homeTeam,
+              awayTeam: match.awayTeam,
+              playedAt: match.playedAt
+            }
+          );
+
+          saved.push(
+            mapMatch(
+              officialMatch as Record<string, unknown>
+            )
+          );
+
+          continue;
+        }
+      }
+
       const stableKey = [
         input.competitionId,
         match.homeTeam.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(),
