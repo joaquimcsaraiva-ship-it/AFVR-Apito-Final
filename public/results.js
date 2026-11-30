@@ -134,7 +134,7 @@ const playedMatches = filteredMatches
   )
   .slice(0, 10);
 
-const upcomingMatches = filteredMatches
+const allUpcomingMatches = filteredMatches
   .filter(match =>
     match.playedAt &&
     new Date(match.playedAt) > now
@@ -142,8 +142,10 @@ const upcomingMatches = filteredMatches
   .sort(
     (a, b) =>
       new Date(a.playedAt) - new Date(b.playedAt)
-  )
-  .slice(0, 10);
+  );
+
+const upcomingMatches =
+  allUpcomingMatches.slice(0, 10);
 
 region.innerHTML = `
 <section class="standings-group">
@@ -163,13 +165,57 @@ region.innerHTML = `
     Próximos Jogos
   </h3>
 
+  <div id="upcomingMatchesList">
+    ${
+      upcomingMatches.length
+        ? renderTable(upcomingMatches)
+        : '<div class="empty">Sem jogos agendados.</div>'
+    }
+  </div>
+
   ${
-    upcomingMatches.length
-      ? renderTable(upcomingMatches)
-      : '<div class="empty">Sem jogos agendados.</div>'
+    allUpcomingMatches.length > 10
+      ? `
+        <div class="results-more">
+          <button
+  class="button button-quiet"
+  id="toggleUpcomingMatches"
+  type="button"
+>
+            Ver todos os próximos jogos (${allUpcomingMatches.length})
+          </button>
+        </div>
+      `
+      : ""
   }
 </section>
+
 `;
+const toggleUpcomingMatches =
+  $("#toggleUpcomingMatches");
+
+if (toggleUpcomingMatches) {
+  let showingAllUpcoming = false;
+
+  toggleUpcomingMatches.addEventListener(
+    "click",
+    () => {
+      showingAllUpcoming = !showingAllUpcoming;
+
+      $("#upcomingMatchesList").innerHTML =
+        renderTable(
+          showingAllUpcoming
+            ? allUpcomingMatches
+            : upcomingMatches
+        );
+
+      toggleUpcomingMatches.textContent =
+        showingAllUpcoming
+          ? "Mostrar menos"
+          : `Ver todos os próximos jogos (${allUpcomingMatches.length})`;
+    }
+  );
+}
     $("#resultsFooter").textContent = `${state.matches.length} ${state.matches.length === 1 ? "jogo registado" : "jogos registados"}. Resultados FPF são sincronizados pela identificação do jogo.`;
   }
 
