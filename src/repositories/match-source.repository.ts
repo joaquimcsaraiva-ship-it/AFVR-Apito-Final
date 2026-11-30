@@ -30,48 +30,6 @@ export async function saveMatchSource(
   homeScore: number | null,
   awayScore: number | null
 ): Promise<void> {
-
-  const existing = await queryable.query(
-    `
-      SELECT id
-      FROM match_sources
-      WHERE match_id = $1
-        AND source = $2
-      ORDER BY collected_at DESC, id DESC
-      LIMIT 1
-    `,
-    [
-      matchId,
-      source
-    ]
-  ) as {
-    rows: Array<{ id: number }>;
-  };
-
-  if (existing.rows.length) {
-    await queryable.query(
-      `
-        UPDATE match_sources
-        SET
-          source_priority = $2,
-          source_url = $3,
-          home_score = $4,
-          away_score = $5,
-          collected_at = NOW()
-        WHERE id = $1
-      `,
-      [
-        existing.rows[0].id,
-        sourcePriority,
-        sourceUrl,
-        homeScore,
-        awayScore
-      ]
-    );
-
-    return;
-  }
-
   await queryable.query(
     `
       INSERT INTO match_sources (
@@ -83,6 +41,13 @@ export async function saveMatchSource(
         away_score
       )
       VALUES ($1, $2, $3, $4, $5, $6)
+      ON CONFLICT (match_id, source)
+      DO UPDATE SET
+        source_priority = EXCLUDED.source_priority,
+        source_url = EXCLUDED.source_url,
+        home_score = EXCLUDED.home_score,
+        away_score = EXCLUDED.away_score,
+        collected_at = NOW()
     `,
     [
       matchId,

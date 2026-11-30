@@ -727,6 +727,15 @@ if (
       scheduledMatchByTeams.rows[0].id
     ]
   );
+  await saveMatchSource(
+    client,
+    scheduledMatchByTeams.rows[0].id,
+    source,
+    sourcePriority,
+    null,
+    match.homeScore,
+    match.awayScore
+  );
 
   continue;
 }
@@ -780,6 +789,15 @@ if (
     ]
   );
 
+  await saveMatchSource(
+    client,
+    existingByExternalId.rows[0].id,
+    source,
+    sourcePriority,
+    null,
+    match.homeScore,
+    match.awayScore
+  );
   continue;
 }
 const scheduledFpfMatch = await client.query<{
@@ -978,6 +996,15 @@ if (placeholder) {
     throw error;
   }
 
+  await saveMatchSource(
+    client,
+    placeholder.id,
+    source,
+    sourcePriority,
+    null,
+    match.homeScore,
+    match.awayScore
+  );
   continue;
 }
 
