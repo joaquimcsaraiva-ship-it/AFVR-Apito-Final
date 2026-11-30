@@ -850,9 +850,9 @@ table {
 
       <section class="content" id="resultsPage" hidden>
         <div class="heading">
-          <div><div class="eyebrow">Jogos e classificações</div><h1>Resultados</h1><p class="subtitle">Sincronize jogos da FPF ou registe resultados manualmente.</p></div>
+          <div><div class="eyebrow">Jogos e classificações</div><h1>Resultados</h1><p class="subtitle">Consulte resultados, próximos jogos e classificações do futebol distrital.</p></div>
         </div>
-        <section class="panel result-panel">
+        <section class="panel result-panel" data-management-only hidden>
           <div class="panel-head"><div><h2 class="panel-title">Sincronizar com a FPF</h2><p class="panel-help">Escolha uma competição do catálogo e atualize os seus jogos e resultados.</p></div><span class="source-tag">FPF · A.F. Vila Real</span></div>
           <div class="sync-controls">
             <div class="sync-fields">
@@ -876,7 +876,7 @@ table {
           <div id="standingsList"><div class="empty">Selecione uma competição para consultar a classificação.</div></div>
           <div class="footer" id="standingsFooter"></div>
         </section>
-        <section class="panel result-panel">
+        <section class="panel result-panel" data-management-only hidden>
           <div class="panel-head"><div><h2 class="panel-title">Carregamento manual</h2><p class="panel-help">Registe um jogo ou importe vários resultados através de um ficheiro CSV.</p></div></div>
           <div class="manual-grid">
             <form class="manual-form" id="manualMatchForm">

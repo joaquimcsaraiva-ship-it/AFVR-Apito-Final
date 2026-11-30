@@ -7,11 +7,17 @@
 
   let authenticated = false;
 
-  function render() {
-    $("#authUserText").textContent = authenticated ? "Sessão de gestão ativa" : "Consulta pública";
-    $("#loginButton").hidden = authenticated;
-    $("#logoutButton").hidden = !authenticated;
-  }
+function render() {
+  $("#authUserText").textContent = authenticated ? "Sessão de gestão ativa" : "Consulta pública";
+  $("#loginButton").hidden = authenticated;
+  $("#logoutButton").hidden = !authenticated;
+
+  document
+    .querySelectorAll("[data-management-only]")
+    .forEach((element) => {
+      element.hidden = !authenticated;
+    });
+}
 
   function openLogin(message = "") {
     error.textContent = message;
