@@ -698,7 +698,19 @@ if (
           scheduledMatchByTeams.rows[0].id
       }
     );
-
+    await client.query(
+      `
+        DELETE FROM matches
+        WHERE id = $1
+          AND source = 'fpf'
+          AND status = 'scheduled'
+          AND home_score IS NULL
+          AND away_score IS NULL
+      `,
+      [
+        scheduledMatchByTeams.rows[0].id
+      ]
+    );
     continue;
   }
 
