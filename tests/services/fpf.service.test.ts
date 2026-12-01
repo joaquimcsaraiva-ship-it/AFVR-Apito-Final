@@ -1,5 +1,6 @@
 import {
   extractFpfPhaseName,
+extractFpfPhaseNames,
   extractFpfSeriesBlocks,
   parseStaticFixtures,
   type FpfCompetition
@@ -119,6 +120,71 @@ describe("FPF static fixture parser", () => {
           "<div>Série A</div>"
         )
       ).toBeNull();
+    }
+  );
+  it(
+    "identifica varias fases pela ordem da pagina",
+    () => {
+      const html = `
+        <section>
+          <h2>2.ª Fase</h2>
+          <div>Classificação atual</div>
+        </section>
+
+        <section>
+          <h2>1.ª Fase</h2>
+          <div>Classificação anterior</div>
+        </section>
+      `;
+
+      expect(
+        extractFpfPhaseNames(html)
+      ).toEqual([
+        "2.ª Fase",
+        "1.ª Fase"
+      ]);
+    }
+  );
+
+  it(
+    "identifica ligas diferentes sem duplicar designacoes",
+    () => {
+      const html = `
+        <h2>Liga de Ouro</h2>
+        <div>LIGA DE OURO</div>
+        <h2>Liga de Prata</h2>
+        <h2>Liga de Bronze</h2>
+      `;
+
+      expect(
+        extractFpfPhaseNames(html)
+      ).toEqual([
+        "Liga de Ouro",
+        "Liga de Prata",
+        "Liga de Bronze"
+      ]);
+    }
+  );
+
+  it(
+    "identifica segunda fase",
+    () => {
+      expect(
+        extractFpfPhaseNames(
+          "<div>2ª Fase</div>"
+        )
+      ).toEqual(["2.ª Fase"]);
+    }
+  );
+
+  it(
+    "devolve lista vazia sem fase explicita",
+    () => {
+      expect(
+        extractFpfPhaseNames(
+          "<div>Série A</div>"
+        )
+      ).toEqual([]);
     }
   );
 });

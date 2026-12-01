@@ -131,37 +131,66 @@ function displayGroupName(value: string | null): string | null {
     ? word.toLocaleUpperCase("pt-PT")
     : word[0]!.toLocaleUpperCase("pt-PT") + word.slice(1).toLocaleLowerCase("pt-PT")).join(" ")}` : prefix;
 }
+export function extractFpfPhaseNames(
+  html: string
+): string[] {
+  const text = textFromHtml(html);
+
+  const phasePattern =
+    /\b(?:1\s*\.?\s*[ªa]?\s*fase|primeira\s+fase|2\s*\.?\s*[ªa]?\s*fase|segunda\s+fase|liga\s+de\s+ouro|liga\s+de\s+prata|liga\s+de\s+bronze|play[\s-]*off)\b/gi;
+
+  const phaseNames: string[] = [];
+
+  for (const match of text.matchAll(phasePattern)) {
+    const normalized = match[0]
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
+
+    let phaseName: string;
+
+    if (
+      /^1/.test(normalized) ||
+      normalized === "primeira fase"
+    ) {
+      phaseName = "1.ª Fase";
+    } else if (
+      /^2/.test(normalized) ||
+      normalized === "segunda fase"
+    ) {
+      phaseName = "2.ª Fase";
+    } else if (
+      normalized === "liga de ouro"
+    ) {
+      phaseName = "Liga de Ouro";
+    } else if (
+      normalized === "liga de prata"
+    ) {
+      phaseName = "Liga de Prata";
+    } else if (
+      normalized === "liga de bronze"
+    ) {
+      phaseName = "Liga de Bronze";
+    } else {
+      phaseName = "Play-Off";
+    }
+
+    if (!phaseNames.includes(phaseName)) {
+      phaseNames.push(phaseName);
+    }
+  }
+
+  return phaseNames;
+}
+
 export function extractFpfPhaseName(
   html: string
 ): string | null {
-  const text = textFromHtml(html);
-
-  if (
-    /\b(?:1\s*\.?\s*[ªa]?\s*fase|primeira\s+fase)\b/i.test(
-      text
-    )
-  ) {
-    return "1.ª Fase";
-  }
-
-  if (/\bliga\s+de\s+ouro\b/i.test(text)) {
-    return "Liga de Ouro";
-  }
-
-  if (/\bliga\s+de\s+prata\b/i.test(text)) {
-    return "Liga de Prata";
-  }
-
-  if (/\bliga\s+de\s+bronze\b/i.test(text)) {
-    return "Liga de Bronze";
-  }
-
-  if (/\bplay[\s-]*off\b/i.test(text)) {
-    return "Play-Off";
-  }
-
-  return null;
+  return extractFpfPhaseNames(html)[0] ?? null;
 }
+
 export function extractFpfSeriesBlocks(html: string): FpfSeriesBlock[] {
   const blocks: FpfSeriesBlock[] = [];
   const openingTags = /<div\b([^>]*)>/gi;
