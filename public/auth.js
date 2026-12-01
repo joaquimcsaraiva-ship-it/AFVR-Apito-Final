@@ -7,16 +7,24 @@
 
   let authenticated = false;
 
-function render() {
-  $("#authUserText").textContent = authenticated ? "Sessão de gestão ativa" : "Consulta pública";
-  $("#loginButton").hidden = authenticated;
-  $("#logoutButton").hidden = !authenticated;
-
+function updateManagementVisibility() {
   document
     .querySelectorAll("[data-management-only]")
     .forEach((element) => {
       element.hidden = !authenticated;
     });
+}
+
+function render() {
+  $("#authUserText").textContent =
+    authenticated
+      ? "Sessão de gestão ativa"
+      : "Consulta pública";
+
+  $("#loginButton").hidden = authenticated;
+  $("#logoutButton").hidden = !authenticated;
+
+  updateManagementVisibility();
 }
 
   function openLogin(message = "") {
@@ -79,6 +87,10 @@ function render() {
     }
   });
 
-  window.AFVRAuth = { openLogin };
+  window.AFVRAuth = {
+    openLogin,
+    updateManagementVisibility
+  };
+
   void refreshSession();
 })();

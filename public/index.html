@@ -944,8 +944,8 @@ table {
 
       <section class="content" id="competitionsPage" hidden>
         <div class="heading">
-          <div><div class="eyebrow">Área de gestão</div><h1>Competições</h1><p class="subtitle">Organize as provas e épocas desportivas da associação.</p></div>
-          <button class="button button-primary" id="newCompetition"><span aria-hidden="true">＋</span> Nova competição</button>
+          <div><div class="eyebrow">Provas e calendários</div><h1>Competições</h1><p class="subtitle">Consulte as competições, épocas, calendários, resultados e próximos jogos.</p></div>
+          <button class="button button-primary" id="newCompetition" data-management-only hidden><span aria-hidden="true">＋</span> Nova competição</button>
         </div>
 
         <section class="stats" aria-label="Resumo das competições">
@@ -1112,8 +1112,12 @@ table {
   type="button"
 >
   Ver calendário
-</button><button class="icon-button" data-action="toggle" data-id="${escapeHtml(item.id)}" title="${item.active ? "Desativar" : "Ativar"}" aria-label="${item.active ? "Desativar" : "Ativar"} ${escapeHtml(item.name)}">${item.active ? "◉" : "○"}</button><button class="icon-button" data-action="edit" data-id="${escapeHtml(item.id)}" title="Editar" aria-label="Editar ${escapeHtml(item.name)}">✎</button><button class="icon-button delete" data-action="delete" data-id="${escapeHtml(item.id)}" title="Eliminar" aria-label="Eliminar ${escapeHtml(item.name)}">⌫</button></div></td>
+</button><button class="icon-button" data-management-only hidden data-action="toggle" data-id="${escapeHtml(item.id)}" title="${item.active ? "Desativar" : "Ativar"}" aria-label="${item.active ? "Desativar" : "Ativar"} ${escapeHtml(item.name)}">${item.active ? "◉" : "○"}</button><button class="icon-button" data-management-only hidden data-action="edit" data-id="${escapeHtml(item.id)}" title="Editar" aria-label="Editar ${escapeHtml(item.name)}">✎</button><button class="icon-button delete" data-management-only hidden data-action="delete"
+ data-id="${escapeHtml(item.id)}" title="Eliminar" aria-label="Eliminar ${escapeHtml(item.name)}">⌫</button></div></td>
         </tr>`).join("")}</tbody></table></div>`;
+
+window.AFVRAuth?.updateManagementVisibility();
+
         $("#listFooter").textContent = `${items.length} ${items.length === 1 ? "competição apresentada" : "competições apresentadas"}`;
       }
 
