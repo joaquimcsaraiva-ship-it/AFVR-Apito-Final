@@ -966,6 +966,43 @@ table {
           <div id="tableRegion"><div class="loading">A carregar competições…</div></div>
           <div class="footer" id="listFooter">Dados ligados à base de dados do AFVR Apito Final.</div>
         </section>
+        <section
+          class="panel"
+          id="competitionCalendar"
+          aria-labelledby="competitionCalendarTitle"
+          hidden
+        >
+          <div class="panel-head">
+            <div>
+              <h2
+                class="panel-title"
+                id="competitionCalendarTitle"
+              >
+                Calendário
+              </h2>
+              <p
+                class="panel-help"
+                id="competitionCalendarSubtitle"
+              >
+                Jogos realizados e próximos jogos da competição.
+              </p>
+            </div>
+
+            <button
+              class="button button-quiet"
+              id="closeCompetitionCalendar"
+              type="button"
+            >
+              Fechar calendário
+            </button>
+          </div>
+
+          <div id="competitionCalendarList">
+            <div class="empty">
+              Selecione uma competição para consultar o calendário.
+            </div>
+          </div>
+        </section>
       </section>
     </main>
   </div>
@@ -1068,7 +1105,14 @@ table {
           <td><span class="season">${escapeHtml(item.season)}</span></td>
           <td><span class="sport"><span class="sport-icon">${item.sport === "futsal" ? "◉" : "⚽"}</span>${sportName(item.sport)}</span></td>
           <td><span class="badge ${item.active ? "badge-active" : "badge-inactive"}">${item.active ? "Ativa" : "Inativa"}</span></td>
-          <td><div class="row-actions"><button class="icon-button" data-action="toggle" data-id="${escapeHtml(item.id)}" title="${item.active ? "Desativar" : "Ativar"}" aria-label="${item.active ? "Desativar" : "Ativar"} ${escapeHtml(item.name)}">${item.active ? "◉" : "○"}</button><button class="icon-button" data-action="edit" data-id="${escapeHtml(item.id)}" title="Editar" aria-label="Editar ${escapeHtml(item.name)}">✎</button><button class="icon-button delete" data-action="delete" data-id="${escapeHtml(item.id)}" title="Eliminar" aria-label="Eliminar ${escapeHtml(item.name)}">⌫</button></div></td>
+          <td><div class="row-actions"><button
+  class="button button-quiet"
+  data-action="calendar"
+  data-id="${escapeHtml(item.id)}"
+  type="button"
+>
+  Ver calendário
+</button><button class="icon-button" data-action="toggle" data-id="${escapeHtml(item.id)}" title="${item.active ? "Desativar" : "Ativar"}" aria-label="${item.active ? "Desativar" : "Ativar"} ${escapeHtml(item.name)}">${item.active ? "◉" : "○"}</button><button class="icon-button" data-action="edit" data-id="${escapeHtml(item.id)}" title="Editar" aria-label="Editar ${escapeHtml(item.name)}">✎</button><button class="icon-button delete" data-action="delete" data-id="${escapeHtml(item.id)}" title="Eliminar" aria-label="Eliminar ${escapeHtml(item.name)}">⌫</button></div></td>
         </tr>`).join("")}</tbody></table></div>`;
         $("#listFooter").textContent = `${items.length} ${items.length === 1 ? "competição apresentada" : "competições apresentadas"}`;
       }
@@ -1614,6 +1658,169 @@ $("#globalSearch")?.addEventListener(
         if (action === "retry") return load();
         const item = state.competitions.find((competition) => String(competition.id) === id);
         if (!item) return;
+if (action === "calendar") {
+  const calendar = $("#competitionCalendar");
+  const calendarList = $("#competitionCalendarList");
+
+  calendar.hidden = false;
+
+  $("#competitionCalendarTitle").textContent =
+    `Calendário · ${item.name}`;
+
+  $("#competitionCalendarSubtitle").textContent =
+    `${item.season} · ${sportName(item.sport)}`;
+
+  calendarList.innerHTML =
+    '<div class="loading">A carregar calendário...</div>';
+
+  try {
+    const matches =
+      await request(
+        `/api/results?competitionId=${encodeURIComponent(id)}`
+      );
+
+    if (!matches.length) {
+      calendarList.innerHTML =
+        '<div class="empty">Esta competição ainda não tem jogos registados.</div>';
+    } else {
+      const playedMatches =
+        matches
+          .filter(
+            (match) =>
+              match.status === "played" ||
+              (
+                match.homeScore != null &&
+                match.awayScore != null
+              )
+          )
+          .sort(
+            (a, b) =>
+              new Date(b.playedAt || 0) -
+              new Date(a.playedAt || 0)
+          );
+
+      const upcomingMatches =
+        matches
+          .filter(
+            (match) =>
+              match.status !== "played" &&
+              (
+                match.homeScore == null ||
+                match.awayScore == null
+              )
+          )
+          .sort(
+            (a, b) =>
+              new Date(a.playedAt || 0) -
+              new Date(b.playedAt || 0)
+          );
+      const renderCalendarRows = (items) =>
+        items.map((match) => `
+          <tr>
+            <td>
+              ${
+                match.playedAt
+                  ? new Date(match.playedAt)
+                      .toLocaleString("pt-PT", {
+                        dateStyle: "short",
+                        timeStyle: "short"
+                      })
+                  : "Por definir"
+              }
+            </td>
+            <td>
+              ${escapeHtml(match.groupName || "—")}
+            </td>
+            <td>
+              <strong>${escapeHtml(match.homeTeam)}</strong>
+              ×
+              <strong>${escapeHtml(match.awayTeam)}</strong>
+            </td>
+            <td>
+              ${
+                match.homeScore != null &&
+                match.awayScore != null
+                  ? `${match.homeScore} – ${match.awayScore}`
+                  : "Por jogar"
+              }
+            </td>
+            <td>
+              ${escapeHtml(match.venue || "—")}
+            </td>
+          </tr>
+        `).join("");
+      calendarList.innerHTML = `
+        <section class="standings-group">
+          <h3 class="standings-group-title">
+            Últimos resultados
+          </h3>
+
+          ${
+            playedMatches.length
+              ? `
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Data</th>
+                        <th>Série</th>
+                        <th>Jogo</th>
+                        <th>Resultado</th>
+                        <th>Campo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${renderCalendarRows(playedMatches)}
+                    </tbody>
+                  </table>
+                </div>
+              `
+              : '<div class="empty">Ainda não existem resultados registados.</div>'
+          }
+        </section>
+
+        <section class="standings-group">
+          <h3 class="standings-group-title">
+            Próximos jogos
+          </h3>
+
+          ${
+            upcomingMatches.length
+              ? `
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Data</th>
+                        <th>Série</th>
+                        <th>Jogo</th>
+                        <th>Estado</th>
+                        <th>Campo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${renderCalendarRows(upcomingMatches)}
+                    </tbody>
+                  </table>
+                </div>
+              `
+              : '<div class="empty">Não existem próximos jogos agendados.</div>'
+          }
+        </section>
+      `;
+    }
+  } catch (error) {
+    calendarList.innerHTML =
+      `<div class="error">${escapeHtml(error.message)}</div>`;
+  }
+
+  calendar.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
+  return;
+}
         try {
           if (action === "edit") return openModal(item);
           if (action === "toggle") {
@@ -1628,7 +1835,22 @@ $("#globalSearch")?.addEventListener(
           await load();
         } catch (error) { toast(error.message, true); }
       });
+$("#closeCompetitionCalendar")
+  .addEventListener("click", () => {
+    const calendar =
+      $("#competitionCalendar");
 
+    calendar.hidden = true;
+
+    $("#competitionCalendarTitle").textContent =
+      "Calendário";
+
+    $("#competitionCalendarSubtitle").textContent =
+      "Jogos realizados e próximos jogos da competição.";
+
+    $("#competitionCalendarList").innerHTML =
+      '<div class="empty">Selecione uma competição para consultar o calendário.</div>';
+  });
             const mobileMenuButton = document.getElementById("mobileMenuButton");
 const sidebar = document.querySelector(".sidebar");
 const mobileOverlay = document.getElementById("mobileOverlay");
