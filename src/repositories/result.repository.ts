@@ -16,6 +16,7 @@ export interface MatchResult {
   competitionId: number;
   homeTeam: string;
   awayTeam: string;
+  phaseName: string | null;
   groupName: string | null;
   playedAt: Date | null;
   venue: string | null;
@@ -50,8 +51,15 @@ function mapMatch(row: Record<string, unknown>): MatchResult {
   id: Number(row.id),
   competitionId: Number(row.competition_id),
   homeTeam: String(row.home_team),
-  awayTeam: String(row.away_team),
-  groupName: row.group_name == null ? null : String(row.group_name),
+awayTeam: String(row.away_team),
+phaseName:
+  row.phase_name == null
+    ? null
+    : String(row.phase_name),
+groupName:
+  row.group_name == null
+    ? null
+    : String(row.group_name),
   playedAt: row.played_at ? new Date(String(row.played_at)) : null,
   venue: row.venue == null ? null : String(row.venue),
   homeScore: row.home_score == null ? null : Number(row.home_score),
@@ -89,6 +97,7 @@ const matchColumns = `
   competition_id,
   home_team,
   away_team,
+  phase_name,
   group_name,
   played_at,
   venue,
@@ -562,36 +571,38 @@ for (const match of matches) {
 
       await client.query(
         `UPDATE matches
-         SET
-           external_id = $1,
-           home_team = $2,
-           away_team = $3,
-           group_name = $4,
-           played_at = $5,
-           venue = $6,
-           home_score = $7,
-           away_score = $8,
-           status = $9,
-           source = $10,
-           official_source = $10,
-           verification_status = 'official',
-           conflict_detected = FALSE,
-           conflict_reasons = NULL,
-           updated_at = NOW()
-         WHERE id = $11`,
+ SET
+   external_id = $1,
+   home_team = $2,
+   away_team = $3,
+   group_name = $4,
+   phase_name = COALESCE($5, phase_name),
+   played_at = $6,
+   venue = $7,
+   home_score = $8,
+   away_score = $9,
+   status = $10,
+   source = $11,
+   official_source = $11,
+   verification_status = 'official',
+   conflict_detected = FALSE,
+   conflict_reasons = NULL,
+   updated_at = NOW()
+ WHERE id = $12`,
         [
-          externalId,
-          match.homeTeam,
-          match.awayTeam,
-          match.groupName,
-          match.playedAt,
-          match.venue,
-          match.homeScore,
-          match.awayScore,
-          match.status,
-          source,
-          manualMatch!.id
-        ]
+  externalId,
+  match.homeTeam,
+  match.awayTeam,
+  match.groupName,
+  match.phaseName,
+  match.playedAt,
+  match.venue,
+  match.homeScore,
+  match.awayScore,
+  match.status,
+  source,
+  manualMatch!.id
+]
       );
 
       await client.query(
@@ -717,27 +728,29 @@ if (
   await client.query(
     `
       UPDATE matches
-      SET
-        external_id = $1,
-        group_name = $2,
-        played_at = $3,
-        venue = $4,
-        home_score = $5,
-        away_score = $6,
-        status = $7,
-        updated_at = NOW()
-      WHERE id = $8
+SET
+  external_id = $1,
+  group_name = $2,
+  phase_name = COALESCE($3, phase_name),
+  played_at = $4,
+  venue = $5,
+  home_score = $6,
+  away_score = $7,
+  status = $8,
+  updated_at = NOW()
+WHERE id = $9
     `,
     [
-      externalId,
-      match.groupName,
-      match.playedAt,
-      match.venue,
-      match.homeScore,
-      match.awayScore,
-      match.status,
-      scheduledMatchByTeams.rows[0].id
-    ]
+  externalId,
+  match.groupName,
+  match.phaseName,
+  match.playedAt,
+  match.venue,
+  match.homeScore,
+  match.awayScore,
+  match.status,
+  scheduledMatchByTeams.rows[0].id
+]
   );
   await saveMatchSource(
     client,
@@ -778,27 +791,29 @@ if (
   await client.query(
     `
       UPDATE matches
-      SET
-        external_id = $1,
-        group_name = $2,
-        played_at = $3,
-        venue = $4,
-        home_score = $5,
-        away_score = $6,
-        status = $7,
-        updated_at = NOW()
-      WHERE id = $8
+SET
+  external_id = $1,
+  group_name = $2,
+  phase_name = COALESCE($3, phase_name),
+  played_at = $4,
+  venue = $5,
+  home_score = $6,
+  away_score = $7,
+  status = $8,
+  updated_at = NOW()
+WHERE id = $9
     `,
     [
-      externalId,
-      match.groupName,
-      match.playedAt,
-      match.venue,
-      match.homeScore,
-      match.awayScore,
-      match.status,
-      existingByExternalId.rows[0].id
-    ]
+  externalId,
+  match.groupName,
+  match.phaseName,
+  match.playedAt,
+  match.venue,
+  match.homeScore,
+  match.awayScore,
+  match.status,
+  existingByExternalId.rows[0].id
+]
   );
 
   await saveMatchSource(
@@ -887,27 +902,29 @@ if (scheduledFpfMatch.rowCount) {
   await client.query(
     `
       UPDATE matches
-      SET
-        external_id = $1,
-        group_name = $2,
-        played_at = $3,
-        venue = $4,
-        home_score = $5,
-        away_score = $6,
-        status = $7,
-        updated_at = NOW()
-      WHERE id = $8
+SET
+  external_id = $1,
+  group_name = $2,
+  phase_name = COALESCE($3, phase_name),
+  played_at = $4,
+  venue = $5,
+  home_score = $6,
+  away_score = $7,
+  status = $8,
+  updated_at = NOW()
+WHERE id = $9
     `,
     [
-      externalId,
-      match.groupName,
-      match.playedAt,
-      match.venue,
-      match.homeScore,
-      match.awayScore,
-      match.status,
-      scheduledFpfMatch.rows[0].id
-    ]
+  externalId,
+  match.groupName,
+  match.phaseName,
+  match.playedAt,
+  match.venue,
+  match.homeScore,
+  match.awayScore,
+  match.status,
+  scheduledFpfMatch.rows[0].id
+]
   );
 
   await saveMatchSource(
@@ -969,23 +986,25 @@ if (placeholder) {
   }
 
   try {
-    await client.query(
+     await client.query(
       `UPDATE matches SET external_id = $1,
          home_team = $2,
          away_team = $3,
          group_name = $4,
-         played_at = $5,
-         venue = $6,
-         home_score = $7,
-         away_score = $8,
-         status = $9,
+         phase_name = COALESCE($5, phase_name),
+         played_at = $6,
+         venue = $7,
+         home_score = $8,
+         away_score = $9,
+         status = $10,
          updated_at = NOW()
-       WHERE id = $10`,
+       WHERE id = $11`,
       [
         externalId,
         match.homeTeam,
         match.awayTeam,
         match.groupName,
+        match.phaseName,
         match.playedAt,
         match.venue,
         match.homeScore,
@@ -1020,25 +1039,53 @@ if (placeholder) {
   continue;
 }
 
-      const savedResult = await client.query(
+       const savedResult = await client.query(
         `INSERT INTO matches (
-           competition_id, external_id, home_team, away_team, group_name, played_at, venue,
-           home_score, away_score, status, source
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'fpf')
+           competition_id,
+           external_id,
+           home_team,
+           away_team,
+           group_name,
+           phase_name,
+           played_at,
+           venue,
+           home_score,
+           away_score,
+           status,
+           source
+         ) VALUES (
+           $1, $2, $3, $4, $5, $6,
+           $7, $8, $9, $10, $11, 'fpf'
+         )
          ON CONFLICT (external_id) DO UPDATE SET
            competition_id = EXCLUDED.competition_id,
            home_team = EXCLUDED.home_team,
            away_team = EXCLUDED.away_team,
            group_name = EXCLUDED.group_name,
+           phase_name = COALESCE(
+             EXCLUDED.phase_name,
+             matches.phase_name
+           ),
            played_at = EXCLUDED.played_at,
            venue = EXCLUDED.venue,
            home_score = EXCLUDED.home_score,
            away_score = EXCLUDED.away_score,
            status = EXCLUDED.status,
            updated_at = NOW()
-RETURNING id`,
-        [localCompetitionId, externalId, match.homeTeam, match.awayTeam, match.groupName,
-          match.playedAt, match.venue, match.homeScore, match.awayScore, match.status]
+         RETURNING id`,
+        [
+          localCompetitionId,
+          externalId,
+          match.homeTeam,
+          match.awayTeam,
+          match.groupName,
+          match.phaseName,
+          match.playedAt,
+          match.venue,
+          match.homeScore,
+          match.awayScore,
+          match.status
+        ]
       );
 const matchId = Number(
   savedResult.rows[0]?.id

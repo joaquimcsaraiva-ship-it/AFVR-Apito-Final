@@ -391,6 +391,22 @@ phaseName: null,
     );
 
   expect(sourceWrite).toBeDefined();
+const phaseUpdate =
+  mockClientQuery.mock.calls.find(
+    ([sql]) =>
+      typeof sql === "string" &&
+      sql.includes("UPDATE matches") &&
+      sql.includes(
+        "phase_name = COALESCE($3, phase_name)"
+      )
+  );
+
+expect(phaseUpdate).toBeDefined();
+
+const phaseUpdateParams =
+  phaseUpdate?.[1] as unknown[] | undefined;
+
+expect(phaseUpdateParams?.[2]).toBeNull();
 });
 
 it("atualiza match_sources no ramo scheduledMatchByTeams", async () => {
@@ -827,5 +843,126 @@ phaseName: null,
         sql.includes("DELETE FROM matches")
     );
 
-  expect(obsoleteScheduledDelete).toBeDefined();
+expect(obsoleteScheduledDelete).toBeDefined();
+});
+
+it("persiste phaseName separadamente de groupName no upsert FPF", async () => {
+  mockQuery.mockResolvedValue({
+    rows: []
+  });
+
+  mockClientQuery.mockImplementation(
+    async (sql: string) => {
+      if (
+        sql === "BEGIN" ||
+        sql === "COMMIT" ||
+        sql === "ROLLBACK"
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      if (
+        sql.includes("FROM competitions") &&
+        sql.includes("fpf_competition_id")
+      ) {
+        return {
+          rows: [
+            {
+              id: 10,
+              name: "Campeonato Teste",
+              fpf_competition_id: 30614
+            }
+          ],
+          rowCount: 1
+        };
+      }
+
+      if (sql.includes("UPDATE competitions")) {
+        return {
+          rows: [],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("FROM matches") ||
+        sql.includes("FROM match_sources")
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      if (
+        sql.includes("INSERT INTO matches")
+      ) {
+        return {
+          rows: [{ id: 9001 }],
+          rowCount: 1
+        };
+      }
+
+      return {
+        rows: [],
+        rowCount: 0
+      };
+    }
+  );
+
+  await repository.syncFpfResults(
+    236,
+    {
+      fpfCompetitionId: 30614,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Campeonato Teste",
+      sport: "football",
+      detailsUrl:
+        "https://example.test/competition"
+    },
+    [
+      {
+        fpfMatchId: 9990001,
+        homeTeam: "Equipa Casa Fase",
+        awayTeam: "Equipa Fora Fase",
+        phaseName: "1.ª Fase",
+        groupName: "Zona Norte",
+        playedAt:
+          "2026-12-01T10:00:00.000Z",
+        venue: null,
+        homeScore: 2,
+        awayScore: 1,
+        status: "played"
+      }
+    ]
+  );
+
+  const matchInsert =
+    mockClientQuery.mock.calls.find(
+      ([sql]) =>
+        typeof sql === "string" &&
+        sql.includes("INSERT INTO matches") &&
+        sql.includes("ON CONFLICT (external_id)")
+    );
+
+  expect(matchInsert).toBeDefined();
+
+  const sql = matchInsert?.[0] as string;
+  const params =
+    matchInsert?.[1] as unknown[] | undefined;
+
+  expect(sql).toContain("phase_name");
+  expect(sql).toContain(
+    "EXCLUDED.phase_name"
+  );
+  expect(sql).toContain(
+    "matches.phase_name"
+  );
+
+expect(params?.[4]).toBe("Zona Norte");
+expect(params?.[5]).toBe("1.ª Fase");
 });

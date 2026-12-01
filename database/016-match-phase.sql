@@ -1,0 +1,2 @@
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS phase_name VARCHAR(100);
