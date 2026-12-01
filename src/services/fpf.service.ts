@@ -131,7 +131,37 @@ function displayGroupName(value: string | null): string | null {
     ? word.toLocaleUpperCase("pt-PT")
     : word[0]!.toLocaleUpperCase("pt-PT") + word.slice(1).toLocaleLowerCase("pt-PT")).join(" ")}` : prefix;
 }
+export function extractFpfPhaseName(
+  html: string
+): string | null {
+  const text = textFromHtml(html);
 
+  if (
+    /\b(?:1\s*\.?\s*[ªa]?\s*fase|primeira\s+fase)\b/i.test(
+      text
+    )
+  ) {
+    return "1.ª Fase";
+  }
+
+  if (/\bliga\s+de\s+ouro\b/i.test(text)) {
+    return "Liga de Ouro";
+  }
+
+  if (/\bliga\s+de\s+prata\b/i.test(text)) {
+    return "Liga de Prata";
+  }
+
+  if (/\bliga\s+de\s+bronze\b/i.test(text)) {
+    return "Liga de Bronze";
+  }
+
+  if (/\bplay[\s-]*off\b/i.test(text)) {
+    return "Play-Off";
+  }
+
+  return null;
+}
 export function extractFpfSeriesBlocks(html: string): FpfSeriesBlock[] {
   const blocks: FpfSeriesBlock[] = [];
   const openingTags = /<div\b([^>]*)>/gi;

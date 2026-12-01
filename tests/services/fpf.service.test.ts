@@ -1,4 +1,9 @@
-import { extractFpfSeriesBlocks, parseStaticFixtures, type FpfCompetition } from "../../src/services/fpf.service";
+import {
+  extractFpfPhaseName,
+  extractFpfSeriesBlocks,
+  parseStaticFixtures,
+  type FpfCompetition
+} from "../../src/services/fpf.service";
 
 const competition: FpfCompetition = {
   fpfCompetitionId: 29925,
@@ -74,4 +79,46 @@ describe("FPF static fixture parser", () => {
     expect(matches).toHaveLength(1);
     expect(matches[0]).toMatchObject({ homeTeam: "Gd Boticas", awayTeam: "Academia Johnson Januário" });
   });
+  it.each([
+    ["<div>1.ª Fase</div>", "1.ª Fase"],
+    ["<div>1ª Fase</div>", "1.ª Fase"],
+    ["<div>Primeira Fase</div>", "1.ª Fase"],
+    ["<h3>Liga de Ouro</h3>", "Liga de Ouro"],
+    ["<span>LIGA DE PRATA</span>", "Liga de Prata"],
+    ["<div>Liga de Bronze</div>", "Liga de Bronze"],
+    ["<strong>Play-Off</strong>", "Play-Off"],
+    ["<strong>Playoff</strong>", "Play-Off"]
+  ])(
+    "identifica fase FPF em %s",
+    (html, expected) => {
+      expect(
+        extractFpfPhaseName(html)
+      ).toBe(expected);
+    }
+  );
+
+  it(
+    "devolve null quando nao existe fase explicita",
+    () => {
+      const html = `
+        <div>Zona Norte</div>
+        <div>Jornada 10</div>
+      `;
+
+      expect(
+        extractFpfPhaseName(html)
+      ).toBeNull();
+    }
+  );
+
+  it(
+    "nao confunde serie com fase",
+    () => {
+      expect(
+        extractFpfPhaseName(
+          "<div>Série A</div>"
+        )
+      ).toBeNull();
+    }
+  );
 });
