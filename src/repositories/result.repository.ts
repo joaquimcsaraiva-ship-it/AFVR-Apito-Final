@@ -711,6 +711,20 @@ if (
     );
     await client.query(
       `
+        UPDATE matches
+        SET
+          phase_name = COALESCE($2, phase_name),
+          updated_at = NOW()
+        WHERE id = $1
+          AND source = 'fpf'
+      `,
+      [
+        existingExternalId.rows[0].id,
+        match.phaseName
+      ]
+    );
+    await client.query(
+      `
         DELETE FROM matches
         WHERE id = $1
           AND source = 'fpf'

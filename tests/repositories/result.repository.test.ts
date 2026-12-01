@@ -844,6 +844,34 @@ phaseName: null,
     );
 
 expect(obsoleteScheduledDelete).toBeDefined();
+
+const preservedMatchPhaseUpdate =
+  mockClientQuery.mock.calls.find(
+    ([sql]) =>
+      typeof sql === "string" &&
+      sql.includes("UPDATE matches") &&
+      sql.includes(
+        "phase_name = COALESCE($2, phase_name)"
+      ) &&
+      sql.includes("AND source = 'fpf'")
+  );
+
+expect(
+  preservedMatchPhaseUpdate
+).toBeDefined();
+
+const preservedMatchPhaseParams =
+  preservedMatchPhaseUpdate?.[1] as
+    | unknown[]
+    | undefined;
+
+expect(
+  preservedMatchPhaseParams?.[0]
+).toBe(82385);
+
+expect(
+  preservedMatchPhaseParams?.[1]
+).toBeNull();
 });
 
 it("persiste phaseName separadamente de groupName no upsert FPF", async () => {
