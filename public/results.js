@@ -339,7 +339,7 @@ const groups = new Map();
       <td>${escapeHtml(row.played)}</td><td>${escapeHtml(row.wins)}</td><td>${escapeHtml(row.draws)}</td><td>${escapeHtml(row.losses)}</td>
       <td>${escapeHtml(row.goalsFor)}</td><td>${escapeHtml(row.goalsAgainst)}</td><td>${escapeHtml(row.goalDifference)}</td><td><strong>${escapeHtml(row.points)}</strong></td>
     </tr>`).join("")}</tbody></table></div></section>`).join("");
-    $("#standingsFooter").textContent = `Pontuação calculada com 3 pontos por vitória e 1 por empate, a partir dos jogos registados${groups.size > 1 ? "; classificação separada por zona/grupo" : ""}.`;
+    $("#standingsFooter").textContent = `Classificação provisória. Pontuação calculada com 3 pontos por vitória e 1 por empate, a partir dos jogos registados${groups.size > 1 ? "; classificação separada por zona/grupo" : ""}. Em caso de igualdade pontual, a ordenação apresentada pode não refletir os critérios oficiais de desempate aplicáveis no final da fase.`;
   }
 
   async function loadConflicts() {
