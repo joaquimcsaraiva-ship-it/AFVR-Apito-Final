@@ -298,4 +298,32 @@ it("nao cria nova fase por texto descritivo dentro do bloco", () => {
   expect(blocks).toHaveLength(1);
   expect(blocks[0]?.phaseName).toBe("2.ª Fase");
 });
+it("propaga phaseName e groupName para jogos estaticos", () => {
+  const html = `
+    <article>
+      <span>Equipa Casa</span>
+      <span>15 NOV</span>
+      <time>10:00</time>
+      <span>Equipa Fora</span>
+      <span>Campo Municipal</span>
+    </article>
+  `;
+
+  const matches = parseStaticFixtures(
+    html,
+    competition,
+    "Série A",
+    "1.ª Fase"
+  );
+
+  expect(matches).toHaveLength(1);
+
+  expect(matches[0]).toMatchObject({
+    phaseName: "1.ª Fase",
+    groupName: "Série A",
+    homeTeam: "Equipa Casa",
+    awayTeam: "Equipa Fora"
+  });
+});
+
 });

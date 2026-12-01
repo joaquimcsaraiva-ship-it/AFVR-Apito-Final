@@ -21,6 +21,7 @@ export interface FpfMatch {
   fpfMatchId: number;
   homeTeam: string;
   awayTeam: string;
+  phaseName: string | null;
   groupName: string | null;
   playedAt: string | null;
   venue: string | null;
@@ -400,7 +401,16 @@ function parseDate(value: string, season: string): string | null {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T${time}:00.000Z`;
 }
 
-function parseFixture(anchor: { href: string; markup: string; text: string }, season: string, groupName: string | null): FpfMatch | null {
+function parseFixture(
+  anchor: {
+    href: string;
+    markup: string;
+    text: string;
+  },
+  season: string,
+  phaseName: string | null,
+  groupName: string | null
+): FpfMatch | null {
   const url = queryUrl(anchor.href);
   if (!url) return null;
   const fpfMatchId = Number(url.searchParams.get("matchId"));
@@ -449,10 +459,11 @@ function parseFixture(anchor: { href: string; markup: string; text: string }, se
   if (!homeTeam || !awayTeam || homeTeam.length > 180 || awayTeam.length > 180) return null;
 
   return {
-    fpfMatchId,
-    homeTeam,
-    awayTeam,
-    groupName,
+  fpfMatchId,
+  homeTeam,
+  awayTeam,
+  phaseName,
+  groupName,
     playedAt: dateCandidate ? parseDate(dateCandidate, season) : null,
     venue: venueCandidate?.trim().slice(0, 250) ?? null,
     homeScore: score ? Number(score[1]) : null,
@@ -461,7 +472,12 @@ function parseFixture(anchor: { href: string; markup: string; text: string }, se
   };
 }
 
-export function parseStaticFixtures(html: string, competition: FpfCompetition, groupName: string | null = null): FpfMatch[] {
+export function parseStaticFixtures(
+  html: string,
+  competition: FpfCompetition,
+  groupName: string | null = null,
+  phaseName: string | null = null
+): FpfMatch[] {
   const parts = textFromHtml(html).split("|").map((part) => part.trim()).filter(Boolean);
   const matches: FpfMatch[] = [];
   const combinedDatePattern = /^(.*?)\s+(\d{1,2})\s+([a-záéíóú]{3,})(?:\s+(20\d{2}))?$/i;
@@ -513,7 +529,18 @@ export function parseStaticFixtures(html: string, competition: FpfCompetition, g
     const stableKey = [competition.fpfCompetitionId, homeTeam, awayTeam, playedAt ?? ""]
       .join("|").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const fpfMatchId = Number.parseInt(createHash("sha256").update(stableKey).digest("hex").slice(0, 8), 16);
-    matches.push({ fpfMatchId, homeTeam, awayTeam, groupName, playedAt, venue, homeScore: null, awayScore: null, status: "scheduled" });
+    matches.push({
+  fpfMatchId,
+  homeTeam,
+  awayTeam,
+  phaseName,
+  groupName,
+  playedAt,
+  venue,
+  homeScore: null,
+  awayScore: null,
+  status: "scheduled"
+});
   }
   return matches;
 }
@@ -523,32 +550,117 @@ export async function fetchFpfMatchesForCompetition(
 ): Promise<{ competition: FpfCompetition; matches: FpfMatch[]; skipped: number }> {
   if (!competition.season) throw new Error("A FPF não indicou o texto da época nesta página.");
 
-  const html = await fetchFpfPage(new URL(competition.detailsUrl));
-  const seriesBlocks = extractFpfSeriesBlocks(html);
-  const roundRequests = seriesBlocks.flatMap((series) => anchorEntries(series.markup)
-    .map((anchor) => queryUrl(anchor.href))
-    .filter((url): url is URL => Boolean(url && /\/Competition\/GetClassificationAndMatchesByFixture$/i.test(url.pathname)))
-    .map((url) => ({ url, groupName: series.groupName })));
-  const uniqueRequests = [...new Map(roundRequests.map((request) => [request.url.toString(), request])).values()];
-  const roundPages = uniqueRequests.length
-    ? await mapWithConcurrency(uniqueRequests, 4, async (request) => ({
-      groupName: request.groupName,
-      html: await fetchFpfPage(request.url)
-    }))
-    : [];
-  const fixtureSources = [
-    ...seriesBlocks,
-    ...roundPages.map((page) => ({ groupName: page.groupName, markup: page.html }))
+  const html =
+    await fetchFpfPage(
+      new URL(competition.detailsUrl)
+    );
+
+  const phaseBlocks =
+    extractFpfPhaseBlocks(html);
+
+  const seriesSources =
+    phaseBlocks.flatMap((phase) =>
+      extractFpfSeriesBlocks(
+        phase.markup
+      ).map((series) => ({
+        phaseName: phase.phaseName,
+        groupName: series.groupName,
+        markup: series.markup
+      }))
+    );
+
+  const roundRequests =
+    seriesSources.flatMap((source) =>
+      anchorEntries(source.markup)
+        .map((anchor) =>
+          queryUrl(anchor.href)
+        )
+        .filter(
+          (url): url is URL =>
+            Boolean(
+              url &&
+              /\/Competition\/GetClassificationAndMatchesByFixture$/i.test(
+                url.pathname
+              )
+            )
+        )
+        .map((url) => ({
+          url,
+          phaseName:
+            source.phaseName,
+          groupName:
+            source.groupName
+        }))
+    );
+
+  const uniqueRequests = [
+    ...new Map(
+      roundRequests.map(
+        (request) => [
+          request.url.toString(),
+          request
+        ]
+      )
+    ).values()
   ];
-  const fixtures = fixtureSources.flatMap((source) => anchorEntries(source.markup).map((anchor) => ({ ...anchor, groupName: source.groupName }))).filter((anchor) => {
-    const url = queryUrl(anchor.href);
-    return Boolean(url && /\/Match\/GetMatchInformation$/i.test(url.pathname));
-  });
+
+  const roundPages =
+    uniqueRequests.length
+      ? await mapWithConcurrency(
+          uniqueRequests,
+          4,
+          async (request) => ({
+            phaseName:
+              request.phaseName,
+            groupName:
+              request.groupName,
+            html:
+              await fetchFpfPage(
+                request.url
+              )
+          })
+        )
+      : [];
+
+  const fixtureSources = [
+    ...seriesSources,
+    ...roundPages.map((page) => ({
+      phaseName: page.phaseName,
+      groupName: page.groupName,
+      markup: page.html
+    }))
+  ];
+
+  const fixtures =
+    fixtureSources
+      .flatMap((source) =>
+        anchorEntries(
+          source.markup
+        ).map((anchor) => ({
+          ...anchor,
+          phaseName:
+            source.phaseName,
+          groupName:
+            source.groupName
+        }))
+      )
+      .filter((anchor) => {
+        const url =
+          queryUrl(anchor.href);
+
+        return Boolean(
+          url &&
+          /\/Match\/GetMatchInformation$/i.test(
+            url.pathname
+          )
+        );
+      });
   const byFpfId = new Map<number, FpfMatch>();
   for (const fixture of fixtures) {
   const match = parseFixture(
     fixture,
     competition.season,
+    fixture.phaseName,
     fixture.groupName
   );
 
@@ -562,7 +674,16 @@ export async function fetchFpfMatchesForCompetition(
 
   byFpfId.set(match.fpfMatchId, match);
 }
-  const staticMatches = fixtureSources.flatMap((source) => parseStaticFixtures(source.markup, competition, source.groupName));
+    const staticMatches =
+    fixtureSources.flatMap(
+      (source) =>
+        parseStaticFixtures(
+          source.markup,
+          competition,
+          source.groupName,
+          source.phaseName
+        )
+    );
   const normalizeTeam = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
   for (const match of staticMatches) {
     const alreadyParsed = [...byFpfId.values()].some((existing) =>
