@@ -2,6 +2,7 @@ const mockListFpfCompetitions = jest.fn();
 const mockFetchFpfMatchesForCompetition = jest.fn();
 const mockSyncFpfResults = jest.fn();
 const mockRebuildStandings = jest.fn();
+const mockAuditStandings = jest.fn();
 const mockMarkSuccessfulSync = jest.fn();
 
 jest.mock("../../src/services/fpf.service", () => ({
@@ -19,6 +20,9 @@ jest.mock(
 
 jest.mock("../../src/services/standings.service", () => ({
   rebuildStandings: mockRebuildStandings
+}));
+jest.mock("../../src/scripts/audit-standings", () => ({
+  auditStandings: mockAuditStandings
 }));
 jest.mock(
   "../../src/repositories/sync-status.repository",
@@ -39,6 +43,10 @@ describe("fpf-bulk-sync.service", () => {
     mockRebuildStandings.mockResolvedValue(
       undefined
     );
+mockAuditStandings.mockResolvedValue({
+  rows: [],
+  divergentCompetitions: []
+});
 mockMarkSuccessfulSync.mockResolvedValue({
   source: "fpf",
   lastSuccessAt:
@@ -50,6 +58,72 @@ mockMarkSuccessfulSync.mockResolvedValue({
     new Date("2026-11-29T00:12:35.826Z")
 });
    });
+  it("falha quando a auditoria encontra divergencias", async () => {
+    const competition = {
+      fpfCompetitionId: 30614,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Competicao auditada",
+      sport: "football",
+      detailsUrl: "https://example.test/audit"
+    };
+
+    mockListFpfCompetitions.mockResolvedValue([
+      competition
+    ]);
+
+    mockFetchFpfMatchesForCompetition.mockResolvedValue({
+      competition,
+      matches: [],
+      skipped: 0
+    });
+
+    mockSyncFpfResults.mockResolvedValue({
+      localCompetitionId: 10,
+      saved: 0
+    });
+
+    mockAuditStandings.mockResolvedValue({
+      rows: [],
+      divergentCompetitions: [
+        {
+          competition_id: 10,
+          competition_name: "Competicao auditada",
+          played_matches: 1,
+          match_groups: 0,
+          calculated_rows: 2,
+          stored_rows: 2,
+          standings_groups: 0,
+          divergent_rows: 1,
+          status: "DIVERGENCIAS"
+        }
+      ]
+    });
+
+    const result =
+      await runFpfBulkSync(236, 106);
+
+    expect(mockRebuildStandings)
+      .toHaveBeenCalledTimes(1);
+
+    expect(mockAuditStandings)
+      .toHaveBeenCalledTimes(1);
+
+    expect(result.state)
+      .toBe("failed");
+
+    expect(result.errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining(
+          "auditoria das classificacoes"
+        )
+      ])
+    );
+
+    expect(mockMarkSuccessfulSync)
+      .not
+      .toHaveBeenCalled();
+  });
 
   it("sincroniza competicoes e reconstrói classificacoes", async () => {
     const competitions = [
@@ -136,6 +210,8 @@ mockMarkSuccessfulSync.mockResolvedValue({
 
     expect(mockRebuildStandings)
       .toHaveBeenCalledTimes(1);
+expect(mockAuditStandings)
+  .toHaveBeenCalledTimes(1);
 expect(mockMarkSuccessfulSync)
   .toHaveBeenCalledTimes(1);
 

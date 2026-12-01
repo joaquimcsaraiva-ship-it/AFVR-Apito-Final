@@ -1,6 +1,6 @@
 import pool from "../config/database";
 
-interface AuditRow {
+export interface AuditRow {
   competition_id: number;
   competition_name: string;
   played_matches: number;
@@ -186,11 +186,27 @@ LEFT JOIN difference_summary ds
 ORDER BY l.id;
 `;
 
-async function main(): Promise<void> {
+export interface StandingsAuditResult {
+  rows: AuditRow[];
+  divergentCompetitions: AuditRow[];
+}
+
+export async function auditStandings(): Promise<StandingsAuditResult> {
   const result = await pool.query<AuditRow>(AUDIT_SQL);
 
+  const divergentCompetitions = result.rows.filter(
+    (row) => row.status === "DIVERGENCIAS"
+  );
+
+  return {
+    rows: result.rows,
+    divergentCompetitions
+  };
+}
+
+function printAudit(rows: AuditRow[]): void {
   console.table(
-    result.rows.map((row) => ({
+    rows.map((row) => ({
       id: row.competition_id,
       competicao: row.competition_name,
       jogos: row.played_matches,
@@ -202,31 +218,38 @@ async function main(): Promise<void> {
       estado: row.status
     }))
   );
+}
 
-  const divergentCompetitions = result.rows.filter(
-    (row) => row.status === "DIVERGENCIAS"
-  );
+async function main(): Promise<void> {
+  const audit = await auditStandings();
 
-  if (divergentCompetitions.length > 0) {
+  printAudit(audit.rows);
+
+  if (audit.divergentCompetitions.length > 0) {
     console.error(
       `Auditoria encontrou divergencias em ` +
-      `${divergentCompetitions.length} competicao(oes).`
+      `${audit.divergentCompetitions.length} competicao(oes).`
     );
     process.exitCode = 1;
     return;
   }
 
   console.log(
-    `Auditoria concluida: ${result.rows.length} liga(s), ` +
+    `Auditoria concluida: ${audit.rows.length} liga(s), ` +
     "sem divergencias."
   );
 }
 
-main()
-  .catch((error) => {
-    console.error("Falha na auditoria de classificacoes:", error);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await pool.end();
-  });
+if (require.main === module) {
+  void main()
+    .catch((error) => {
+      console.error(
+        "Falha na auditoria de classificacoes:",
+        error
+      );
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      await pool.end();
+    });
+}

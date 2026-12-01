@@ -10,6 +10,9 @@ import {
 import {
   rebuildStandings
 } from "./standings.service";
+import {
+  auditStandings
+} from "../scripts/audit-standings";
 export interface FpfBulkSyncStatus {
   state: "idle" | "running" | "completed" | "failed";
   associationId?: number;
@@ -108,6 +111,40 @@ export async function runFpfBulkSync(
     }
 
     await rebuildStandings();
+
+    const standingsAudit =
+      await auditStandings();
+
+    console.log(
+      "FPF_STANDINGS_AUDIT",
+      {
+        leagues: standingsAudit.rows.length,
+        divergentCompetitions:
+          standingsAudit.divergentCompetitions.length,
+        status:
+          standingsAudit.divergentCompetitions.length === 0
+            ? "passed"
+            : "failed"
+      }
+    );
+
+    if (
+      standingsAudit.divergentCompetitions.length > 0
+    ) {
+      const divergentNames =
+        standingsAudit.divergentCompetitions.map(
+          (competition) =>
+            `${competition.competition_id}: ` +
+            competition.competition_name
+        );
+
+      throw new Error(
+        "A auditoria das classificacoes encontrou " +
+        `${standingsAudit.divergentCompetitions.length} ` +
+        "competicao(oes) com divergencias: " +
+        divergentNames.join("; ")
+      );
+    }
 
     fpfBulkSync.state = "completed";
 
