@@ -191,6 +191,124 @@ export function extractFpfPhaseName(
   return extractFpfPhaseNames(html)[0] ?? null;
 }
 
+export interface FpfPhaseBlock {
+  phaseName: string | null;
+  markup: string;
+}
+
+export function extractFpfPhaseBlocks(
+  html: string
+): FpfPhaseBlock[] {
+  const blocks: FpfPhaseBlock[] = [];
+
+  const openingTags =
+    /<div\b([^>]*)>/gi;
+
+  let opening: RegExpExecArray | null;
+
+  while (
+    (opening = openingTags.exec(html))
+  ) {
+    const attributes =
+      opening[1] ?? "";
+
+    const classMatch =
+      attributes.match(
+        /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i
+      );
+
+    const className =
+      classMatch?.[1] ??
+      classMatch?.[2] ??
+      "";
+
+    if (
+      !className
+        .split(/\s+/)
+        .includes("accordion-item")
+    ) {
+      continue;
+    }
+
+    const contentStart =
+      openingTags.lastIndex;
+
+    const divTags =
+      /<\/?div\b[^>]*>/gi;
+
+    divTags.lastIndex =
+      contentStart;
+
+    let depth = 1;
+    let closingIndex = -1;
+    let tag: RegExpExecArray | null;
+
+    while (
+      (tag = divTags.exec(html))
+    ) {
+      if (
+        /^<\s*\//.test(tag[0])
+      ) {
+        depth--;
+      } else if (
+        !/\/\s*>$/.test(tag[0])
+      ) {
+        depth++;
+      }
+
+      if (depth === 0) {
+        closingIndex =
+          divTags.lastIndex;
+        break;
+      }
+    }
+
+    if (closingIndex < 0) {
+      continue;
+    }
+
+    const markup =
+      html.slice(
+        opening.index,
+        closingIndex
+      );
+
+    const titleMatch =
+      markup.match(
+        /<div\b[^>]*class\s*=\s*(?:"[^"]*\baccordion-title\b[^"]*"|'[^']*\baccordion-title\b[^']*')[^>]*>([\s\S]*?)<\/div>/i
+      );
+
+    const phaseName =
+      titleMatch
+        ? extractFpfPhaseName(
+            titleMatch[1] ?? ""
+          )
+        : null;
+
+    if (phaseName) {
+      blocks.push({
+        phaseName,
+        markup
+      });
+    }
+
+    openingTags.lastIndex =
+      closingIndex;
+  }
+
+  if (blocks.length > 0) {
+    return blocks;
+  }
+
+  return [
+    {
+      phaseName:
+        extractFpfPhaseName(html),
+      markup: html
+    }
+  ];
+}
+
 export function extractFpfSeriesBlocks(html: string): FpfSeriesBlock[] {
   const blocks: FpfSeriesBlock[] = [];
   const openingTags = /<div\b([^>]*)>/gi;

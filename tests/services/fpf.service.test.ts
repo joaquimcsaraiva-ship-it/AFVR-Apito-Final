@@ -1,6 +1,7 @@
 import {
+  extractFpfPhaseBlocks,
   extractFpfPhaseName,
-extractFpfPhaseNames,
+  extractFpfPhaseNames,
   extractFpfSeriesBlocks,
   parseStaticFixtures,
   type FpfCompetition
@@ -187,4 +188,114 @@ describe("FPF static fixture parser", () => {
       ).toEqual([]);
     }
   );
+it("separa duas fases distintas pela ordem da pagina", () => {
+  const html = `
+  <div class="accordion">
+    <div class="accordion-item">
+      <div class="accordion-title">
+        <div class="no-padding">
+          2.ª Fase
+        </div>
+      </div>
+      <div class="accordion-content">
+        <div>JOGOS SEGUNDA ETAPA</div>
+      </div>
+    </div>
+
+    <div class="accordion-item">
+      <div class="accordion-title">
+        <div class="no-padding">
+          1.ª Fase
+        </div>
+      </div>
+      <div class="accordion-content">
+        <div>JOGOS PRIMEIRA ETAPA</div>
+      </div>
+    </div>
+  </div>
+`;
+
+  const blocks = extractFpfPhaseBlocks(html);
+
+  expect(blocks).toHaveLength(2);
+
+  expect(blocks[0]).toMatchObject({
+    phaseName: "2.ª Fase"
+  });
+
+  expect(blocks[0]?.markup)
+  .toContain("JOGOS SEGUNDA ETAPA");
+
+expect(blocks[0]?.markup)
+  .not.toContain("JOGOS PRIMEIRA ETAPA");
+
+  expect(blocks[1]).toMatchObject({
+    phaseName: "1.ª Fase"
+  });
+
+  expect(blocks[1]?.markup)
+  .toContain("JOGOS PRIMEIRA ETAPA");
+});
+
+it("separa Liga de Ouro e Liga de Prata", () => {
+  const html = `
+  <div class="accordion">
+    <div class="accordion-item">
+      <div class="accordion-title">
+        <div>Liga de Ouro</div>
+      </div>
+      <div class="accordion-content">
+        <p>JOGOS OURO</p>
+      </div>
+    </div>
+
+    <div class="accordion-item">
+      <div class="accordion-title">
+        <div>Liga de Prata</div>
+      </div>
+      <div class="accordion-content">
+        <p>JOGOS PRATA</p>
+      </div>
+    </div>
+  </div>
+`;
+
+  const blocks = extractFpfPhaseBlocks(html);
+
+  expect(
+    blocks.map((block) => block.phaseName)
+  ).toEqual([
+    "Liga de Ouro",
+    "Liga de Prata"
+  ]);
+});
+
+it("mantem toda a pagina quando nao existe fase explicita", () => {
+  const html = `
+    <div>
+      <h2>Série A</h2>
+      <p>JOGOS</p>
+    </div>
+  `;
+
+  const blocks = extractFpfPhaseBlocks(html);
+
+  expect(blocks).toHaveLength(1);
+  expect(blocks[0]?.phaseName).toBeNull();
+  expect(blocks[0]?.markup).toBe(html);
+});
+it("nao cria nova fase por texto descritivo dentro do bloco", () => {
+  const html = `
+    <section>
+      <h2>2.ª Fase</h2>
+      <p>Informação sobre a segunda fase da competição.</p>
+      <div>JOGOS</div>
+    </section>
+  `;
+
+  const blocks = extractFpfPhaseBlocks(html);
+
+  expect(blocks).toHaveLength(1);
+  expect(blocks[0]?.phaseName).toBe("2.ª Fase");
+});
 });
