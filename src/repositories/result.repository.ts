@@ -1217,31 +1217,38 @@ export async function syncFpfResults(
 export async function getDashboardSummary() {
   const result = await pool.query(`
     SELECT
-  id,
-  competition_id,
-  home_team,
-  away_team,
-  played_at,
-  home_score,
-  away_score,
-  status,
-  source,
-  conflict_detected,
-  official_source,
-  verification_status,
-  conflict_reasons
-FROM matches
-WHERE
-  home_team IS NOT NULL
-  AND away_team IS NOT NULL
-  AND TRIM(home_team) <> ''
-  AND TRIM(away_team) <> ''
-  AND LOWER(TRIM(home_team)) NOT LIKE '%iniciado%'
-  AND LOWER(TRIM(away_team)) NOT LIKE '%iniciado%'
-  AND LOWER(TRIM(home_team)) NOT LIKE '%nao iniciado%'
-  AND LOWER(TRIM(away_team)) NOT LIKE '%nao iniciado%'
-ORDER BY played_at DESC NULLS LAST
-LIMIT 5000
+      m.id,
+      m.competition_id,
+      c.name AS competition_name,
+      c.season AS competition_season,
+      m.home_team,
+      m.away_team,
+      m.phase_name,
+      m.group_name,
+      m.played_at,
+      m.venue,
+      m.home_score,
+      m.away_score,
+      m.status,
+      m.source,
+      m.conflict_detected,
+      m.official_source,
+      m.verification_status,
+      m.conflict_reasons
+    FROM matches m
+    JOIN competitions c
+      ON c.id = m.competition_id
+    WHERE
+      m.home_team IS NOT NULL
+      AND m.away_team IS NOT NULL
+      AND TRIM(m.home_team) <> ''
+      AND TRIM(m.away_team) <> ''
+      AND LOWER(TRIM(m.home_team)) NOT LIKE '%iniciado%'
+      AND LOWER(TRIM(m.away_team)) NOT LIKE '%iniciado%'
+      AND LOWER(TRIM(m.home_team)) NOT LIKE '%nao iniciado%'
+      AND LOWER(TRIM(m.away_team)) NOT LIKE '%nao iniciado%'
+    ORDER BY m.played_at DESC NULLS LAST
+    LIMIT 5000
   `);
 
   return result.rows;
