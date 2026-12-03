@@ -448,7 +448,7 @@ const lastResults =
         new Date(b.played_at).getTime() -
         new Date(a.played_at).getTime()
     )
-    .slice(0, 5);
+    .slice(0, 7);
   const fpfMatches =
   matches.filter(
     match => match.source === "fpf"
