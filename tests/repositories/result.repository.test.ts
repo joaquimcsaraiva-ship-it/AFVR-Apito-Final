@@ -994,3 +994,159 @@ it("persiste phaseName separadamente de groupName no upsert FPF", async () => {
 expect(params?.[4]).toBe("Zona Norte");
 expect(params?.[5]).toBe("1.ª Fase");
 });
+
+it("atualiza jogo FPF agendado com resultado manual sem criar duplicado", async () => {
+  const fpfMatch = {
+    id: 2615,
+    competition_id: 28,
+    external_id: "fpf:2615",
+    home_team: "Sport Clube De Vila Real - Futebol, Sduq, Lda",
+    away_team: "Sc Mesão Frio",
+    phase_name: null,
+    group_name: null,
+    played_at: new Date("2026-12-01T14:30:00.000Z"),
+    venue: "Campo Do Calvário",
+    home_score: null,
+    away_score: null,
+    status: "scheduled",
+    source: "fpf",
+    updated_at: new Date("2026-12-03T09:02:44.000Z"),
+    official_source: "fpf",
+    verification_status: "official",
+    conflict_detected: false,
+    conflict_reasons: []
+  };
+
+  mockClientQuery.mockImplementation(
+    async (sql: string) => {
+      if (
+        sql === "BEGIN" ||
+        sql === "COMMIT" ||
+        sql === "ROLLBACK"
+      ) {
+        return { rows: [], rowCount: 0 };
+      }
+
+      if (
+        sql.includes("SELECT id FROM competitions")
+      ) {
+        return {
+          rows: [{ id: 28 }],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("FROM matches") &&
+        sql.includes("source = 'fpf'") &&
+        sql.includes("DATE(played_at)")
+      ) {
+        return {
+          rows: [fpfMatch],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("INSERT INTO match_sources")
+      ) {
+        return {
+          rows: [],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("FROM match_sources")
+      ) {
+        return {
+          rows: [
+            {
+              id: 1,
+              match_id: 2615,
+              source: "fpf",
+              source_priority: 100,
+              source_url: null,
+              home_score: null,
+              away_score: null
+            },
+            {
+              id: 2,
+              match_id: 2615,
+              source: "manual",
+              source_priority: 60,
+              source_url: null,
+              home_score: 0,
+              away_score: 2
+            }
+          ],
+          rowCount: 2
+        };
+      }
+
+      if (
+        sql.includes("UPDATE matches") &&
+        sql.includes("RETURNING")
+      ) {
+        return {
+          rows: [
+            {
+              ...fpfMatch,
+              home_score: 0,
+              away_score: 2,
+              status: "played",
+              source: "manual",
+              official_source: "manual",
+              verification_status: "official",
+              updated_at: new Date()
+            }
+          ],
+          rowCount: 1
+        };
+      }
+
+      if (sql.includes("INSERT INTO matches")) {
+        throw new Error(
+          "Nao deve criar um segundo jogo"
+        );
+      }
+
+      return {
+        rows: [],
+        rowCount: 0
+      };
+    }
+  );
+
+  const saved =
+    await repository.saveManualResults({
+      competitionId: 28,
+      matches: [
+        {
+          homeTeam:
+            "Sport Clube De Vila Real - Futebol, Sduq, Lda",
+          awayTeam: "Sc Mesão Frio",
+          playedAt:
+            "2026-12-01T14:30:00.000Z",
+          venue: "Campo Do Calvário",
+          homeScore: 0,
+          awayScore: 2
+        }
+      ]
+    });
+
+  expect(saved).toHaveLength(1);
+  expect(saved[0]?.id).toBe(2615);
+  expect(saved[0]?.homeScore).toBe(0);
+  expect(saved[0]?.awayScore).toBe(2);
+  expect(saved[0]?.status).toBe("played");
+
+  const insertedMatch =
+    mockClientQuery.mock.calls.find(
+      ([sql]) =>
+        typeof sql === "string" &&
+        sql.includes("INSERT INTO matches")
+    );
+
+  expect(insertedMatch).toBeUndefined();
+});

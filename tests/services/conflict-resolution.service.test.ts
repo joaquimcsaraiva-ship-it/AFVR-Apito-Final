@@ -132,5 +132,8 @@ describe("conflict-resolution.service", () => {
 
     expect(result?.conflictDetected).toBe(false);
     expect(result?.reasons).toEqual([]);
+expect(result?.officialSource).toBe("manual");
+expect(result?.homeScore).toBe(2);
+expect(result?.awayScore).toBe(1);
   });
 });

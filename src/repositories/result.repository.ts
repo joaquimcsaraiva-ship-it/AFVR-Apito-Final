@@ -312,20 +312,70 @@ export async function saveManualResults(input: ResultUploadDTO): Promise<MatchRe
         );
 
         if (officialMatch) {
-          console.warn(
-            "SKIPPED_MANUAL_DUPLICATE_OF_FPF",
-            {
-              competitionId: input.competitionId,
-              officialMatchId: officialMatch.id,
-              homeTeam: match.homeTeam,
-              awayTeam: match.awayTeam,
-              playedAt: match.playedAt
-            }
+          const officialMatchId =
+            Number(officialMatch.id);
+
+          await saveMatchSource(
+            client,
+            officialMatchId,
+            ResultSource.MANUAL,
+            SOURCE_PRIORITY.manual,
+            null,
+            match.homeScore ?? null,
+            match.awayScore ?? null
           );
+
+          const resolution =
+            await resolveMatch(
+              officialMatchId,
+              client
+            );
+
+          const resolvedScoresPresent =
+            resolution?.homeScore != null &&
+            resolution?.awayScore != null;
+
+          const updatedOfficialMatch =
+            await client.query(
+              `
+                UPDATE matches
+                SET
+                  venue = COALESCE($2, venue),
+                  home_score = $3,
+                  away_score = $4,
+                  status = $5,
+                  source = COALESCE($6, source),
+                  official_source = $6,
+                  verification_status = $7,
+                  conflict_detected = $8,
+                  conflict_reasons = $9,
+                  updated_at = NOW()
+                WHERE id = $1
+                RETURNING ${matchColumns}
+              `,
+              [
+                officialMatchId,
+                match.venue ?? null,
+                resolution?.homeScore ?? null,
+                resolution?.awayScore ?? null,
+                resolvedScoresPresent
+                  ? "played"
+                  : officialMatch.status,
+                resolution?.officialSource ?? null,
+                resolution?.conflictDetected
+                  ? "conflict"
+                  : "official",
+                resolution?.conflictDetected ?? false,
+                JSON.stringify(
+                  resolution?.reasons ?? []
+                )
+              ]
+            );
 
           saved.push(
             mapMatch(
-              officialMatch as Record<string, unknown>
+              updatedOfficialMatch.rows[0] as
+                Record<string, unknown>
             )
           );
 

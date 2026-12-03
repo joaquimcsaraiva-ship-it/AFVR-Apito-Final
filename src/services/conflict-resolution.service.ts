@@ -15,10 +15,19 @@ export interface DetailedResolutionResult
   reasons: string[];
 }
 export async function resolveMatch(
-  matchId: number
+  matchId: number,
+  queryable?: {
+    query: (
+      sql: string,
+      params?: unknown[]
+    ) => Promise<any>;
+  }
 ): Promise<ResolutionResult | null> {
 
-  const sources = await getMatchSources(matchId);
+  const sources = await getMatchSources(
+    matchId,
+    queryable
+  );
 
   if (!sources.length) {
     return null;
@@ -45,8 +54,13 @@ if (uniqueScores.size > 1) {
 const conflictDetected =
   reasons.length > 0;
 
+const winnerCandidates =
+  sourcesWithScores.length > 0
+    ? sourcesWithScores
+    : sources;
+
 const winner =
-  [...sources].sort(
+  [...winnerCandidates].sort(
     (a, b) =>
       b.sourcePriority -
       a.sourcePriority

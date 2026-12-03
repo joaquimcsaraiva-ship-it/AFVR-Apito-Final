@@ -61,10 +61,16 @@ export async function saveMatchSource(
 }
 
 export async function getMatchSources(
-  matchId: number
+  matchId: number,
+  queryable: {
+    query: (
+      sql: string,
+      params?: unknown[]
+    ) => Promise<any>;
+  } = pool
 ): Promise<MatchSource[]> {
 
-  const result = await pool.query(
+  const result = await queryable.query(
     `
       SELECT *
       FROM match_sources
@@ -74,7 +80,7 @@ export async function getMatchSources(
     [matchId]
   );
 
-  return result.rows.map(row => ({
+return result.rows.map((row: Record<string, unknown>) => ({
     id: Number(row.id),
     matchId: Number(row.match_id),
 
