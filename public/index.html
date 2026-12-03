@@ -657,6 +657,20 @@ table {
   transition: all .2s ease;
 }
 
+.search-context {
+  margin-bottom: 10px;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.search-venue {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
 .search-result:hover {
   transform: translateY(-3px);
   box-shadow: 0 12px 24px rgba(0,0,0,.22);
@@ -1515,87 +1529,182 @@ const matchingTeams =
     term
   );
 
-    const firstResults =
-      results.slice(0, 10);
+const now = new Date();
 
-    $("#searchResults").innerHTML =
-  `
-    <h3>Equipas encontradas</h3>
+const playedResults = results
+  .filter(match =>
+    match.playedAt &&
+    new Date(match.playedAt) <= now &&
+    match.homeScore !== null &&
+    match.awayScore !== null
+  )
+  .sort(
+    (a, b) =>
+      new Date(b.playedAt) -
+      new Date(a.playedAt)
+  )
+  .slice(0, 5);
 
-    ${
-      matchingTeams.length
-        ? matchingTeams.map(team => {
-            const teamUrl =
-              `/team?name=${encodeURIComponent(team)}`;
+const upcomingResults = results
+  .filter(match =>
+    match.playedAt &&
+    new Date(match.playedAt) > now &&
+    match.homeScore === null &&
+    match.awayScore === null
+  )
+  .sort(
+    (a, b) =>
+      new Date(a.playedAt) -
+      new Date(b.playedAt)
+  )
+  .slice(0, 5);
 
-            return `
-              <div
-                class="search-result"
-                onclick="window.location.href='${teamUrl}'"
-              >
-                <div class="search-teams">
-                  <span>${team}</span>
-                </div>
-
-                <div class="search-link">
-                  Ver equipa →
-                </div>
-              </div>
-            `;
-          }).join("")
-        : `
-            <p class="search-summary">
-              Não foram encontradas equipas correspondentes.
-            </p>
-          `
-    }
-
-    <h3>${results.length} jogos encontrados</h3>
-
-    <p class="search-summary">
-      A apresentar os primeiros 10 resultados
-    </p>
-  ` +
-  firstResults.map(match => {
+const renderSearchMatch = (match, upcoming = false) => {
   const matchedTeam =
     getMatchedTeamName(match, term);
 
   const teamUrl =
     `/team?name=${encodeURIComponent(matchedTeam)}`;
 
+  const competition =
+    state.competitions.find(
+      item =>
+        String(item.id) ===
+        String(match.competitionId)
+    );
+
+  const competitionContext = [
+    competition?.name,
+    match.phaseName,
+    match.groupName
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const matchDate = new Date(match.playedAt);
+
+  const dateText = upcoming
+    ? matchDate.toLocaleString("pt-PT", {
+        dateStyle: "short",
+        timeStyle: "short"
+      })
+    : matchDate.toLocaleDateString("pt-PT");
+
   return `
     <div
-  class="search-result"
-  onclick="window.location.href='${teamUrl}'"
->
+      class="search-result"
+      onclick="window.location.href='${teamUrl}'"
+    >
+      ${
+        competitionContext
+          ? `
+            <div class="search-context">
+              ${escapeHtml(competitionContext)}
+            </div>
+          `
+          : ""
+      }
 
       <div class="search-teams">
-        <span>${match.homeTeam}</span>
+        <span>${escapeHtml(match.homeTeam)}</span>
 
         <span class="search-score">
           ${
-            match.homeScore !== null &&
-            match.awayScore !== null
-              ? `${match.homeScore} - ${match.awayScore}`
-              : "vs"
+            upcoming
+              ? "vs"
+              : `${escapeHtml(match.homeScore)} - ${escapeHtml(match.awayScore)}`
           }
         </span>
 
-        <span>${match.awayTeam}</span>
+        <span>${escapeHtml(match.awayTeam)}</span>
       </div>
 
       <div class="search-date">
-  ${new Date(match.playedAt)
-    .toLocaleDateString("pt-PT")}
-</div>
+        ${escapeHtml(dateText)}
+      </div>
 
-<div class="search-link">
-  Ver jogo →
-</div>
+      ${
+        upcoming && match.venue
+          ? `
+            <div class="search-venue">
+              📍 ${escapeHtml(match.venue)}
+            </div>
+          `
+          : ""
+      }
 
+      <div class="search-link">
+        Ver equipa →
+      </div>
     </div>
-    `;
-}).join("");
+  `;
+};
+
+$("#searchResults").innerHTML = `
+  <h3>Equipas encontradas</h3>
+
+  ${
+    matchingTeams.length
+      ? matchingTeams.map(team => {
+          const teamUrl =
+            `/team?name=${encodeURIComponent(team)}`;
+
+          return `
+            <div
+              class="search-result"
+              onclick="window.location.href='${teamUrl}'"
+            >
+              <div class="search-teams">
+                <span>${escapeHtml(team)}</span>
+              </div>
+
+              <div class="search-link">
+                Ver equipa →
+              </div>
+            </div>
+          `;
+        }).join("")
+      : `
+          <p class="search-summary">
+            Não foram encontradas equipas correspondentes.
+          </p>
+        `
+  }
+
+  <h3>${results.length} jogos encontrados</h3>
+
+  <h3>Últimos resultados</h3>
+
+  ${
+    playedResults.length
+      ? playedResults
+          .map(match =>
+            renderSearchMatch(match, false)
+          )
+          .join("")
+      : `
+          <p class="search-summary">
+            Não foram encontrados resultados realizados.
+          </p>
+        `
+  }
+
+  <h3>Próximos jogos</h3>
+
+  ${
+    upcomingResults.length
+      ? upcomingResults
+          .map(match =>
+            renderSearchMatch(match, true)
+          )
+          .join("")
+      : `
+          <p class="search-summary">
+            Não foram encontrados próximos jogos.
+          </p>
+        `
+  }
+`;
 
   } catch (error) {
 
