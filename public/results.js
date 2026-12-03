@@ -365,26 +365,62 @@ const groups = new Map();
       `<div class="error">${escapeHtml(error.message)}</div>`;
   }
 }
-function updateTeamsDatalist(matches) {
-  const teams = new Set();
 
-  matches.forEach(match => {
-    teams.add(match.homeTeam);
-    teams.add(match.awayTeam);
-  });
+function updateManualMatchSelector(matches) {
+  const select = $("#manualMatchSelect");
+  const details = $("#manualMatchDetails");
 
-  const datalist = $("#teamsList");
+  if (!select || !details) return;
 
-  if (!datalist) {
-    return;
-  }
+  const orderedMatches = [...matches]
+    .filter(match => match.playedAt)
+    .sort(
+      (a, b) =>
+        new Date(b.playedAt) -
+        new Date(a.playedAt)
+    );
 
-  datalist.innerHTML = [...teams]
-    .sort((a, b) => a.localeCompare(b, "pt-PT"))
-    .map(team => `<option value="${escapeHtml(team)}">`)
-    .join("");
+  select.innerHTML = `
+    <option value="">
+      Selecione um jogo
+    </option>
+    ${
+      orderedMatches
+        .map(match => {
+          const date =
+            new Date(match.playedAt)
+              .toLocaleString("pt-PT", {
+                dateStyle: "short",
+                timeStyle: "short"
+              });
+
+          const context = [
+            match.phaseName,
+            match.groupName
+          ]
+            .filter(Boolean)
+            .join(" · ");
+
+          return `
+            <option value="${escapeHtml(match.id)}">
+              ${escapeHtml(date)} ·
+              ${escapeHtml(match.homeTeam)}
+              vs.
+              ${escapeHtml(match.awayTeam)}
+              ${
+                context
+                  ? ` · ${escapeHtml(context)}`
+                  : ""
+              }
+            </option>
+          `;
+        })
+        .join("")
+    }
+  `;
+
+  details.hidden = true;
 }
-
   async function loadMatches() {
 
   const competitionId =
@@ -410,7 +446,8 @@ function updateTeamsDatalist(matches) {
 
       state.matches = matches;
 
-      updateTeamsDatalist(matches);
+      updateManualMatchSelector(matches);
+
       renderMatches();
 
       if (competitionId) {
@@ -444,8 +481,9 @@ function updateTeamsDatalist(matches) {
     }
   }
 
-  if (!competitionId && !searchTerm) {
+if (!competitionId && !searchTerm) {
   state.matches = [];
+  updateManualMatchSelector([]);
   renderMatches();
   renderStandings([]);
   return;
@@ -467,7 +505,7 @@ function updateTeamsDatalist(matches) {
 
     state.matches = matches;
 
-    updateTeamsDatalist(matches);
+    updateManualMatchSelector(matches);
 
     renderMatches();
     renderStandings(standings);
@@ -481,7 +519,98 @@ function updateTeamsDatalist(matches) {
       `<div class="error">${escapeHtml(error.message)}</div>`;
   }
 }
+$("#manualMatchSelect")?.addEventListener(
+  "change",
+  () => {
+    const selectedId =
+      $("#manualMatchSelect").value;
 
+    const details =
+      $("#manualMatchDetails");
+    const existingResult =
+      $("#manualExistingResult");
+
+    const match =
+      state.matches.find(
+        item =>
+          String(item.id) ===
+          String(selectedId)
+      );
+
+    if (!match) {
+      details.hidden = true;
+
+      $("#homeTeam").value = "";
+      $("#awayTeam").value = "";
+      $("#matchDate").value = "";
+      $("#matchVenue").value = "";
+      $("#homeScore").value = "";
+      $("#awayScore").value = "";
+
+      existingResult.hidden = true;
+
+      return;
+    }
+
+    $("#homeTeam").value =
+      match.homeTeam ?? "";
+
+    $("#awayTeam").value =
+      match.awayTeam ?? "";
+
+    if (match.playedAt) {
+      const date =
+        new Date(match.playedAt);
+
+      const localDate =
+        new Date(
+          date.getTime() -
+          date.getTimezoneOffset() * 60000
+        );
+
+      $("#matchDate").value =
+        localDate
+          .toISOString()
+          .slice(0, 16);
+    } else {
+      $("#matchDate").value = "";
+    }
+
+    $("#matchVenue").value =
+      match.venue ?? "";
+
+$("#homeScore").value =
+  match.homeScore ?? "";
+
+$("#awayScore").value =
+  match.awayScore ?? "";
+
+const hasExistingScore =
+  match.homeScore != null &&
+  match.awayScore != null;
+
+if (hasExistingScore) {
+  const sourceLabel =
+    match.source === "fpf"
+      ? "FPF"
+      : match.source === "manual"
+        ? "Manual"
+        : String(match.source || "registada");
+
+  $("#manualExistingResultTitle").textContent =
+    `Resultado atual: ${match.homeScore}–${match.awayScore}`;
+
+  $("#manualExistingResultText").textContent =
+    `Origem: ${sourceLabel}. Se alterar o marcador e guardar, a alteração será registada como resultado manual e será sujeita à reconciliação das fontes.`;
+
+  existingResult.hidden = false;
+} else {
+  existingResult.hidden = true;
+}
+
+details.hidden = false;
+  }
+);
   $("#resultCompetition").addEventListener("change", loadMatches);
   $("#refreshResults")
   .addEventListener(
@@ -618,23 +747,90 @@ if (
       showMessage("#manualMessage", "Preencha os dois resultados ou deixe ambos vazios.", true);
       return;
     }
+const selectedMatchId =
+  $("#manualMatchSelect").value;
+
+const selectedMatch =
+  state.matches.find(
+    item =>
+      String(item.id) ===
+      String(selectedMatchId)
+  );
+
+if (!selectedMatch) {
+  showMessage(
+    "#manualMessage",
+    "Selecione um jogo válido.",
+    true
+  );
+  return;
+}
+
+const newHomeScore =
+  homeScoreValue === ""
+    ? null
+    : Number(homeScoreValue);
+
+const newAwayScore =
+  awayScoreValue === ""
+    ? null
+    : Number(awayScoreValue);
+
+const hadExistingScore =
+  selectedMatch.homeScore != null &&
+  selectedMatch.awayScore != null;
+
+const scoreChanged =
+  hadExistingScore &&
+  (
+    Number(selectedMatch.homeScore) !== newHomeScore ||
+    Number(selectedMatch.awayScore) !== newAwayScore
+  );
+
+if (scoreChanged) {
+  const confirmed = window.confirm(
+    `Este jogo já tem o resultado ` +
+    `${selectedMatch.homeScore}–${selectedMatch.awayScore}. ` +
+    `Pretende substituir por ${newHomeScore}–${newAwayScore}? ` +
+    `A alteração será registada manualmente e reconciliada com as fontes existentes.`
+  );
+
+  if (!confirmed) {
+    return;
+  }
+}
     const match = {
       homeTeam: $("#homeTeam").value.trim(),
       awayTeam: $("#awayTeam").value.trim(),
       playedAt: $("#matchDate").value ? new Date($("#matchDate").value).toISOString() : null,
       venue: $("#matchVenue").value.trim() || null,
-      homeScore: homeScoreValue === "" ? null : Number(homeScoreValue),
-      awayScore: awayScoreValue === "" ? null : Number(awayScoreValue)
+      homeScore: newHomeScore,
+      awayScore: newAwayScore
     };
     try {
       await api("/api/results/manual", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ competitionId, match })
       });
-      $("#manualMatchForm").reset();
-      showMessage("#manualMessage", "Jogo guardado com sucesso.");
+
       await loadMatches();
-    } catch (error) { showMessage("#manualMessage", error.message, true); }
+
+      $("#manualMatchForm").reset();
+      $("#manualMatchDetails").hidden = true;
+      $("#manualExistingResult").hidden = true;
+
+      showMessage(
+        "#manualMessage",
+        "Resultado guardado com sucesso."
+      );
+    } catch (error) {
+      showMessage(
+        "#manualMessage",
+        error.message,
+        true
+      );
+    }
   });
 
   function parseCsv(text) {

@@ -332,6 +332,27 @@
     .manual-grid { padding: 20px 22px 24px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); gap: 30px; }
     .manual-form h3, .upload-box h3 { margin: 0 0 14px; font: 700 14px Manrope, sans-serif; }
     .manual-form .form-grid { gap: 0 13px; }
+.manual-existing-result {
+  margin: 14px 0;
+  padding: 13px 15px;
+  border: 1px solid #d4a017;
+  border-radius: 9px;
+  background: var(--amber-soft);
+  color: var(--ink);
+}
+
+.manual-existing-result strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #8a6500;
+  font-size: 13px;
+}
+
+.manual-existing-result p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
     .upload-box { padding: 18px; border: 1px dashed #c8d7e2; border-radius: 10px; background: #fbfdfe; }
     .upload-box p { color: var(--muted); font-size: 12px; }
     .upload-box code { color: #174b70; font-size: 11px; }
@@ -921,34 +942,110 @@ table {
         <section class="panel result-panel" data-management-only hidden>
           <div class="panel-head"><div><h2 class="panel-title">Carregamento manual</h2><p class="panel-help">Registe um jogo ou importe vários resultados através de um ficheiro CSV.</p></div></div>
           <div class="manual-grid">
-            <form class="manual-form" id="manualMatchForm">
-              <h3>Registar jogo</h3>
-              <div class="form-grid">
-                <div class="form-row"><label for="homeTeam">Equipa da casa</label><input
-  class="field"
-  id="homeTeam"
-  list="teamsList"
-  required
-  maxlength="180"></div>
-                <div class="form-row">
-  <label for="awayTeam">Equipa visitante</label>
-  <input
-    class="field"
-    id="awayTeam"
-    list="teamsList"
-    required
-    maxlength="180">
-</div>
+<form class="manual-form" id="manualMatchForm">
+  <h3>Registar resultado</h3>
 
-<datalist id="teamsList"></datalist>
-                <div class="form-row"><label for="matchDate">Data e hora</label><input class="field" id="matchDate" type="datetime-local"></div>
-                <div class="form-row"><label for="matchVenue">Campo</label><input class="field" id="matchVenue" maxlength="250"></div>
-                <div class="form-row"><label for="homeScore">Golos casa</label><input class="field" id="homeScore" type="number" min="0" inputmode="numeric"></div>
-                <div class="form-row"><label for="awayScore">Golos visitante</label><input class="field" id="awayScore" type="number" min="0" inputmode="numeric"></div>
-              </div>
-              <p class="result-message" id="manualMessage" role="status"></p>
-              <button class="button button-primary" type="submit">Guardar jogo</button>
-            </form>
+  <div class="form-row">
+    <label for="manualMatchSelect">Jogo</label>
+    <select
+      class="field"
+      id="manualMatchSelect"
+      required
+    >
+      <option value="">
+        Selecione primeiro uma competição
+      </option>
+    </select>
+  </div>
+
+  <div
+    class="form-grid"
+    id="manualMatchDetails"
+    hidden
+  >
+    <div class="form-row">
+      <label for="homeTeam">Equipa da casa</label>
+      <input
+        class="field"
+        id="homeTeam"
+        readonly
+      >
+    </div>
+
+    <div class="form-row">
+      <label for="awayTeam">Equipa visitante</label>
+      <input
+        class="field"
+        id="awayTeam"
+        readonly
+      >
+    </div>
+
+    <div class="form-row">
+      <label for="matchDate">Data e hora</label>
+      <input
+        class="field"
+        id="matchDate"
+        type="datetime-local"
+        readonly
+      >
+    </div>
+
+    <div class="form-row">
+      <label for="matchVenue">Campo</label>
+      <input
+        class="field"
+        id="matchVenue"
+        readonly
+      >
+    </div>
+
+    <div class="form-row">
+      <label for="homeScore">Golos casa</label>
+      <input
+        class="field"
+        id="homeScore"
+        type="number"
+        min="0"
+        inputmode="numeric"
+        required
+      >
+    </div>
+
+    <div class="form-row">
+      <label for="awayScore">Golos visitante</label>
+      <input
+        class="field"
+        id="awayScore"
+        type="number"
+        min="0"
+        inputmode="numeric"
+        required
+      >
+    </div>
+  </div>
+<div
+  class="manual-existing-result"
+  id="manualExistingResult"
+  role="status"
+  hidden
+>
+  <strong id="manualExistingResultTitle"></strong>
+  <p id="manualExistingResultText"></p>
+</div>
+  <p
+    class="result-message"
+    id="manualMessage"
+    role="status"
+  ></p>
+
+  <button
+    class="button button-primary"
+    type="submit"
+  >
+    Guardar resultado
+  </button>
+</form>
             <div class="upload-box">
               <h3>Importar ficheiro CSV</h3>
               <p>Colunas: <code>data,equipa_casa,equipa_visitante,golos_casa,golos_visitante,local</code>. A data aceita <code>AAAA-MM-DD</code> ou <code>DD/MM/AAAA</code>.</p>
