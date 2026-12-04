@@ -12,20 +12,72 @@ export function createPasswordHash(password: string, salt = randomBytes(16).toSt
   return `scrypt:${salt}:${hash}`;
 }
 
-export function verifyAdminCredentials(username: string, password: string): boolean {
-  const expectedUsername = process.env.ADMIN_USERNAME ?? "";
-  const storedHash = process.env.ADMIN_PASSWORD_HASH ?? "";
-  const tokenSecret = process.env.AUTH_TOKEN_SECRET ?? "";
-  const [algorithm, salt, expectedHex] = storedHash.split(":");
-  if (!expectedUsername || !salt || !expectedHex || algorithm !== "scrypt" || !tokenSecret) return false;
+function verifyCredential(
+  username: string,
+  password: string,
+  expectedUsername: string,
+  storedHash: string
+): boolean {
+  const [algorithm, salt, expectedHex] =
+    storedHash.split(":");
+
+  if (
+    !expectedUsername ||
+    !salt ||
+    !expectedHex ||
+    algorithm !== "scrypt"
+  ) {
+    return false;
+  }
 
   try {
-    const expected = Buffer.from(expectedHex, "hex");
-    const supplied = scryptSync(password, Buffer.from(salt, "hex"), expected.length);
-    return equalText(username, expectedUsername) && timingSafeEqual(supplied, expected);
+    const expected =
+      Buffer.from(expectedHex, "hex");
+
+    const supplied =
+      scryptSync(
+        password,
+        Buffer.from(salt, "hex"),
+        expected.length
+      );
+
+    return (
+      equalText(username, expectedUsername) &&
+      timingSafeEqual(supplied, expected)
+    );
   } catch {
     return false;
   }
+}
+
+export function verifyAdminCredentials(
+  username: string,
+  password: string
+): boolean {
+  const tokenSecret =
+    process.env.AUTH_TOKEN_SECRET ?? "";
+
+  if (!tokenSecret) {
+    return false;
+  }
+
+  const isMainAdmin =
+    verifyCredential(
+      username,
+      password,
+      process.env.ADMIN_USERNAME ?? "",
+      process.env.ADMIN_PASSWORD_HASH ?? ""
+    );
+
+  const isPlayReviewer =
+    verifyCredential(
+      username,
+      password,
+      process.env.PLAY_REVIEW_USERNAME ?? "",
+      process.env.PLAY_REVIEW_PASSWORD_HASH ?? ""
+    );
+
+  return isMainAdmin || isPlayReviewer;
 }
 
 export function createAdminToken(username: string): string {
@@ -42,8 +94,17 @@ export function createAdminToken(username: string): string {
 
 export function isValidAdminToken(token: string): boolean {
   const secret = process.env.AUTH_TOKEN_SECRET;
-  const username = process.env.ADMIN_USERNAME;
-  if (!secret || !username) return false;
+const allowedUsernames = [
+  process.env.ADMIN_USERNAME,
+  process.env.PLAY_REVIEW_USERNAME
+].filter(
+  (username): username is string =>
+    Boolean(username)
+);
+
+if (!secret || !allowedUsernames.length) {
+  return false;
+}
   try {
     const [headerPart, payloadPart, signaturePart, extra] = token.split(".");
     if (!headerPart || !payloadPart || !signaturePart || extra !== undefined) return false;
@@ -54,7 +115,17 @@ export function isValidAdminToken(token: string): boolean {
     const supplied = Buffer.from(signaturePart, "base64url");
     if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return false;
     const payload = JSON.parse(Buffer.from(payloadPart, "base64url").toString("utf8")) as { sub?: string; role?: string; exp?: number };
-    return payload.sub === username && payload.role === "admin" && typeof payload.exp === "number" && payload.exp > Math.floor(Date.now() / 1000);
+return (
+  typeof payload.sub === "string" &&
+  allowedUsernames.some(
+    username =>
+      equalText(payload.sub as string, username)
+  ) &&
+  payload.role === "admin" &&
+  typeof payload.exp === "number" &&
+  payload.exp > Math.floor(Date.now() / 1000)
+);
+
   } catch {
     return false;
   }
