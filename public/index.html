@@ -129,7 +129,7 @@
     .stat:nth-child(3) .stat-icon { background: var(--amber-soft); color: var(--amber); }
 .homepage-layout {
   display: grid;
-  grid-template-columns: 3fr 1fr;
+grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
   gap: 24px;
   align-items: start;
 }
@@ -250,41 +250,58 @@
 }
 
 .next-match-card {
-  background: #fff;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 16px;
-  text-align: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,.05);
+  border-left: 4px solid var(--blue);
+  border-radius: 16px;
+  padding: 18px;
+  text-align: left;
+  box-shadow: 0 4px 12px rgba(4, 24, 51, .07);
 }
 
 .next-home,
 .next-away {
-  font-weight: 600;
-  font-size: 13px;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
   line-height: 1.4;
   word-break: break-word;
 }
 
 .next-vs {
-  margin: 10px 0;
+  margin: 6px 0;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
   text-transform: uppercase;
 }
 
 .next-date {
-  margin-top: 12px;
+  display: inline-block;
+  margin-top: 14px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--blue-soft);
   color: var(--blue);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
 }
+
 .next-context {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
   color: var(--blue);
   font-size: 11px;
   font-weight: 700;
+  line-height: 1.4;
+}
+
+.next-venue {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 11px;
   line-height: 1.4;
 }
 
@@ -487,6 +504,9 @@
     [hidden] { display: none !important; }
     @media (max-width: 950px) {
       .layout { grid-template-columns: 72px minmax(0, 1fr); }
+.homepage-layout {
+  grid-template-columns: 1fr;
+}
       .sidebar { padding: 22px 10px; align-items: center; }
       .brand { padding: 0 0 34px; }
       .brand-copy, .nav-label, .nav-text, .sidebar-note { display: none; }
@@ -843,29 +863,6 @@ table {
       </div>
     </section>
 
-<section class="stats" aria-label="Resumo dos jogos">
-
-  <article class="stat">
-    <div>
-      <div class="stat-label">Jogos Totais</div>
-      <div class="stat-value" id="dashboardMatches">—</div>
-    </div>
-    <div class="stat-icon">
-      <i class="fa-solid fa-futbol"></i>
-    </div>
-  </article>
-
-  <article class="stat">
-    <div>
-      <div class="stat-label">Jogos Agendados</div>
-      <div class="stat-value" id="dashboardScheduled">—</div>
-    </div>
-    <div class="stat-icon">
-      <i class="fa-solid fa-calendar-days"></i>
-    </div>
-  </article>
-
-</section>
 
   </div>
 
@@ -1265,13 +1262,10 @@ if (dashboardSeasons) {
 }
 request("/api/results/dashboard")
   .then((summary) => {
-    $("#dashboardMatches").textContent =
-      summary.totalMatches ?? 0;
+
 $("#heroMatches").textContent =
   `⚽ ${summary.totalMatches ?? 0} Jogos`;
 
-$("#dashboardScheduled").textContent =
-  summary.scheduledMatches ?? 0;
 const nextMatchesHtml =
   (summary.nextMatches || [])
     .slice(0, 5)
@@ -1385,8 +1379,7 @@ $("#dashboardLastResults").innerHTML =
     `;
   })
 .catch(() => {
-  $("#dashboardMatches").textContent = "0";
-  $("#dashboardScheduled").textContent = "0";
+
 $("#heroMatches").textContent =
   "⚽ 0 Jogos";
 
