@@ -51,7 +51,15 @@ app.get("/privacy", (_req, res) => {
     )
   );
 });
-
+app.get("/delete-account", (_req, res) => {
+  res.sendFile(
+    path.join(
+      process.cwd(),
+      "public",
+      "delete-account.html"
+    )
+  );
+});
 app.get("/test-search", (_req, res) => {
   res.json({
     ok: true,
