@@ -672,7 +672,304 @@ table {
       .sync-fields { align-items: stretch; flex-direction: column; }
       .sync-fields .form-row { flex: auto; }
       .sync-fields .button { width: 100%; }
-    }
+.standings-table-wrap {
+  overflow-x: hidden;
+}
+
+.standings-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.standings-table th,
+.standings-table td {
+  padding: 8px 3px;
+  font-size: 10px;
+  text-align: center;
+}
+
+.standings-table th:nth-child(1),
+.standings-table td:nth-child(1) {
+  width: 8%;
+}
+
+.standings-table th:nth-child(2),
+.standings-table td:nth-child(2) {
+  width: 52%;
+  text-align: left;
+}
+
+.standings-table th:nth-child(3),
+.standings-table td:nth-child(3),
+.standings-table th:nth-child(9),
+.standings-table td:nth-child(9),
+.standings-table th:nth-child(10),
+.standings-table td:nth-child(10) {
+  width: 13%;
+}
+
+.standings-table th:nth-child(4),
+.standings-table td:nth-child(4),
+.standings-table th:nth-child(5),
+.standings-table td:nth-child(5),
+.standings-table th:nth-child(6),
+.standings-table td:nth-child(6),
+.standings-table th:nth-child(7),
+.standings-table td:nth-child(7),
+.standings-table th:nth-child(8),
+.standings-table td:nth-child(8) {
+  display: none;
+}
+
+.standings-table td:nth-child(2) {
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.standings-table th:nth-child(10),
+.standings-table td:nth-child(10) {
+  font-weight: 800;
+}
+
+.standings-table-wrap.show-full {
+  overflow-x: auto;
+}
+
+.standings-table-wrap.show-full .standings-table {
+  min-width: 750px;
+  table-layout: auto;
+}
+
+.standings-table-wrap.show-full .standings-table th,
+.standings-table-wrap.show-full .standings-table td {
+  display: table-cell;
+  width: auto;
+}
+
+.standings-toggle {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.competition-results-wrap,
+.competition-upcoming-wrap {
+  overflow-x: hidden;
+}
+
+.competition-results-table,
+.competition-upcoming-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.competition-results-table th,
+.competition-results-table td,
+.competition-upcoming-table th,
+.competition-upcoming-table td {
+  padding: 8px 4px;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+/* Últimos resultados: Data | Jogo | Resultado */
+.competition-results-table th:nth-child(2),
+.competition-results-table td:nth-child(2),
+.competition-results-table th:nth-child(5),
+.competition-results-table td:nth-child(5) {
+  display: none;
+}
+
+.competition-results-table th:nth-child(1),
+.competition-results-table td:nth-child(1) {
+  width: 22%;
+}
+
+.competition-results-table th:nth-child(3),
+.competition-results-table td:nth-child(3) {
+  width: 55%;
+}
+
+.competition-results-table th:nth-child(4),
+.competition-results-table td:nth-child(4) {
+  width: 23%;
+  padding-left: 2px;
+  padding-right: 2px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* Próximos jogos: Data/Hora | Jogo, com campo por baixo */
+.competition-upcoming-table,
+.competition-upcoming-table tbody {
+  display: block;
+  width: 100%;
+}
+
+.competition-upcoming-table thead {
+  display: none;
+}
+
+.competition-upcoming-table tr {
+  display: grid;
+  grid-template-columns: 34% 66%;
+  width: 100%;
+  border-top: 1px solid #eef2f5;
+}
+
+.competition-upcoming-table td {
+  min-width: 0;
+  border: 0;
+}
+
+.competition-upcoming-table td:nth-child(1) {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: auto;
+  padding: 14px 6px;
+  align-self: center;
+}
+
+.competition-upcoming-table td:nth-child(2),
+.competition-upcoming-table td:nth-child(4) {
+  display: none;
+}
+
+.competition-upcoming-table td:nth-child(3) {
+  grid-column: 2;
+  grid-row: 1;
+  width: auto;
+  padding: 12px 6px 4px;
+  overflow-wrap: anywhere;
+}
+
+.competition-upcoming-table td:nth-child(5) {
+  grid-column: 2;
+  grid-row: 2;
+  width: auto;
+  padding: 2px 6px 12px;
+  color: var(--muted);
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.competition-upcoming-table td:nth-child(5)::before {
+  content: "Campo: ";
+  font-weight: 700;
+}
+/* Página Resultados: últimos resultados */
+.results-played-wrap {
+  overflow-x: hidden;
+}
+
+.results-played-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.results-played-table th,
+.results-played-table td {
+  padding: 8px 3px;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+/* Mobile: Data | Jogo | Resultado */
+.results-played-table th:nth-child(4),
+.results-played-table td:nth-child(4),
+.results-played-table th:nth-child(5),
+.results-played-table td:nth-child(5) {
+  display: none;
+}
+
+.results-played-table th:nth-child(1),
+.results-played-table td:nth-child(1) {
+  width: 22%;
+}
+
+.results-played-table th:nth-child(2),
+.results-played-table td:nth-child(2) {
+  width: 52%;
+}
+
+.results-played-table th:nth-child(3),
+.results-played-table td:nth-child(3) {
+  width: 26%;
+  padding-left: 2px;
+  padding-right: 2px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* Página Resultados: próximos jogos */
+.results-upcoming-wrap {
+  overflow-x: hidden;
+}
+
+.results-upcoming-table,
+.results-upcoming-table tbody {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.results-upcoming-table thead {
+  display: none;
+}
+
+.results-upcoming-table tr {
+  display: grid;
+  grid-template-columns: 34% 66%;
+  width: 100%;
+  border-top: 1px solid #eef2f5;
+}
+
+.results-upcoming-table td {
+  min-width: 0;
+  border: 0;
+}
+
+.results-upcoming-table td:nth-child(1) {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: auto;
+  padding: 14px 6px;
+  align-self: center;
+}
+
+.results-upcoming-table td:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1;
+  width: auto;
+  padding: 12px 6px 4px;
+  overflow-wrap: anywhere;
+}
+
+.results-upcoming-table td:nth-child(3),
+.results-upcoming-table td:nth-child(5) {
+  display: none;
+}
+
+.results-upcoming-table td:nth-child(4) {
+  grid-column: 2;
+  grid-row: 2;
+  width: auto;
+  padding: 2px 6px 12px;
+  color: var(--muted);
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.results-upcoming-table td:nth-child(4)::before {
+  content: "Campo: ";
+  font-weight: 700;
+}
+}
 #searchResults {
   margin-top: 16px;
   display: flex;
@@ -2001,8 +2298,8 @@ if (action === "calendar") {
           ${
             playedMatches.length
               ? `
-                <div class="table-wrap">
-                  <table>
+                <div class="table-wrap competition-results-wrap">
+                  <table class="competition-results-table">
                     <thead>
                       <tr>
                         <th>Data</th>
@@ -2030,8 +2327,8 @@ if (action === "calendar") {
           ${
             upcomingMatches.length
               ? `
-                <div class="table-wrap">
-                  <table>
+                <div class="table-wrap competition-upcoming-wrap">
+                  <table class="competition-upcoming-table">
                     <thead>
                       <tr>
                         <th>Data</th>

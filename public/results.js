@@ -60,9 +60,9 @@ const searchTerm =
   function renderMatches() {
     const region = $("#resultsList");
 
-const renderTable = (matches) => `
-<div class="table-wrap">
-<table>
+const renderTable = (matches, type = "played") => `
+<div class="table-wrap results-${type}-wrap">
+<table class="results-${type}-table">
 <thead>
 <tr>
 <th>Data</th>
@@ -166,7 +166,7 @@ region.innerHTML = `
 
   ${
     playedMatches.length
-      ? renderTable(playedMatches)
+      ? renderTable(playedMatches, "played")
       : '<div class="empty">Sem resultados registados.</div>'
   }
 </section>
@@ -179,7 +179,7 @@ region.innerHTML = `
   <div id="upcomingMatchesList">
     ${
       upcomingMatches.length
-        ? renderTable(upcomingMatches)
+        ? renderTable(upcomingMatches, "upcoming")
         : '<div class="empty">Sem jogos agendados.</div>'
     }
   </div>
@@ -215,10 +215,11 @@ if (toggleUpcomingMatches) {
 
       $("#upcomingMatchesList").innerHTML =
         renderTable(
-          showingAllUpcoming
-            ? allUpcomingMatches
-            : upcomingMatches
-        );
+  showingAllUpcoming
+    ? allUpcomingMatches
+    : upcomingMatches,
+  "upcoming"
+);
 
       toggleUpcomingMatches.textContent =
         showingAllUpcoming
@@ -334,11 +335,27 @@ const groups = new Map();
     }
     region.innerHTML = [...groups.entries()].map(([name, groupRows]) => `<section class="standings-group">
       ${name ? `<h3 class="standings-group-title">${escapeHtml(name)}</h3>` : ""}
-      <div class="table-wrap"><table><thead><tr><th>#</th><th>Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GM</th><th>GS</th><th>DG</th><th>Pts</th></tr></thead><tbody>${groupRows.map((row) => `<tr>
+      <div class="table-wrap standings-table-wrap"><table class="standings-table"><thead><tr><th>#</th><th>Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GM</th><th>GS</th><th>DG</th><th>Pts</th></tr></thead><tbody>${groupRows.map((row) => `<tr>
       <td>${escapeHtml(row.position)}</td><td><span class="competition-name">${escapeHtml(row.team)}</span></td>
       <td>${escapeHtml(row.played)}</td><td>${escapeHtml(row.wins)}</td><td>${escapeHtml(row.draws)}</td><td>${escapeHtml(row.losses)}</td>
       <td>${escapeHtml(row.goalsFor)}</td><td>${escapeHtml(row.goalsAgainst)}</td><td>${escapeHtml(row.goalDifference)}</td><td><strong>${escapeHtml(row.points)}</strong></td>
-    </tr>`).join("")}</tbody></table></div></section>`).join("");
+    </tr>`).join("")}</tbody></table></div>
+<button class="standings-toggle" type="button">Ver classificação completa →</button>
+</section>`).join("");
+region.querySelectorAll(".standings-toggle").forEach((button) => {
+  button.addEventListener("click", () => {
+    const section = button.closest(".standings-group");
+    const wrapper = section?.querySelector(".standings-table-wrap");
+
+    if (!wrapper) return;
+
+    const expanded = wrapper.classList.toggle("show-full");
+
+    button.textContent = expanded
+      ? "← Ver classificação resumida"
+      : "Ver classificação completa →";
+  });
+});
     $("#standingsFooter").textContent = `Classificação provisória. Pontuação calculada com 3 pontos por vitória e 1 por empate, a partir dos jogos registados${groups.size > 1 ? "; classificação separada por zona/grupo" : ""}. Em caso de igualdade pontual, a ordenação apresentada pode não refletir os critérios oficiais de desempate aplicáveis no final da fase.`;
   }
 
