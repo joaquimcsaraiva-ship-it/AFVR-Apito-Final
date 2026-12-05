@@ -438,6 +438,103 @@ grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
   font-size: 12px;
   color: #64748b;
 }
+.favorites-panel {
+  margin: 24px 0;
+}
+
+.favorites-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  padding: 18px 22px 22px;
+}
+
+.favorite-team-link {
+  display: flex;
+  flex-direction: column;
+align-items: stretch;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(4, 24, 51, .05);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.favorite-team-link:hover {
+  border-color: var(--blue);
+  box-shadow: 0 4px 12px rgba(4, 24, 51, .10);
+}
+
+.favorite-team-link span {
+  color: #d4a514;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.favorite-team-link strong {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.favorite-team-link {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.favorite-team-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.favorite-team-title span {
+  color: #d4a514;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.favorite-next-label {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.favorite-next-match {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.favorite-next-match span {
+  margin: 0 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.favorite-next-date {
+  margin-top: 4px;
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.favorite-next-venue,
+.favorite-next-empty {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .match-conflict td {
   font-weight: 600;
 }
@@ -1122,7 +1219,7 @@ table {
   <input
     id="globalSearch"
     type="text"
-    placeholder="🔍 Procurar equipa, competição ou jogador"
+    placeholder="🔍 Procurar equipa ou competição"
   />
 
   <div class="hero-actions">
@@ -1176,7 +1273,22 @@ table {
   </aside>
 
 </div>
+<section class="panel favorites-panel">
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">⭐ As minhas equipas</h2>
+      <p class="panel-help">
+        Acesso rápido às equipas guardadas nos favoritos.
+      </p>
+    </div>
+  </div>
 
+  <div id="dashboardFavorites">
+    <div class="empty">
+      Ainda não adicionou equipas aos favoritos.
+    </div>
+  </div>
+</section>
 <section class="panel">
 
           <div class="panel-head"><h2 class="panel-title">Competições recentes</h2><a class="button button-quiet" href="/competitions">Ver todas <span aria-hidden="true">→</span></a></div>
@@ -1460,7 +1572,164 @@ table {
       const $ = (selector) => document.querySelector(selector);
       const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
       const sportName = (sport) => sport === "futsal" ? "Futsal" : "Futebol";
+const favoritesStorageKey = "afvrFavoriteTeams";
 
+function getDashboardFavoriteTeams() {
+  try {
+    const saved = localStorage.getItem(favoritesStorageKey);
+    const favorites = saved ? JSON.parse(saved) : [];
+
+    return Array.isArray(favorites)
+      ? favorites.filter(
+          team => typeof team === "string" && team.trim()
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+async function renderDashboardFavorites() {
+  const region = $("#dashboardFavorites");
+
+  if (!region) {
+    return;
+  }
+
+  const favorites =
+    getDashboardFavoriteTeams().slice(0, 6);
+
+  if (!favorites.length) {
+    region.innerHTML = `
+      <div class="empty">
+        Ainda não adicionou equipas aos favoritos.
+        Consulte uma equipa e escolha
+        “☆ Adicionar aos favoritos”.
+      </div>
+    `;
+    return;
+  }
+
+  region.innerHTML = `
+    <div class="loading">
+      A carregar as equipas favoritas...
+    </div>
+  `;
+
+  const now = new Date();
+
+  const favoriteCards =
+    await Promise.all(
+      favorites.map(async team => {
+        try {
+          const matches = await request(
+            `/api/results/search?q=${encodeURIComponent(team)}`
+          );
+
+          const normalizedTeam =
+  team.trim().toLocaleLowerCase("pt-PT");
+
+const teamMatches =
+  (matches || []).filter(match => {
+    const homeTeam =
+      String(match.homeTeam || "")
+        .trim()
+        .toLocaleLowerCase("pt-PT");
+
+    const awayTeam =
+      String(match.awayTeam || "")
+        .trim()
+        .toLocaleLowerCase("pt-PT");
+
+    return (
+      homeTeam === normalizedTeam ||
+      awayTeam === normalizedTeam
+    );
+  });
+
+          const nextMatch =
+            teamMatches
+              .filter(match =>
+                match.playedAt &&
+                new Date(match.playedAt) > now
+              )
+              .sort(
+                (a, b) =>
+                  new Date(a.playedAt) -
+                  new Date(b.playedAt)
+              )[0];
+
+          return { team, nextMatch };
+        } catch {
+          return { team, nextMatch: null };
+        }
+      })
+    );
+
+  region.innerHTML = `
+    <div class="favorites-list">
+      ${favoriteCards.map(({ team, nextMatch }) => {
+        const teamUrl =
+          `/team?name=${encodeURIComponent(team)}`;
+
+        if (!nextMatch) {
+          return `
+            <a class="favorite-team-link" href="${teamUrl}">
+              <div class="favorite-team-title">
+                <span>★</span>
+                <strong>${escapeHtml(team)}</strong>
+              </div>
+
+              <div class="favorite-next-empty">
+                Sem próximo jogo agendado
+              </div>
+            </a>
+          `;
+        }
+
+        const matchDate =
+          new Date(nextMatch.playedAt)
+            .toLocaleString("pt-PT", {
+              dateStyle: "short",
+              timeStyle: "short"
+            });
+
+        return `
+          <a class="favorite-team-link" href="${teamUrl}">
+            <div class="favorite-team-title">
+              <span>★</span>
+              <strong>${escapeHtml(team)}</strong>
+            </div>
+
+            <div class="favorite-next-label">
+              Próximo jogo
+            </div>
+
+            <div class="favorite-next-match">
+              ${escapeHtml(nextMatch.homeTeam)}
+              <span>vs</span>
+              ${escapeHtml(nextMatch.awayTeam)}
+            </div>
+
+            <div class="favorite-next-date">
+              📅 ${escapeHtml(matchDate)}
+            </div>
+
+            ${
+              nextMatch.venue
+                ? `
+                  <div class="favorite-next-venue">
+                    📍 ${escapeHtml(nextMatch.venue)}
+                  </div>
+                `
+                : ""
+            }
+          </a>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
       async function request(url, options = {}) {
         const response = await fetch(url, { headers: { "Content-Type": "application/json", ...(options.headers || {}) }, ...options });
         if (!response.ok) {
@@ -1557,6 +1826,7 @@ if (dashboardSeasons) {
       state.competitions.map((item) => item.season)
     ).size;
 }
+renderDashboardFavorites();
 request("/api/results/dashboard")
   .then((summary) => {
 
