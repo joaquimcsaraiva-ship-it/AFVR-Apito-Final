@@ -800,6 +800,19 @@ const playedMatches = filteredMatches
         losses++;
       }
     });
+const goalDifference =
+  goalsFor - goalsAgainst;
+
+const points =
+  (wins * 3) + draws;
+
+const maximumPoints =
+  playedMatches.length * 3;
+
+const efficiency =
+  maximumPoints > 0
+    ? Math.round((points / maximumPoints) * 100)
+    : 0;
 
     teamStats.innerHTML =
       isNonCompetitiveContext
@@ -839,6 +852,15 @@ const playedMatches = filteredMatches
         <strong>${goalsAgainst}</strong>
         <span>Golos sofridos</span>
       </div>
+<div class="team-stat">
+  <strong>${goalDifference > 0 ? "+" : ""}${goalDifference}</strong>
+  <span>Diferença de golos</span>
+</div>
+
+<div class="team-stat">
+  <strong>${efficiency}%</strong>
+  <span>Aproveitamento</span>
+</div>
     `;
 
     const getMatchOutcome = match => {
