@@ -338,7 +338,11 @@ export async function saveManual(req: Request, res: Response): Promise<void> {
       competitionId: parsed.data.competitionId,
       matches: [parsed.data.match]
     });
+
+    await rebuildStandings();
+
     res.status(201).json(saved[0]);
+
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não foi possível guardar o resultado.";
     res.status(message.includes("não existe") ? 404 : 500).json({ message });
@@ -353,7 +357,13 @@ export async function uploadManual(req: Request, res: Response): Promise<void> {
   }
   try {
     const saved = await repository.saveManualResults(parsed.data);
-    res.status(201).json({ saved: saved.length, matches: saved });
+
+    await rebuildStandings();
+
+    res.status(201).json({
+      saved: saved.length,
+      matches: saved
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não foi possível importar os resultados.";
     res.status(message.includes("não existe") ? 404 : 500).json({ message });
