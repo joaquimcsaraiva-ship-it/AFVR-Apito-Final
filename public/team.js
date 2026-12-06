@@ -867,6 +867,60 @@ const averageGoalsAgainst =
         }
       )
     : "0,00";
+const getOutcomeKey = match => {
+  const isHome =
+    isSameTeam(match.homeTeam, teamName);
+
+  const teamGoals =
+    isHome ? match.homeScore : match.awayScore;
+
+  const opponentGoals =
+    isHome ? match.awayScore : match.homeScore;
+
+  if (teamGoals > opponentGoals) return "win";
+  if (teamGoals === opponentGoals) return "draw";
+  return "loss";
+};
+
+let currentStreakType = null;
+let currentStreakCount = 0;
+let unbeatenCount = 0;
+
+if (playedMatches.length) {
+  currentStreakType =
+    getOutcomeKey(playedMatches[0]);
+
+  for (const match of playedMatches) {
+    if (getOutcomeKey(match) === currentStreakType) {
+      currentStreakCount++;
+    } else {
+      break;
+    }
+  }
+
+  for (const match of playedMatches) {
+    if (getOutcomeKey(match) !== "loss") {
+      unbeatenCount++;
+    } else {
+      break;
+    }
+  }
+}
+
+const streakText =
+  currentStreakType === "win"
+    ? currentStreakCount === 1
+      ? "Vitória no último jogo"
+      : `${currentStreakCount} vitórias consecutivas`
+    : currentStreakType === "draw"
+      ? currentStreakCount === 1
+        ? "Empate no último jogo"
+        : `${currentStreakCount} empates consecutivos`
+      : currentStreakType === "loss"
+        ? currentStreakCount === 1
+          ? "Derrota no último jogo"
+          : `${currentStreakCount} derrotas consecutivas`
+        : "Sem jogos realizados";
     teamStats.innerHTML =
       isNonCompetitiveContext
         ? `
@@ -1013,6 +1067,23 @@ teamForm.innerHTML =
         <div class="team-form-results">
           ${recentForm.join("")}
         </div>
+<div class="team-streaks">
+  <div>
+    <strong>Sequência atual:</strong>
+    <span>${streakText}</span>
+  </div>
+
+  ${
+    unbeatenCount > 1 && currentStreakType !== "loss"
+      ? `
+<div>
+  <span>${unbeatenCount} jogos sem perder</span>
+</div>
+      `
+      : ""
+  }
+</div>
+
       `
     : `
         <span class="team-form-empty">

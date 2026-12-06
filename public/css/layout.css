@@ -627,6 +627,24 @@ tbody tr:hover {
   color: #991b1b;
   background: #fee2e2;
 }
+.team-streaks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 12px;
+  color: #475569;
+  font-size: 12px;
+}
+
+.team-streaks div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.team-streaks strong {
+  color: #0f172a;
+}
 
 .team-form-empty {
   color: #64748b;
