@@ -661,7 +661,61 @@ teamCompetitions.innerHTML =
         .map(competition => {
           const competitionType =
             getCompetitionType(competition);
+const competitionMatches =
+  matches.filter(match =>
+    Number(match.competitionId) ===
+    Number(competition.id)
+  );
+const competitionPlayedMatches =
+  competitionMatches.filter(match =>
+    match.playedAt &&
+    new Date(match.playedAt) <= new Date() &&
+    match.homeScore !== null &&
+    match.awayScore !== null
+  );
+let competitionWins = 0;
+let competitionDraws = 0;
+let competitionLosses = 0;
+let competitionGoalsFor = 0;
+let competitionGoalsAgainst = 0;
 
+competitionPlayedMatches.forEach(match => {
+  const isHome =
+    isSameTeam(match.homeTeam, teamName);
+
+  const teamGoals =
+    isHome ? match.homeScore : match.awayScore;
+
+  const opponentGoals =
+    isHome ? match.awayScore : match.homeScore;
+
+  competitionGoalsFor += teamGoals;
+  competitionGoalsAgainst += opponentGoals;
+
+  if (teamGoals > opponentGoals) {
+    competitionWins++;
+  } else if (teamGoals === opponentGoals) {
+    competitionDraws++;
+  } else {
+    competitionLosses++;
+  }
+});
+
+const competitionPoints =
+  (competitionWins * 3) + competitionDraws;
+
+const competitionMaximumPoints =
+  competitionPlayedMatches.length * 3;
+
+const competitionEfficiency =
+  competitionMaximumPoints > 0
+    ? Math.round(
+        (competitionPoints / competitionMaximumPoints) * 100
+      )
+    : 0;
+
+const competitionGoalDifference =
+  competitionGoalsFor - competitionGoalsAgainst;
           const ageGroup =
             getAgeGroup(competition);
 
@@ -700,6 +754,48 @@ teamCompetitions.innerHTML =
                     `)
                     .join("")}
                 </div>
+${
+  competitionPlayedMatches.length
+    ? `
+      <div class="team-competition-stats">
+        <span>
+          <strong>${competitionPlayedMatches.length}</strong> J
+        </span>
+
+        <span>
+          <strong>${competitionWins}</strong> V
+        </span>
+
+        <span>
+          <strong>${competitionDraws}</strong> E
+        </span>
+
+        <span>
+          <strong>${competitionLosses}</strong> D
+        </span>
+
+        <span>
+          Golos
+          <strong>
+            ${competitionGoalsFor}-${competitionGoalsAgainst}
+          </strong>
+        </span>
+
+        <span>
+          DG
+          <strong>
+            ${competitionGoalDifference > 0 ? "+" : ""}${competitionGoalDifference}
+          </strong>
+        </span>
+
+        <span>
+          <strong>${competitionEfficiency}%</strong>
+          aproveitamento
+        </span>
+      </div>
+    `
+    : ""
+}
               </div>
 
               <a

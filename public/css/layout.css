@@ -855,7 +855,31 @@ tbody tr:hover {
   border-radius: 6px;
   font-size: 11px;
 }
+.team-competition-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e5e7eb;
+}
 
+.team-competition-stats span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  margin-top: 0;
+  color: #64748b;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.team-competition-stats strong {
+  display: inline;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 800;
+}
 .team-competition-link:hover {
   background: #1d4ed8;
 }
