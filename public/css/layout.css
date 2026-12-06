@@ -677,6 +677,26 @@ tbody tr:hover {
   #teamStats {
     grid-template-columns: repeat(2, 1fr);
   }
+.team-goal-averages {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+
+.team-goal-averages strong {
+  color: #0f172a;
+  font-size: 12px;
+}
+
+.team-goal-averages span {
+  color: #475569;
+  font-size: 12px;
+}
 .team-home-away {
   grid-template-columns: 1fr;
 }

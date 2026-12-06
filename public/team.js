@@ -846,7 +846,27 @@ const efficiency =
   maximumPoints > 0
     ? Math.round((points / maximumPoints) * 100)
     : 0;
+const averageGoalsFor =
+  playedMatches.length > 0
+    ? (goalsFor / playedMatches.length).toLocaleString(
+        "pt-PT",
+        {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }
+      )
+    : "0,00";
 
+const averageGoalsAgainst =
+  playedMatches.length > 0
+    ? (goalsAgainst / playedMatches.length).toLocaleString(
+        "pt-PT",
+        {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }
+      )
+    : "0,00";
     teamStats.innerHTML =
       isNonCompetitiveContext
         ? `
@@ -899,6 +919,11 @@ teamHomeAway.innerHTML =
   isNonCompetitiveContext
     ? ""
     : `
+<div class="team-goal-averages">
+  <strong>Médias por jogo</strong>
+  <span>⚽ ${averageGoalsFor} marcados</span>
+  <span>🛡 ${averageGoalsAgainst} sofridos</span>
+</div>
       <div class="team-home-away-card">
         <strong>Casa</strong>
         <span>${homeStats.played} jogos</span>
