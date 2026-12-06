@@ -115,6 +115,8 @@ const teamContext =
 
   const teamStats =
     document.getElementById("teamStats");
+const teamHomeAway =
+  document.getElementById("teamHomeAway");
 
 const teamForm =
   document.getElementById("teamForm");
@@ -771,6 +773,23 @@ const playedMatches = filteredMatches
     let losses = 0;
     let goalsFor = 0;
     let goalsAgainst = 0;
+const homeStats = {
+  played: 0,
+  wins: 0,
+  draws: 0,
+  losses: 0,
+  goalsFor: 0,
+  goalsAgainst: 0
+};
+
+const awayStats = {
+  played: 0,
+  wins: 0,
+  draws: 0,
+  losses: 0,
+  goalsFor: 0,
+  goalsAgainst: 0
+};
 
     playedMatches.forEach(match => {
             const isHome =
@@ -791,6 +810,20 @@ const playedMatches = filteredMatches
 
       goalsFor += teamGoals;
       goalsAgainst += opponentGoals;
+const venueStats =
+  isHome ? homeStats : awayStats;
+
+venueStats.played++;
+venueStats.goalsFor += teamGoals;
+venueStats.goalsAgainst += opponentGoals;
+
+if (teamGoals > opponentGoals) {
+  venueStats.wins++;
+} else if (teamGoals === opponentGoals) {
+  venueStats.draws++;
+} else {
+  venueStats.losses++;
+}
 
       if (teamGoals > opponentGoals) {
         wins++;
@@ -862,7 +895,24 @@ const efficiency =
   <span>Aproveitamento</span>
 </div>
     `;
+teamHomeAway.innerHTML =
+  isNonCompetitiveContext
+    ? ""
+    : `
+      <div class="team-home-away-card">
+        <strong>Casa</strong>
+        <span>${homeStats.played} jogos</span>
+        <span>${homeStats.wins}V · ${homeStats.draws}E · ${homeStats.losses}D</span>
+        <span>Golos ${homeStats.goalsFor}-${homeStats.goalsAgainst}</span>
+      </div>
 
+      <div class="team-home-away-card">
+        <strong>Fora</strong>
+        <span>${awayStats.played} jogos</span>
+        <span>${awayStats.wins}V · ${awayStats.draws}E · ${awayStats.losses}D</span>
+        <span>Golos ${awayStats.goalsFor}-${awayStats.goalsAgainst}</span>
+      </div>
+    `;
     const getMatchOutcome = match => {
   const isHome =
     isSameTeam(

@@ -632,7 +632,35 @@ tbody tr:hover {
   color: #64748b;
   font-size: 13px;
 }
+.team-home-away {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
 
+.team-home-away-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 14px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.team-home-away-card strong {
+  flex-basis: 100%;
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.team-home-away-card span {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.4;
+}
 @media (max-width: 680px) {
   .team-page {
     padding: 16px;
@@ -649,7 +677,9 @@ tbody tr:hover {
   #teamStats {
     grid-template-columns: repeat(2, 1fr);
   }
-
+.team-home-away {
+  grid-template-columns: 1fr;
+}
   .team-match {
     padding: 12px;
   }
