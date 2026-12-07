@@ -1295,12 +1295,13 @@ await saveMatchSource(
 );
 
 const resolution =
-  await resolveMatch(matchId);
+  await resolveMatch(matchId, client);
 
 console.log(
   "Resolution:",
   resolution
 );
+
 if (resolution) {
   await client.query(
     `
@@ -1311,7 +1312,8 @@ SET
   away_score = $4,
   source = $5,
   verification_status = $6,
-  conflict_detected = $7
+  conflict_detected = $7,
+  conflict_reasons = $8
 WHERE id = $1
     `,
     [
@@ -1326,7 +1328,8 @@ WHERE id = $1
     ? "conflict"
     : "official",
 
-  resolution.conflictDetected
+  resolution.conflictDetected,
+  JSON.stringify(resolution.reasons)
 ]
   );
 }
