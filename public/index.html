@@ -347,6 +347,29 @@ grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
   color: #92400e;
   background: #fef3c7;
 }
+.result-source-desktop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.result-source-mobile {
+  display: none;
+}
+
+.source-link {
+  display: inline-block;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.source-link:hover {
+  text-decoration: underline;
+}
 
 .source-tag.source-conflict {
   color: #991b1b;
@@ -1021,7 +1044,27 @@ table {
   text-align: center;
   font-weight: 700;
 }
+.results-played-table .result-source-mobile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
 
+.results-played-table .result-source-mobile .source-tag {
+  max-width: 100%;
+  padding: 3px 5px;
+  font-size: 8px;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.results-played-table .result-source-mobile .source-link {
+  font-size: 9px;
+  white-space: nowrap;
+}
 /* Página Resultados: próximos jogos */
 .results-upcoming-wrap {
   overflow-x: hidden;

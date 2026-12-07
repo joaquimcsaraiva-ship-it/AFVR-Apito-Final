@@ -135,10 +135,38 @@ ${matches.map((match) => `
 
 <td>
 ${
-match.homeScore == null
-? '<span class="result-tbd">Por jogar</span>'
-: `<span class="result-score">${escapeHtml(match.homeScore)} – ${escapeHtml(match.awayScore)}</span>`
+  match.homeScore == null
+    ? '<span class="result-tbd">Por jogar</span>'
+    : `<span class="result-score">${escapeHtml(match.homeScore)} – ${escapeHtml(match.awayScore)}</span>`
 }
+
+${(() => {
+  const sourceDisplay =
+    getSourceDisplay(match);
+
+  return `
+    <div class="result-source-mobile">
+      <span class="source-tag ${sourceDisplay.className}">
+        ${escapeHtml(sourceDisplay.label)}
+      </span>
+
+      ${
+        match.sourceUrl
+          ? `
+            <a
+              class="source-link"
+              href="${escapeHtml(match.sourceUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Ver fonte ↗
+            </a>
+          `
+          : ""
+      }
+    </div>
+  `;
+})()}
 </td>
 
 <td>${escapeHtml(match.venue || "—")}</td>
@@ -148,11 +176,29 @@ ${(() => {
   const sourceDisplay =
     getSourceDisplay(match);
 
-  return `
+return `
+  <div class="result-source-desktop">
     <span class="source-tag ${sourceDisplay.className}">
       ${escapeHtml(sourceDisplay.label)}
     </span>
-  `;
+
+    ${
+      match.sourceUrl
+        ? `
+          <a
+            class="source-link"
+            href="${escapeHtml(match.sourceUrl)}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ver fonte ↗
+          </a>
+        `
+        : ""
+    }
+  </div>
+`;
+
 })()}
 </td>
 </tr>

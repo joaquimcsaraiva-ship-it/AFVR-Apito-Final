@@ -30,7 +30,8 @@ export interface MatchResult {
   source: "manual" | "fpf";
   updatedAt: Date;
 
-  officialSource?: string | null;
+  sourceUrl?: string | null;
+officialSource?: string | null;
   verificationStatus?: string | null;
   conflictDetected?: boolean;
   conflictReasons?: string[] | null;
@@ -71,7 +72,11 @@ groupName:
   status: row.status as MatchResult["status"],
   source: row.source as MatchResult["source"],
   updatedAt: new Date(String(row.updated_at)),
-  officialSource:
+  sourceUrl:
+    row.source_url == null
+      ? null
+      : String(row.source_url),
+officialSource:
     row.official_source == null
       ? null
       : String(row.official_source),
@@ -116,12 +121,27 @@ const matchColumns = `
   conflict_reasons
 `;
 
-export async function listByCompetition(competitionId: number): Promise<MatchResult[]> {
+export async function listByCompetition(
+  competitionId: number
+): Promise<MatchResult[]> {
   const result = await pool.query(
-    `SELECT ${matchColumns} FROM matches WHERE competition_id = $1
-     ORDER BY played_at NULLS LAST, played_at DESC, home_team ASC`,
+    `
+      SELECT
+        m.*,
+        ms.source_url
+      FROM matches m
+      LEFT JOIN match_sources ms
+        ON ms.match_id = m.id
+       AND ms.source = m.official_source
+      WHERE m.competition_id = $1
+      ORDER BY
+        m.played_at NULLS LAST,
+        m.played_at DESC,
+        m.home_team ASC
+    `,
     [competitionId]
   );
+
   return result.rows.map(mapMatch);
 }
 export async function searchMatches(
