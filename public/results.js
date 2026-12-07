@@ -13,6 +13,25 @@ const normalizeSearchText = (value) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("pt-PT");
+const isNonCompetitiveCompetition = (competitionId) => {
+  const competition =
+    state.competitions.find(
+      item =>
+        String(item.id) === String(competitionId)
+    );
+
+  const name =
+    normalizeSearchText(competition?.name);
+
+  return (
+    name.includes("sub-11") ||
+    name.includes("sub - 11") ||
+    name.includes("sub-10") ||
+    name.includes("sub - 10") ||
+    name.includes("traquina") ||
+    name.includes("petiz")
+  );
+};
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
   async function api(url, options) {
@@ -243,7 +262,12 @@ const filteredMatches =
 const playedMatches = filteredMatches
   .filter(match =>
     match.playedAt &&
-    new Date(match.playedAt) <= now
+    new Date(match.playedAt) <= now &&
+    !(
+      isNonCompetitiveCompetition(match.competitionId) &&
+      match.homeScore == null &&
+      match.awayScore == null
+    )
   )
   .sort(
     (a, b) =>
