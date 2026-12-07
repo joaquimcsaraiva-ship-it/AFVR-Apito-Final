@@ -365,6 +365,7 @@ if (toggleUpcomingMatches) {
             <th>Origem Oficial</th>
             <th>Estado</th>
             <th>Data</th>
+            <th>Ação</th>
           </tr>
         </thead>
         <tbody>
@@ -399,6 +400,15 @@ if (toggleUpcomingMatches) {
               <td>
                 ${escapeHtml(formatDate(conflict.played_at))}
               </td>
+<td>
+  <button
+    class="button button-quiet conflict-details-button"
+    type="button"
+    data-match-id="${escapeHtml(conflict.id)}"
+  >
+    Ver evidências
+  </button>
+</td>
             </tr>
           `).join("")}
         </tbody>
@@ -410,6 +420,105 @@ if (toggleUpcomingMatches) {
     `${conflicts.length} conflitos encontrados.`;
 }
     const region = $("#standingsList");
+async function loadConflictDetails(matchId) {
+  const details = $("#conflictDetails");
+  const title = $("#conflictDetailsTitle");
+  const summary = $("#conflictDetailsSummary");
+  const sourcesRegion = $("#conflictSources");
+
+  if (!details || !sourcesRegion) return;
+
+  details.hidden = false;
+
+  title.textContent = "Evidências do conflito";
+  summary.textContent = "A carregar fontes...";
+  sourcesRegion.innerHTML =
+    '<div class="loading">A carregar evidências...</div>';
+
+  try {
+    const conflict =
+      await api(
+        `/api/results/conflicts/${encodeURIComponent(matchId)}`
+      );
+
+    title.textContent =
+      `${conflict.home_team} vs ${conflict.away_team}`;
+
+    summary.textContent =
+      `Fonte aplicada: ${conflict.official_source || "não definida"}. ` +
+      `Estado: ${conflict.verification_status || "pendente"}.`;
+
+    const sources =
+      Array.isArray(conflict.sources)
+        ? conflict.sources
+        : [];
+
+    if (!sources.length) {
+      sourcesRegion.innerHTML =
+        '<div class="empty">Sem evidências registadas para este jogo.</div>';
+      return;
+    }
+
+    sourcesRegion.innerHTML = `
+      <div class="conflict-source-list">
+        ${sources.map(source => {
+          const score =
+            source.homeScore == null ||
+            source.awayScore == null
+              ? "Sem marcador"
+              : `${source.homeScore}–${source.awayScore}`;
+
+          return `
+            <div class="conflict-source-item">
+              <div>
+                <strong>
+                  ${escapeHtml(source.source)}
+                </strong>
+
+                <span class="competition-id">
+                  Prioridade ${escapeHtml(source.sourcePriority)}
+                </span>
+              </div>
+
+              <div>
+                <strong>${escapeHtml(score)}</strong>
+              </div>
+
+              <div>
+                ${
+                  source.verified
+                    ? "Fonte verificada"
+                    : "Fonte não verificada"
+                }
+              </div>
+
+              ${
+                source.sourceUrl
+                  ? `
+                    <a
+                      class="source-link"
+                      href="${escapeHtml(source.sourceUrl)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Ver fonte ↗
+                    </a>
+                  `
+                  : ""
+              }
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  } catch (error) {
+    summary.textContent =
+      "Não foi possível carregar as evidências.";
+
+    sourcesRegion.innerHTML =
+      `<div class="error">${escapeHtml(error.message)}</div>`;
+  }
+}
 function renderStandings(rows) {
   const region = $("#standingsList");
 
@@ -464,6 +573,11 @@ region.querySelectorAll(".standings-toggle").forEach((button) => {
   async function loadConflicts() {
 
   const region = $("#conflictsList");
+const details = $("#conflictDetails");
+
+if (details) {
+  details.hidden = true;
+}
 
   if (!region) {
     return;
@@ -753,6 +867,44 @@ $("#refreshConflicts")
     "click",
     loadConflicts
   );
+$("#conflictsList")
+  ?.addEventListener(
+    "click",
+    async (event) => {
+      const button =
+        event.target.closest(
+          ".conflict-details-button"
+        );
+
+      if (!button) return;
+
+      const matchId =
+        Number(button.dataset.matchId);
+
+      if (
+        !Number.isInteger(matchId) ||
+        matchId <= 0
+      ) {
+        return;
+      }
+
+      await loadConflictDetails(matchId);
+    }
+  );
+
+$("#closeConflictDetails")
+  ?.addEventListener(
+    "click",
+    () => {
+      const details =
+        $("#conflictDetails");
+
+      if (details) {
+        details.hidden = true;
+      }
+    }
+  );
+
 
   $("#syncAllFpf").addEventListener("click", async () => {
     const button = $("#syncAllFpf");

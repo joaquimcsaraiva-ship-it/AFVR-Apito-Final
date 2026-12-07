@@ -176,7 +176,10 @@ export async function listConflicts() {
   away_score,
   status,
   source,
-  conflict_detected
+  official_source,
+  verification_status,
+  conflict_detected,
+  conflict_reasons
 FROM matches
       WHERE conflict_detected = TRUE
       ORDER BY played_at DESC NULLS LAST

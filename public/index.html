@@ -440,6 +440,43 @@ grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
   background: rgba(255, 193, 7, 0.12);
   border-left: 4px solid #d97706;
 }
+.conflict-details {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #f1d38a;
+  border-radius: 12px;
+  background: #fffaf0;
+}
+
+.conflict-details[hidden] {
+  display: none;
+}
+
+.conflict-source-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.conflict-source-item {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) auto auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+}
+
+.conflict-source-item .competition-id {
+  display: block;
+  margin-top: 3px;
+}
+
+.conflict-source-item .source-link {
+  justify-self: end;
+}
 .results-cards {
   display: flex;
   flex-direction: column;
@@ -1065,6 +1102,14 @@ table {
   font-size: 9px;
   white-space: nowrap;
 }
+.conflict-source-item {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.conflict-source-item .source-link {
+  justify-self: start;
+}
 /* Página Resultados: próximos jogos */
 .results-upcoming-wrap {
   overflow-x: hidden;
@@ -1407,6 +1452,73 @@ table {
           <div id="standingsList"><div class="empty">Selecione uma competição para consultar a classificação.</div></div>
           <div class="footer" id="standingsFooter"></div>
         </section>
+<section
+  class="panel result-panel"
+  data-management-only
+  hidden
+>
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">
+        Auditoria de conflitos
+      </h2>
+
+      <p class="panel-help">
+        Compare as diferentes fontes associadas a jogos
+        com resultados divergentes. O resultado aplicado
+        continua a ser determinado automaticamente pela
+        prioridade das fontes.
+      </p>
+    </div>
+
+    <button
+      class="button button-quiet"
+      id="refreshConflicts"
+      type="button"
+    >
+      Atualizar
+    </button>
+  </div>
+
+  <div id="conflictsList">
+    <div class="loading">
+      A carregar conflitos...
+    </div>
+  </div>
+  <div
+    class="conflict-details"
+    id="conflictDetails"
+    hidden
+  >
+    <div class="panel-head">
+      <div>
+        <h3 id="conflictDetailsTitle">
+          Evidências do conflito
+        </h3>
+        <p
+          class="panel-help"
+          id="conflictDetailsSummary"
+        ></p>
+      </div>
+
+      <button
+        class="button button-quiet"
+        id="closeConflictDetails"
+        type="button"
+      >
+        Fechar
+      </button>
+    </div>
+
+    <div id="conflictSources"></div>
+  </div>
+  <div
+    class="footer"
+    id="conflictsFooter"
+  >
+    A consultar conflitos...
+  </div>
+</section>
         <section class="panel result-panel" data-management-only hidden>
           <div class="panel-head"><div><h2 class="panel-title">Carregamento manual</h2><p class="panel-help">Registe um jogo ou importe vários resultados através de um ficheiro CSV.</p></div></div>
           <div class="manual-grid">
