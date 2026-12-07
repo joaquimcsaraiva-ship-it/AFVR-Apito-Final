@@ -56,6 +56,56 @@ const searchTerm =
     }
     return new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" }).format(date);
   }
+function getSourceDisplay(match) {
+  if (
+    match.conflictDetected ||
+    match.verificationStatus === "conflict"
+  ) {
+    return {
+      label: "⚠ Conflito",
+      className: "source-conflict"
+    };
+  }
+
+  const sourceLabels = {
+    fpf: "FPF",
+    afvr: "AFVR",
+    facebook: "Facebook",
+    instagram: "Instagram",
+    club_site: "Site oficial",
+    zerozero: "ZeroZero",
+    manual: "Manual"
+  };
+
+  const source =
+    match.officialSource || match.source;
+
+  const label =
+    sourceLabels[source] || "Fonte registada";
+
+  if (match.verificationStatus === "pending") {
+    return {
+      label: `○ ${label} · Provisório`,
+      className: "source-provisional"
+    };
+  }
+
+  if (
+    match.verificationStatus === "official" ||
+    source === "fpf" ||
+    source === "afvr"
+  ) {
+    return {
+      label: `● ${label} · Oficial`,
+      className: "source-official"
+    };
+  }
+
+  return {
+    label: `○ ${label}`,
+    className: "source-manual"
+  };
+}
 
   function renderMatches() {
     const region = $("#resultsList");
@@ -94,22 +144,16 @@ match.homeScore == null
 <td>${escapeHtml(match.venue || "—")}</td>
 
 <td>
-<span class="source-tag">
-${
-  match.officialSource === "facebook"
-    ? "○ Facebook · Provisório"
-    : match.officialSource === "instagram"
-      ? "○ Instagram · Provisório"
-      : match.officialSource === "club_site"
-        ? "○ Site oficial · Provisório"
-        : match.officialSource === "zerozero"
-          ? "○ ZeroZero · Provisório"
-          : match.source === "fpf"
-            ? "● FPF"
-            : "○ Manual"
-}
+${(() => {
+  const sourceDisplay =
+    getSourceDisplay(match);
 
-</span>
+  return `
+    <span class="source-tag ${sourceDisplay.className}">
+      ${escapeHtml(sourceDisplay.label)}
+    </span>
+  `;
+})()}
 </td>
 </tr>
 `).join("")}
