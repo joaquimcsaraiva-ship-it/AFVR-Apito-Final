@@ -57,6 +57,23 @@ describe("Result Controller Validation", () => {
 
     expect([400, 401, 403]).toContain(response.status);
   });
+  test(
+    "POST /api/results/external-source sem autenticação devolve erro",
+    async () => {
+      const response = await request(app)
+        .post("/api/results/external-source")
+        .send({
+          matchId: 1,
+          source: "facebook",
+          sourceUrl: "https://www.facebook.com/example",
+          homeScore: 2,
+          awayScore: 1,
+          verified: true
+        });
+
+      expect([401, 403]).toContain(response.status);
+    }
+  );
 });
 
 afterAll(async () => {

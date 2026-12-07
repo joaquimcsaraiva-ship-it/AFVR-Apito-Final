@@ -16,6 +16,7 @@ jest.mock("../../src/repositories/result.repository", () => ({
     saved: 0
   }),
   saveManualResults: jest.fn(),
+  saveExternalResultSource: jest.fn(),
   listByCompetition: jest.fn(),
   standingsByCompetition: jest.fn(),
   listConflicts: jest.fn(),
@@ -30,6 +31,11 @@ jest.mock(
 
 import * as syncStatusRepository
   from "../../src/repositories/sync-status.repository";
+import * as repository
+  from "../../src/repositories/result.repository";
+
+import { rebuildStandings }
+  from "../../src/services/standings.service";
 import * as controller from "../../src/controllers/result.controller";
 
 describe("result.controller extra coverage", () => {
@@ -173,4 +179,148 @@ describe("result.controller extra coverage", () => {
 
     expect(status).toHaveBeenCalledWith(400);
   });
+  test(
+    "saveExternalSource devolve 400 quando body é inválido",
+    async () => {
+      const status = jest.fn().mockReturnThis();
+      const json = jest.fn();
+
+      const res = {
+        status,
+        json
+      } as any;
+
+      await controller.saveExternalSource(
+        { body: {} } as any,
+        res
+      );
+
+      expect(status).toHaveBeenCalledWith(400);
+    }
+  );
+  test(
+    "saveExternalSource nao recalcula classificacoes para fonte nao verificada",
+    async () => {
+      const status = jest.fn().mockReturnThis();
+      const json = jest.fn();
+
+      const savedMatch = {
+        id: 123,
+        homeTeam: "Equipa A",
+        awayTeam: "Equipa B",
+        homeScore: null,
+        awayScore: null
+      };
+
+      jest.mocked(
+        repository.saveExternalResultSource
+      ).mockResolvedValue(savedMatch as any);
+
+      jest.mocked(
+        rebuildStandings
+      ).mockClear();
+
+      const res = {
+        status,
+        json
+      } as any;
+
+      await controller.saveExternalSource(
+        {
+          body: {
+            matchId: 123,
+            source: "facebook",
+            sourceUrl: "https://www.facebook.com/example",
+            homeScore: 2,
+            awayScore: 1,
+            verified: false
+          }
+        } as any,
+        res
+      );
+
+      expect(
+        repository.saveExternalResultSource
+      ).toHaveBeenCalledWith({
+        matchId: 123,
+        source: "facebook",
+        sourceUrl: "https://www.facebook.com/example",
+        homeScore: 2,
+        awayScore: 1,
+        verified: false
+      });
+
+      expect(rebuildStandings)
+        .not.toHaveBeenCalled();
+
+      expect(status)
+        .toHaveBeenCalledWith(201);
+
+      expect(json)
+        .toHaveBeenCalledWith(savedMatch);
+    }
+  );
+  test(
+    "saveExternalSource recalcula classificacoes para fonte verificada",
+    async () => {
+      const status = jest.fn().mockReturnThis();
+      const json = jest.fn();
+
+      const savedMatch = {
+        id: 123,
+        homeTeam: "Equipa A",
+        awayTeam: "Equipa B",
+        homeScore: 2,
+        awayScore: 1,
+        verificationStatus: "pending"
+      };
+
+      jest.mocked(
+        repository.saveExternalResultSource
+      ).mockResolvedValue(savedMatch as any);
+
+      jest.mocked(
+        rebuildStandings
+      ).mockClear();
+
+      const res = {
+        status,
+        json
+      } as any;
+
+      await controller.saveExternalSource(
+        {
+          body: {
+            matchId: 123,
+            source: "facebook",
+            sourceUrl: "https://www.facebook.com/example",
+            homeScore: 2,
+            awayScore: 1,
+            verified: true
+          }
+        } as any,
+        res
+      );
+
+      expect(
+        repository.saveExternalResultSource
+      ).toHaveBeenCalledWith({
+        matchId: 123,
+        source: "facebook",
+        sourceUrl: "https://www.facebook.com/example",
+        homeScore: 2,
+        awayScore: 1,
+        verified: true
+      });
+
+      expect(rebuildStandings)
+        .toHaveBeenCalledTimes(1);
+
+      expect(status)
+        .toHaveBeenCalledWith(201);
+
+      expect(json)
+        .toHaveBeenCalledWith(savedMatch);
+    }
+  );
 });

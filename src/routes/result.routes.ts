@@ -41,6 +41,13 @@ router.get("/fpf/sync-all/status", requireAdmin, controller.getFpfBulkSyncStatus
 router.post("/fpf/sync-all", requireAdmin, controller.startFpfBulkSync);
 
 router.post("/manual", requireAdmin, controller.saveManual);
+
+router.post(
+  "/external-source",
+  requireAdmin,
+  controller.saveExternalSource
+);
+
 router.post("/upload", requireAdmin, controller.uploadManual);
 router.post(
   "/clubs/sync",

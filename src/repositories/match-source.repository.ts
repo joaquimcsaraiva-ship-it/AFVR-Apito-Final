@@ -28,7 +28,8 @@ export async function saveMatchSource(
   sourcePriority: number,
   sourceUrl: string | null,
   homeScore: number | null,
-  awayScore: number | null
+  awayScore: number | null,
+  verified = false
 ): Promise<void> {
   await queryable.query(
     `
@@ -38,24 +39,28 @@ export async function saveMatchSource(
         source_priority,
         source_url,
         home_score,
-        away_score
+        away_score,
+        verified
       )
-      VALUES ($1, $2, $3, $4, $5, $6)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       ON CONFLICT (match_id, source)
       DO UPDATE SET
         source_priority = EXCLUDED.source_priority,
         source_url = EXCLUDED.source_url,
         home_score = EXCLUDED.home_score,
         away_score = EXCLUDED.away_score,
+        verified = EXCLUDED.verified,
         collected_at = NOW()
     `,
+
     [
       matchId,
       source,
       sourcePriority,
       sourceUrl,
       homeScore,
-      awayScore
+      awayScore,
+      verified
     ]
   );
 }

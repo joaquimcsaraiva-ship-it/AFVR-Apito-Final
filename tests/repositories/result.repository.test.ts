@@ -1150,3 +1150,366 @@ it("atualiza jogo FPF agendado com resultado manual sem criar duplicado", async 
 
   expect(insertedMatch).toBeUndefined();
 });
+
+  test(
+    "fonte externa nao verificada guarda evidencia sem alterar o jogo",
+    async () => {
+      const existingMatch = {
+        id: 501,
+        competition_id: 28,
+        external_id: "fpf:501",
+        home_team: "Equipa A",
+        away_team: "Equipa B",
+        phase_name: null,
+        group_name: null,
+        played_at: new Date("2026-12-04T15:00:00.000Z"),
+        venue: null,
+        home_score: null,
+        away_score: null,
+        status: "scheduled",
+        source: "fpf",
+        updated_at: new Date(),
+        official_source: null,
+        verification_status: "official",
+        conflict_detected: false,
+        conflict_reasons: null
+      };
+
+      mockClientQuery.mockImplementation(
+        async (sql: string) => {
+          if (
+            sql.includes("FROM matches") &&
+            sql.includes("FOR UPDATE")
+          ) {
+            return {
+              rows: [existingMatch],
+              rowCount: 1
+            };
+          }
+
+          if (sql.includes("INSERT INTO match_sources")) {
+            return {
+              rows: [],
+              rowCount: 1
+            };
+          }
+
+          if (sql.includes("FROM match_sources")) {
+            return {
+              rows: [
+                {
+                  id: 1,
+                  match_id: 501,
+                  source: "facebook",
+                  source_priority: 20,
+                  source_url:
+                    "https://www.facebook.com/example",
+                  home_score: 2,
+                  away_score: 1,
+                  verified: false
+                }
+              ],
+              rowCount: 1
+            };
+          }
+
+          return {
+            rows: [],
+            rowCount: 0
+          };
+        }
+      );
+
+      const saved =
+        await repository.saveExternalResultSource({
+          matchId: 501,
+          source: "facebook",
+          sourceUrl:
+            "https://www.facebook.com/example",
+          homeScore: 2,
+          awayScore: 1,
+          verified: false
+        });
+
+      expect(saved.id).toBe(501);
+      expect(saved.homeScore).toBeNull();
+      expect(saved.awayScore).toBeNull();
+      expect(saved.status).toBe("scheduled");
+
+      const sourceInsert =
+        mockClientQuery.mock.calls.find(
+          ([sql]) =>
+            typeof sql === "string" &&
+            sql.includes("INSERT INTO match_sources")
+        );
+
+      expect(sourceInsert).toBeDefined();
+
+      const matchUpdate =
+        mockClientQuery.mock.calls.find(
+          ([sql]) =>
+            typeof sql === "string" &&
+            sql.includes("UPDATE matches")
+        );
+
+      expect(matchUpdate).toBeUndefined();
+
+      expect(mockClientQuery)
+        .toHaveBeenCalledWith("COMMIT");
+    }
+  );
+test(
+  "fonte externa verificada aplica resultado provisório",
+  async () => {
+    const existingMatch = {
+      id: 502,
+      competition_id: 28,
+      external_id: "local:502",
+      home_team: "Equipa A",
+      away_team: "Equipa B",
+      phase_name: null,
+      group_name: null,
+      played_at: new Date("2026-12-04T15:00:00.000Z"),
+      venue: null,
+      home_score: null,
+      away_score: null,
+      status: "scheduled",
+      source: "manual",
+      updated_at: new Date(),
+      official_source: null,
+      verification_status: "pending",
+      conflict_detected: false,
+      conflict_reasons: null
+    };
+
+    mockClientQuery.mockImplementation(
+      async (sql: string) => {
+        if (
+          sql.includes("FROM matches") &&
+          sql.includes("FOR UPDATE")
+        ) {
+          return {
+            rows: [existingMatch],
+            rowCount: 1
+          };
+        }
+
+        if (sql.includes("INSERT INTO match_sources")) {
+          return {
+            rows: [],
+            rowCount: 1
+          };
+        }
+
+        if (sql.includes("FROM match_sources")) {
+          return {
+            rows: [
+              {
+                id: 2,
+                match_id: 502,
+                source: "facebook",
+                source_priority: 20,
+                source_url:
+                  "https://www.facebook.com/example",
+                home_score: 2,
+                away_score: 1,
+                verified: true
+              }
+            ],
+            rowCount: 1
+          };
+        }
+
+        if (
+          sql.includes("UPDATE matches") &&
+          sql.includes("RETURNING")
+        ) {
+          return {
+            rows: [
+              {
+                ...existingMatch,
+                home_score: 2,
+                away_score: 1,
+                status: "played",
+                source: "facebook",
+                official_source: "facebook",
+                verification_status: "pending",
+                updated_at: new Date()
+              }
+            ],
+            rowCount: 1
+          };
+        }
+
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+    );
+
+    const saved =
+      await repository.saveExternalResultSource({
+        matchId: 502,
+        source: "facebook",
+        sourceUrl:
+          "https://www.facebook.com/example",
+        homeScore: 2,
+        awayScore: 1,
+        verified: true
+      });
+
+    expect(saved.id).toBe(502);
+    expect(saved.homeScore).toBe(2);
+    expect(saved.awayScore).toBe(1);
+    expect(saved.status).toBe("played");
+    expect(saved.source).toBe("facebook");
+    expect(saved.verificationStatus).toBe("pending");
+
+    const matchUpdate =
+      mockClientQuery.mock.calls.find(
+        ([sql]) =>
+          typeof sql === "string" &&
+          sql.includes("UPDATE matches")
+      );
+
+    expect(matchUpdate).toBeDefined();
+
+    expect(mockClientQuery)
+      .toHaveBeenCalledWith("COMMIT");
+  }
+);
+test(
+  "fonte externa verificada nao substitui resultado oficial FPF",
+  async () => {
+    const existingMatch = {
+      id: 503,
+      competition_id: 28,
+      external_id: "fpf:503",
+      home_team: "Equipa A",
+      away_team: "Equipa B",
+      phase_name: null,
+      group_name: null,
+      played_at: new Date("2026-12-04T15:00:00.000Z"),
+      venue: null,
+      home_score: 3,
+      away_score: 1,
+      status: "played",
+      source: "fpf",
+      updated_at: new Date(),
+      official_source: "fpf",
+      verification_status: "official",
+      conflict_detected: false,
+      conflict_reasons: null
+    };
+
+    mockClientQuery.mockImplementation(
+      async (sql: string) => {
+        if (
+          sql.includes("FROM matches") &&
+          sql.includes("FOR UPDATE")
+        ) {
+          return {
+            rows: [existingMatch],
+            rowCount: 1
+          };
+        }
+
+        if (sql.includes("INSERT INTO match_sources")) {
+          return {
+            rows: [],
+            rowCount: 1
+          };
+        }
+
+        if (sql.includes("FROM match_sources")) {
+          return {
+            rows: [
+              {
+                id: 1,
+                match_id: 503,
+                source: "fpf",
+                source_priority: 100,
+                source_url: null,
+                home_score: 3,
+                away_score: 1,
+                verified: true
+              },
+              {
+                id: 2,
+                match_id: 503,
+                source: "facebook",
+                source_priority: 20,
+                source_url:
+                  "https://www.facebook.com/example",
+                home_score: 2,
+                away_score: 1,
+                verified: true
+              }
+            ],
+            rowCount: 2
+          };
+        }
+
+        if (
+          sql.includes("UPDATE matches") &&
+          sql.includes("RETURNING")
+        ) {
+          return {
+            rows: [
+              {
+                ...existingMatch,
+                home_score: 3,
+                away_score: 1,
+                status: "played",
+                source: "fpf",
+                official_source: "fpf",
+                verification_status: "conflict",
+                conflict_detected: true,
+                conflict_reasons: ["score_mismatch"],
+                updated_at: new Date()
+              }
+            ],
+            rowCount: 1
+          };
+        }
+
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+    );
+
+    const saved =
+      await repository.saveExternalResultSource({
+        matchId: 503,
+        source: "facebook",
+        sourceUrl:
+          "https://www.facebook.com/example",
+        homeScore: 2,
+        awayScore: 1,
+        verified: true
+      });
+
+    expect(saved.id).toBe(503);
+
+    expect(saved.homeScore).toBe(3);
+    expect(saved.awayScore).toBe(1);
+
+    expect(saved.source).toBe("fpf");
+    expect(saved.officialSource).toBe("fpf");
+
+    expect(saved.verificationStatus)
+      .toBe("conflict");
+
+    expect(saved.conflictDetected)
+      .toBe(true);
+
+    expect(saved.conflictReasons)
+      .toContain("score_mismatch");
+
+    expect(mockClientQuery)
+      .toHaveBeenCalledWith("COMMIT");
+  }
+);

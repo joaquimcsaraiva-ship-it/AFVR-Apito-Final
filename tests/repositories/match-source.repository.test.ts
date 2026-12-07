@@ -26,13 +26,14 @@ describe("match-source.repository", () => {
     expect(sql).toContain("ON CONFLICT (match_id, source)");
     expect(sql).toContain("DO UPDATE SET");
 
-    expect(params).toEqual([
-      411,
-      ResultSource.FPF,
-      100,
-      null,
-      3,
-      1
-    ]);
+expect(params).toEqual([
+  411,
+  ResultSource.FPF,
+  100,
+  null,
+  3,
+  1,
+  false
+]);
   });
 });

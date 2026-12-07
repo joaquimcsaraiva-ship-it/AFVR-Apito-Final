@@ -12,6 +12,7 @@ import {
   listFpfCompetitions
 } from "../services/fpf.service";
 import {
+  externalResultSourceSchema,
   fpfCompetitionsQuerySchema,
   fpfSyncSchema,
   manualResultSchema,
@@ -369,6 +370,46 @@ export async function uploadManual(req: Request, res: Response): Promise<void> {
     res.status(message.includes("não existe") ? 404 : 500).json({ message });
   }
 }
+
+export async function saveExternalSource(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const parsed =
+    externalResultSourceSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    sendValidationError(
+      res,
+      parsed.error.issues[0]?.message ??
+        "Preencha corretamente os dados da fonte."
+    );
+    return;
+  }
+
+  try {
+    const saved =
+      await repository.saveExternalResultSource(
+        parsed.data
+      );
+
+    if (parsed.data.verified) {
+      await rebuildStandings();
+    }
+
+    res.status(201).json(saved);
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Não foi possível guardar a fonte externa.";
+
+    res
+      .status(message.includes("não existe") ? 404 : 500)
+      .json({ message });
+  }
+}
+
 export async function getPublicSyncStatus(
   _req: Request,
   res: Response

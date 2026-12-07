@@ -29,7 +29,35 @@ export const manualResultSchema = z.object({
   competitionId: positiveId,
   match: matchInputSchema
 });
+export const externalResultSourceSchema = z.object({
+  matchId: positiveId,
 
+  source: z.enum([
+    "zerozero",
+    "club_site",
+    "facebook",
+    "instagram"
+  ]),
+
+  sourceUrl: z
+    .string()
+    .url()
+    .max(2000),
+
+  homeScore: z
+    .number()
+    .int()
+    .min(0),
+
+  awayScore: z
+    .number()
+    .int()
+    .min(0),
+
+  verified: z
+    .boolean()
+    .default(false)
+});
 export const resultUploadSchema = z.object({
   competitionId: positiveId,
   matches: z.array(matchInputSchema).min(1).max(2000)
@@ -38,3 +66,5 @@ export const resultUploadSchema = z.object({
 export type FpfSyncDTO = z.infer<typeof fpfSyncSchema>;
 export type ManualResultDTO = z.infer<typeof manualResultSchema>;
 export type ResultUploadDTO = z.infer<typeof resultUploadSchema>;
+export type ExternalResultSourceDTO =
+  z.infer<typeof externalResultSourceSchema>;

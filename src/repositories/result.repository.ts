@@ -9,7 +9,11 @@ import { createHash } from "node:crypto";
 import pool from "../config/database";
 
 import type { FpfCompetition, FpfMatch } from "../services/fpf.service";
-import type { ManualResultDTO, ResultUploadDTO } from "../validators/result.validator";
+import type {
+  ExternalResultSourceDTO,
+  ManualResultDTO,
+  ResultUploadDTO
+} from "../validators/result.validator";
 
 export interface MatchResult {
   id: number;
@@ -481,6 +485,108 @@ return saved;
 } finally {
   client.release();
 }
+}
+export async function saveExternalResultSource(
+  input: ExternalResultSourceDTO
+): Promise<MatchResult> {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const existingMatch = await client.query(
+      `
+        SELECT ${matchColumns}
+        FROM matches
+        WHERE id = $1
+        FOR UPDATE
+      `,
+      [input.matchId]
+    );
+
+    if (!existingMatch.rowCount) {
+      throw new Error("O jogo selecionado não existe.");
+    }
+
+    const match = mapMatch(
+      existingMatch.rows[0] as Record<string, unknown>
+    );
+    const source =
+      input.source as ResultSource;
+
+    const sourcePriority =
+      SOURCE_PRIORITY[input.source];
+
+    await saveMatchSource(
+      client,
+      input.matchId,
+      source,
+      sourcePriority,
+      input.sourceUrl,
+      input.homeScore,
+      input.awayScore,
+      input.verified
+    );
+    const resolution =
+      await resolveMatch(
+        input.matchId,
+        client
+      );
+    let savedMatch = match;
+
+    if (
+      input.verified &&
+      resolution?.homeScore != null &&
+      resolution.awayScore != null
+    ) {
+      const verificationStatus =
+        resolution.conflictDetected
+          ? "conflict"
+          : resolution.officialSource === ResultSource.FPF ||
+              resolution.officialSource === ResultSource.AFVR
+            ? "official"
+            : "pending";
+
+      const updatedMatch = await client.query(
+        `
+          UPDATE matches
+          SET
+            home_score = $2,
+            away_score = $3,
+            status = 'played',
+            source = $4,
+            official_source = $4,
+            verification_status = $5,
+            conflict_detected = $6,
+            conflict_reasons = $7,
+            updated_at = NOW()
+          WHERE id = $1
+          RETURNING ${matchColumns}
+        `,
+        [
+          input.matchId,
+          resolution.homeScore,
+          resolution.awayScore,
+          resolution.officialSource,
+          verificationStatus,
+          resolution.conflictDetected,
+          JSON.stringify(resolution.reasons)
+        ]
+      );
+
+      savedMatch = mapMatch(
+        updatedMatch.rows[0] as Record<string, unknown>
+      );
+    }
+    await client.query("COMMIT");
+
+    return savedMatch;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 async function syncExternalResults(
