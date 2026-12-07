@@ -16,7 +16,6 @@ const searchTerm =
     if (!response.ok) {
       let message = "Não foi possível concluir a operação.";
       try { message = (await response.json()).message || message; } catch { /* resposta sem JSON */ }
-      if (response.status === 401) window.AFVRAuth?.openLogin(message);
       throw new Error(message);
     }
     return response.status === 204 ? null : response.json();
