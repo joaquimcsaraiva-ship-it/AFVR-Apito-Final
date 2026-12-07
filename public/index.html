@@ -1452,6 +1452,109 @@ table {
     Guardar resultado
   </button>
 </form>
+<div class="upload-box external-source-box">
+  <h3>Adicionar fonte externa</h3>
+
+  <p>
+    Registe um resultado encontrado numa fonte externa.
+    Uma fonte verificada pode aplicar o resultado provisoriamente
+    até à confirmação pela FPF.
+  </p>
+
+  <form id="externalSourceForm">
+    <div class="form-row">
+      <label for="externalMatchSelect">Jogo</label>
+      <select
+        class="field"
+        id="externalMatchSelect"
+        required
+      >
+        <option value="">
+          Selecione primeiro uma competição
+        </option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label for="externalSourceType">Fonte</label>
+      <select
+        class="field"
+        id="externalSourceType"
+        required
+      >
+        <option value="">Selecionar fonte</option>
+        <option value="club_site">Site oficial do clube</option>
+        <option value="facebook">Facebook</option>
+        <option value="instagram">Instagram</option>
+        <option value="zerozero">ZeroZero</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label for="externalSourceUrl">URL da publicação</label>
+      <input
+        class="field"
+        id="externalSourceUrl"
+        type="url"
+        maxlength="2000"
+        required
+      >
+    </div>
+
+    <div class="form-grid">
+      <div class="form-row">
+        <label for="externalHomeScore">Golos casa</label>
+        <input
+          class="field"
+          id="externalHomeScore"
+          type="number"
+          min="0"
+          inputmode="numeric"
+          required
+        >
+      </div>
+
+      <div class="form-row">
+        <label for="externalAwayScore">Golos visitante</label>
+        <input
+          class="field"
+          id="externalAwayScore"
+          type="number"
+          min="0"
+          inputmode="numeric"
+          required
+        >
+      </div>
+    </div>
+
+    <label>
+      <input
+        id="externalSourceVerified"
+        type="checkbox"
+      >
+      Fonte verificada
+    </label>
+
+    <p class="panel-help">
+      Marque apenas quando confirmou que a publicação pertence
+      à fonte indicada. Um resultado verificado poderá afetar
+      provisoriamente a classificação.
+    </p>
+
+    <p
+      class="result-message"
+      id="externalSourceMessage"
+      role="status"
+    ></p>
+
+    <button
+      class="button button-primary"
+      type="submit"
+    >
+      Guardar fonte
+    </button>
+  </form>
+</div>
             <div class="upload-box">
               <h3>Importar ficheiro CSV</h3>
               <p>Colunas: <code>data,equipa_casa,equipa_visitante,golos_casa,golos_visitante,local</code>. A data aceita <code>AAAA-MM-DD</code> ou <code>DD/MM/AAAA</code>.</p>

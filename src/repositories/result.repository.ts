@@ -554,7 +554,7 @@ export async function saveExternalResultSource(
             home_score = $2,
             away_score = $3,
             status = 'played',
-            source = $4,
+            source = 'manual',
             official_source = $4,
             verification_status = $5,
             conflict_detected = $6,

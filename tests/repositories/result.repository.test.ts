@@ -1331,8 +1331,8 @@ test(
                 home_score: 2,
                 away_score: 1,
                 status: "played",
-                source: "facebook",
-                official_source: "facebook",
+source: "manual",
+official_source: "facebook",
                 verification_status: "pending",
                 updated_at: new Date()
               }
@@ -1363,7 +1363,8 @@ test(
     expect(saved.homeScore).toBe(2);
     expect(saved.awayScore).toBe(1);
     expect(saved.status).toBe("played");
-    expect(saved.source).toBe("facebook");
+expect(saved.source).toBe("manual");
+expect(saved.officialSource).toBe("facebook");
     expect(saved.verificationStatus).toBe("pending");
 
     const matchUpdate =

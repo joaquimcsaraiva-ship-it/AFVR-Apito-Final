@@ -95,7 +95,19 @@ match.homeScore == null
 
 <td>
 <span class="source-tag">
-${match.source === "fpf" ? "● FPF" : "○ Manual"}
+${
+  match.officialSource === "facebook"
+    ? "○ Facebook · Provisório"
+    : match.officialSource === "instagram"
+      ? "○ Instagram · Provisório"
+      : match.officialSource === "club_site"
+        ? "○ Site oficial · Provisório"
+        : match.officialSource === "zerozero"
+          ? "○ ZeroZero · Provisório"
+          : match.source === "fpf"
+            ? "● FPF"
+            : "○ Manual"
+}
 
 </span>
 </td>
@@ -385,6 +397,7 @@ region.querySelectorAll(".standings-toggle").forEach((button) => {
 
 function updateManualMatchSelector(matches) {
   const select = $("#manualMatchSelect");
+const externalSelect = $("#externalMatchSelect");
   const details = $("#manualMatchDetails");
 
   if (!select || !details) return;
@@ -397,7 +410,7 @@ function updateManualMatchSelector(matches) {
         new Date(a.playedAt)
     );
 
-  select.innerHTML = `
+ const matchOptions = `
     <option value="">
       Selecione um jogo
     </option>
@@ -435,7 +448,11 @@ function updateManualMatchSelector(matches) {
         .join("")
     }
   `;
+select.innerHTML = matchOptions;
 
+if (externalSelect) {
+  externalSelect.innerHTML = matchOptions;
+}
   details.hidden = true;
 }
   async function loadMatches() {
@@ -849,6 +866,116 @@ if (scoreChanged) {
       );
     }
   });
+$("#externalSourceForm")?.addEventListener(
+  "submit",
+  async (event) => {
+    event.preventDefault();
+
+    const matchId =
+      Number($("#externalMatchSelect").value);
+
+    const source =
+      $("#externalSourceType").value;
+
+    const sourceUrl =
+      $("#externalSourceUrl").value.trim();
+
+    const homeScore =
+      Number($("#externalHomeScore").value);
+
+    const awayScore =
+      Number($("#externalAwayScore").value);
+
+    const verified =
+      $("#externalSourceVerified").checked;
+
+    if (!Number.isInteger(matchId) || matchId <= 0) {
+      showMessage(
+        "#externalSourceMessage",
+        "Selecione um jogo válido.",
+        true
+      );
+      return;
+    }
+
+    if (!source) {
+      showMessage(
+        "#externalSourceMessage",
+        "Selecione a fonte do resultado.",
+        true
+      );
+      return;
+    }
+
+    if (!sourceUrl) {
+      showMessage(
+        "#externalSourceMessage",
+        "Indique o URL da publicação.",
+        true
+      );
+      return;
+    }
+
+    if (
+      !Number.isInteger(homeScore) ||
+      homeScore < 0 ||
+      !Number.isInteger(awayScore) ||
+      awayScore < 0
+    ) {
+      showMessage(
+        "#externalSourceMessage",
+        "Indique um marcador válido.",
+        true
+      );
+      return;
+    }
+
+    if (verified) {
+      const confirmed = window.confirm(
+        "Confirmou que esta publicação pertence à fonte indicada? " +
+        "O resultado poderá ser aplicado provisoriamente e afetar a classificação."
+      );
+
+      if (!confirmed) {
+        return;
+      }
+    }
+
+    try {
+      await api("/api/results/external-source", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          matchId,
+          source,
+          sourceUrl,
+          homeScore,
+          awayScore,
+          verified
+        })
+      });
+
+      await loadMatches();
+
+      $("#externalSourceForm").reset();
+
+      showMessage(
+        "#externalSourceMessage",
+        verified
+          ? "Fonte guardada e resultado provisório aplicado."
+          : "Fonte guardada como evidência, sem alterar o resultado."
+      );
+    } catch (error) {
+      showMessage(
+        "#externalSourceMessage",
+        error.message,
+        true
+      );
+    }
+  }
+);
 
   function parseCsv(text) {
     text = text.replace(/^\uFEFF/, "");
