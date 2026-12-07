@@ -127,6 +127,41 @@ phaseName: null,
 
     expect(home?.played).toBe(0);
   });
+  it("searchMatches ignora acentos no nome da equipa", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        {
+          id: 1,
+          competition_id: 9,
+          home_team: "Sc Mesão Frio",
+          away_team: "Ade Geração Talentos",
+          phase_name: null,
+          group_name: null,
+          played_at: "2026-12-01T10:00:00.000Z",
+          venue: "Campo",
+          home_score: null,
+          away_score: null,
+          status: "scheduled",
+          source: "fpf",
+          updated_at: "2026-12-01T10:00:00.000Z"
+        }
+      ]
+    });
+
+    const mesao =
+      await repository.searchMatches("Mesao");
+
+    expect(mesao).toHaveLength(1);
+    expect(mesao[0].homeTeam).toBe("Sc Mesão Frio");
+
+    const geracao =
+      await repository.searchMatches("Geracao");
+
+    expect(geracao).toHaveLength(1);
+    expect(geracao[0].awayTeam).toBe(
+      "Ade Geração Talentos"
+    );
+  });
 });
 
   it("remove agendamento FPF antigo ao reconciliar resultado manual com oficial", async () => {

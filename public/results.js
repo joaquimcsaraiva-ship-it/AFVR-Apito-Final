@@ -8,7 +8,11 @@ const searchTerm =
   new URLSearchParams(
     window.location.search
   ).get("search");
-
+const normalizeSearchText = (value) =>
+  String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-PT");
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
   async function api(url, options) {
@@ -222,16 +226,17 @@ return `
     }
 const now = new Date();
 
-const filteredMatches =	
+const normalizedSearchTerm =
+  normalizeSearchText(searchTerm);
+
+const filteredMatches =
   searchTerm
     ? state.matches.filter(match =>
-        match.homeTeam
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase())
+        normalizeSearchText(match.homeTeam)
+          .includes(normalizedSearchTerm)
         ||
-        match.awayTeam
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase())
+        normalizeSearchText(match.awayTeam)
+          .includes(normalizedSearchTerm)
       )
     : state.matches;
 

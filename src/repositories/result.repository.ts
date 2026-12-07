@@ -147,22 +147,39 @@ export async function listByCompetition(
 export async function searchMatches(
   query: string
 ): Promise<MatchResult[]> {
+  const normalizedQuery =
+    normalizeTeamName(query);
+
+  if (!normalizedQuery) {
+    return [];
+  }
 
   const result = await pool.query(
     `
     SELECT ${matchColumns}
     FROM matches
-    WHERE
-      home_team ILIKE $1
-      OR away_team ILIKE $1
     ORDER BY played_at DESC
-    LIMIT 500
-    `,
-    [`%${query}%`]
+    LIMIT 5000
+    `
   );
 
-  return result.rows.map(mapMatch);
+  return result.rows
+    .filter((row: Record<string, unknown>) => {
+      const homeTeam =
+        normalizeTeamName(String(row.home_team ?? ""));
+
+      const awayTeam =
+        normalizeTeamName(String(row.away_team ?? ""));
+
+      return (
+        homeTeam.includes(normalizedQuery) ||
+        awayTeam.includes(normalizedQuery)
+      );
+    })
+    .slice(0, 500)
+    .map(mapMatch);
 }
+
 export async function listConflicts() {
   const result = await pool.query(
     `
