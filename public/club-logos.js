@@ -10,7 +10,12 @@
       file: "001-abambres-sc.png",
       status: "confirmed"
     },
-
+"ac alijoense": {
+  id: "002",
+  name: "AC Alijoense",
+  file: "002-ac-alijoense.png",
+  status: "confirmed"
+},
     "adc constantim": {
       id: "004",
       name: "ADC Constantim",
