@@ -36,7 +36,7 @@
       id: "005",
       name: "ADCE Diogo Cão",
       file: "005-adce-diogo-cao.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "adc escola diogo cao": {
@@ -262,23 +262,23 @@
     },
 
     "adc lobos de aguiar": {
-      id: "035",
-      name: "Lobos de Aguiar",
-      file: "035-lobos-de-aguiar.png",
-      status: "pending"
-    },
+  id: "035",
+  name: "Lobos de Aguiar",
+  file: "035-lobos-de-aguiar.svg",
+  status: "confirmed"
+},
 
     "amigos abeira douro": {
       id: "036",
       name: "Amigos Abeira Douro",
       file: "036-amigos-abeira-douro.png",
-      status: "pending"
+      status: "confirmed"
     },
     "asm vila marim": {
       id: "037",
       name: "ASM Vila Marim",
       file: "037-asm-vila-marim.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "club de vila real": {
