@@ -119,7 +119,7 @@
       id: "015",
       name: "FC Lordelo",
       file: "015-fc-lordelo.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "gd boticas": {
