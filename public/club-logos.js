@@ -10,12 +10,21 @@
       file: "001-abambres-sc.png",
       status: "confirmed"
     },
-"ac alijoense": {
-  id: "002",
-  name: "AC Alijoense",
-  file: "002-ac-alijoense.png",
-  status: "confirmed"
-},
+
+    "ac alijoense": {
+      id: "002",
+      name: "AC Alijoense",
+      file: "002-ac-alijoense.png",
+      status: "confirmed"
+    },
+
+    "ad flaviense": {
+      id: "003",
+      name: "AD Flaviense",
+      file: "003-ad-flaviense.png",
+      status: "pending"
+    },
+
     "adc constantim": {
       id: "004",
       name: "ADC Constantim",
@@ -29,12 +38,325 @@
       file: "005-adce-diogo-cao.png",
       status: "pending"
     },
-"adc escola diogo cao": {
-  id: "005",
-  name: "ADCE Diogo Cão",
-  file: "005-adce-diogo-cao.png",
-  status: "pending"
-},
+
+    "adc escola diogo cao": {
+      id: "005",
+      name: "ADCE Diogo Cão",
+      file: "005-adce-diogo-cao.png",
+      status: "pending"
+    },
+
+    "ade geracao de talentos": {
+      id: "006",
+      name: "ADE Geração de Talentos",
+      file: "006-ade-geracao-talentos.png",
+      status: "pending"
+    },
+
+    "ade geracao talentos": {
+      id: "006",
+      name: "ADE Geração de Talentos",
+      file: "006-ade-geracao-talentos.png",
+      status: "pending"
+    },
+
+    "afc sta. marta penaguiao": {
+      id: "007",
+      name: "AFC Santa Marta Penaguião",
+      file: "007-afc-santa-marta-penaguiao.png",
+      status: "pending"
+    },
+
+    "atei fc": {
+      id: "008",
+      name: "Atei FC",
+      file: "008-atei-fc.png",
+      status: "pending"
+    },
+
+    "aud conc. sabrosa": {
+      id: "009",
+      name: "AUDC Sabrosa",
+      file: "009-audc-sabrosa.png",
+      status: "pending"
+    },
+
+    "ccp alto douro": {
+      id: "010",
+      name: "CCP Alto Douro",
+      file: "010-ccp-alto-douro.png",
+      status: "pending"
+    },
+
+    "cd sanfinense": {
+      id: "011",
+      name: "CD Sanfinense",
+      file: "011-cd-sanfinense.png",
+      status: "pending"
+    },
+
+    "clube desportivo valpacinhos": {
+      id: "012",
+      name: "CD Valpacinhos",
+      file: "012-os-valpacinhos.png",
+      status: "pending"
+    },
+    "cdc montalegre": {
+      id: "013",
+      name: "CDC Montalegre",
+      file: "013-cdc-montalegre.png",
+      status: "pending"
+    },
+
+    "fc fontelas": {
+      id: "014",
+      name: "FC Fontelas",
+      file: "014-fc-fontelas.png",
+      status: "pending"
+    },
+
+    "fc lordelo": {
+      id: "015",
+      name: "FC Lordelo",
+      file: "015-fc-lordelo.png",
+      status: "pending"
+    },
+
+    "gd boticas": {
+      id: "016",
+      name: "GD Boticas",
+      file: "016-gd-boticas.png",
+      status: "pending"
+    },
+
+    "gd cerva": {
+      id: "017",
+      name: "GD Cerva",
+      file: "017-gd-cerva.png",
+      status: "pending"
+    },
+
+    "gd ribeira pena": {
+      id: "019",
+      name: "GD Ribeira de Pena",
+      file: "019-gd-ribeira-pena.png",
+      status: "pending"
+    },
+
+    "gd valpacos": {
+      id: "020",
+      name: "GD Valpaços",
+      file: "020-gd-valpacos.png",
+      status: "pending"
+    },
+
+    "gd vilar perdizes": {
+      id: "021",
+      name: "GD Vilar de Perdizes",
+      file: "021-gd-vilar-perdizes.png",
+      status: "pending"
+    },
+
+    "juv. pedras salgadas adrc": {
+      id: "022",
+      name: "Juventude de Pedras Salgadas ADRC",
+      file: "022-juventude-pedras-salgadas.png",
+      status: "pending"
+    },
+
+    "mondinense fc": {
+      id: "023",
+      name: "Mondinense FC",
+      file: "023-mondinense-fc.png",
+      status: "pending"
+    },
+
+    "sabroso sc": {
+      id: "024",
+      name: "Sabroso SC",
+      file: "024-sabroso-sc.png",
+      status: "pending"
+    },
+    "sc cumieira": {
+      id: "025",
+      name: "SC Cumieira",
+      file: "025-sc-cumieira.png",
+      status: "pending"
+    },
+
+    "sc mesao frio": {
+      id: "026",
+      name: "SC Mesão Frio",
+      file: "026-sc-mesao-frio.png",
+      status: "pending"
+    },
+
+    "sc regua": {
+      id: "027",
+      name: "SC Régua",
+      file: "027-sc-regua.png",
+      status: "pending"
+    },
+
+    "sc vila pouca aguiar": {
+      id: "028",
+      name: "SC Vila Pouca de Aguiar",
+      file: "028-sc-vila-pouca-aguiar.png",
+      status: "pending"
+    },
+
+    "sc vila pouca de aguiar, sad": {
+      id: "028",
+      name: "SC Vila Pouca de Aguiar",
+      file: "028-sc-vila-pouca-aguiar.png",
+      status: "pending"
+    },
+
+    "sc vila real": {
+      id: "029",
+      name: "SC Vila Real",
+      file: "029-sc-vila-real.png",
+      status: "pending"
+    },
+
+    "sport clube de vila real - sduq, lda": {
+      id: "029",
+      name: "SC Vila Real",
+      file: "029-sc-vila-real.png",
+      status: "pending"
+    },
+
+    "sport vila real benfica": {
+      id: "030",
+      name: "Sport Vila Real e Benfica",
+      file: "030-sport-vila-real-benfica.png",
+      status: "pending"
+    },
+
+    "vidago fc": {
+      id: "031",
+      name: "Vidago FC",
+      file: "031-vidago-fc.png",
+      status: "pending"
+    },
+
+    "acad. alves rocadas": {
+      id: "032",
+      name: "Académico Alves Roçadas",
+      file: "032-academico-alves-rocadas.png",
+      status: "pending"
+    },
+
+    "academia johnson januario": {
+      id: "033",
+      name: "Academia Johnson Januário",
+      file: "033-academia-johnson-januario.png",
+      status: "pending"
+    },
+
+    "acd santo estevao": {
+      id: "034",
+      name: "ACD Santo Estêvão",
+      file: "034-acd-santo-estevao.png",
+      status: "pending"
+    },
+
+    "adc lobos de aguiar": {
+      id: "035",
+      name: "Lobos de Aguiar",
+      file: "035-lobos-de-aguiar.png",
+      status: "pending"
+    },
+
+    "amigos abeira douro": {
+      id: "036",
+      name: "Amigos Abeira Douro",
+      file: "036-amigos-abeira-douro.png",
+      status: "pending"
+    },
+    "asm vila marim": {
+      id: "037",
+      name: "ASM Vila Marim",
+      file: "037-asm-vila-marim.png",
+      status: "pending"
+    },
+
+    "club de vila real": {
+      id: "038",
+      name: "Club Vila Real",
+      file: "038-club-vila-real.png",
+      status: "pending"
+    },
+
+    "casa povo vilarandelo": {
+      id: "039",
+      name: "Casa do Povo de Vilarandelo",
+      file: "039-cp-vilarandelo.png",
+      status: "pending"
+    },
+
+    "gdc salto": {
+      id: "040",
+      name: "GDC Salto",
+      file: "040-gdc-salto.png",
+      status: "pending"
+    },
+
+    "hc flaviense": {
+      id: "041",
+      name: "Hóquei Clube Flaviense",
+      file: "041-hoquei-clube-flaviense.png",
+      status: "pending"
+    },
+
+    "valpacos futsal clube": {
+      id: "042",
+      name: "Valpaços Futsal Clube",
+      file: "042-valpacos-futsal-clube.png",
+      status: "pending"
+    },
+
+    "ad lobrigos": {
+      id: "043",
+      name: "AD Lobrigos",
+      file: "043-ad-lobrigos.png",
+      status: "pending"
+    },
+
+    "acdr souto maior": {
+      id: "044",
+      name: "ACDR Souto Maior",
+      file: "044-acdr-souto-maior.png",
+      status: "pending"
+    },
+
+    "ahbv provezende": {
+      id: "045",
+      name: "AHBV Provezende",
+      file: "045-ahbv-provezende.png",
+      status: "pending"
+    },
+
+    "associacao vale d'ouro": {
+      id: "046",
+      name: "Associação Vale d'Ouro",
+      file: "046-associacao-vale-douro.png",
+      status: "pending"
+    },
+
+    "cd porto - vila real": {
+      id: "047",
+      name: "AD Azul e Branca - CD Porto",
+      file: "047-ad-azul-branca-cd-porto.png",
+      status: "pending"
+    },
+
+    "murca sc": {
+      id: "048",
+      name: "Clube de Montanha de Murça",
+      file: "048-clube-montanha-murca.png",
+      status: "pending"
+    },
 
     "gd chaves": {
       id: "018",
@@ -68,7 +390,12 @@
   }
 
   window.AFVRClubLogos = {
-    get: getClubLogo,
-    normalize: normalizeClubName
-  };
+  get: getClubLogo,
+  normalize: normalizeClubName,
+  has: clubName => {
+    const key = normalizeClubName(clubName);
+    return Boolean(CLUB_LOGOS[key]);
+  }
+};
+
 })();
