@@ -22,8 +22,14 @@
       id: "005",
       name: "ADCE Diogo Cão",
       file: "005-adce-diogo-cao.png",
-      status: "confirmed"
+      status: "pending"
     },
+"adc escola diogo cao": {
+  id: "005",
+  name: "ADCE Diogo Cão",
+  file: "005-adce-diogo-cao.png",
+  status: "pending"
+},
 
     "gd chaves": {
       id: "018",
@@ -34,12 +40,13 @@
   };
 
   function normalizeClubName(value) {
-    return String(value || "")
-      .trim()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLocaleLowerCase("pt-PT");
-  }
+  return String(value || "")
+    .trim()
+    .replace(/\s+"[ABC]"\s*$/i, "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-PT");
+}
 
   function getClubLogo(clubName) {
     const key = normalizeClubName(clubName);
