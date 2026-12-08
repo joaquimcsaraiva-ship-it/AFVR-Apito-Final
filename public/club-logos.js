@@ -140,7 +140,7 @@
       id: "019",
       name: "GD Ribeira de Pena",
       file: "019-gd-ribeira-pena.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "gd valpacos": {
@@ -168,7 +168,7 @@
       id: "023",
       name: "Mondinense FC",
       file: "023-mondinense-fc.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "sabroso sc": {
@@ -188,7 +188,7 @@
       id: "026",
       name: "SC Mesão Frio",
       file: "026-sc-mesao-frio.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "sc regua": {
@@ -237,14 +237,14 @@
       id: "031",
       name: "Vidago FC",
       file: "031-vidago-fc.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "acad. alves rocadas": {
       id: "032",
       name: "Académico Alves Roçadas",
       file: "032-academico-alves-rocadas.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "academia johnson januario": {
@@ -258,7 +258,7 @@
       id: "034",
       name: "ACD Santo Estêvão",
       file: "034-acd-santo-estevao.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "adc lobos de aguiar": {
