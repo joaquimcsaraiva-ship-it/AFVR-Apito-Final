@@ -144,6 +144,19 @@ const teamStandings =
   }
 
   teamNameElement.textContent = teamName;
+const clubLogo =
+  window.AFVRClubLogos?.get(teamName);
+
+if (clubLogo) {
+  const logoElement =
+    document.createElement("img");
+
+  logoElement.src = clubLogo.src;
+  logoElement.alt = `Símbolo ${clubLogo.name}`;
+  logoElement.className = "team-club-logo";
+
+  teamNameElement.prepend(logoElement);
+}
   teamSummary.textContent = "A carregar jogos...";
 
   try {

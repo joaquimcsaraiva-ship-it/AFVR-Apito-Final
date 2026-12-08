@@ -411,7 +411,13 @@ tbody tr:hover {
   margin: 0 0 8px;
   font-size: 38px;
 }
-
+.team-club-logo {
+  width: 56px;
+  height: 56px;
+  margin-right: 14px;
+  object-fit: contain;
+  vertical-align: middle;
+}
 .team-header p {
   margin: 0;
   opacity: 0.8;
