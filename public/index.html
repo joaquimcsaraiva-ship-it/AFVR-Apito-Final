@@ -2365,28 +2365,29 @@ $("#heroCompetitions").textContent =
       $("#modalBackdrop").addEventListener("click", (event) => { if (event.target === $("#modalBackdrop")) closeModal(); });
       document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !$("#modalBackdrop").hidden) closeModal(); });
 
+function normalizeSearchValue(value) {
+  return String(value || "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-PT");
+}
 function getMatchedTeamName(match, term) {
   const normalizedTerm =
-    String(term || "")
-      .trim()
-      .toLocaleLowerCase("pt-PT");
+    normalizeSearchValue(term);
 
   const homeTeam =
-    String(match.homeTeam || "")
-      .trim();
+    String(match.homeTeam || "").trim();
 
   const awayTeam =
-    String(match.awayTeam || "")
-      .trim();
+    String(match.awayTeam || "").trim();
 
   const homeMatches =
-    homeTeam
-      .toLocaleLowerCase("pt-PT")
+    normalizeSearchValue(homeTeam)
       .includes(normalizedTerm);
 
   const awayMatches =
-    awayTeam
-      .toLocaleLowerCase("pt-PT")
+    normalizeSearchValue(awayTeam)
       .includes(normalizedTerm);
 
   if (homeMatches && !awayMatches) {
@@ -2402,9 +2403,7 @@ function getMatchedTeamName(match, term) {
 
 function getMatchingTeamNames(results, term) {
   const normalizedTerm =
-    String(term || "")
-      .trim()
-      .toLocaleLowerCase("pt-PT");
+    normalizeSearchValue(term);
 
   const teams = new Map();
 
@@ -2415,16 +2414,14 @@ function getMatchingTeamNames(results, term) {
           String(team || "").trim();
 
         if (
-          !teamName ||
-          !teamName
-            .toLocaleLowerCase("pt-PT")
+          !normalizeSearchValue(teamName)
             .includes(normalizedTerm)
         ) {
           return;
         }
 
         const key =
-          teamName.toLocaleLowerCase("pt-PT");
+          normalizeSearchValue(teamName);
 
         if (!teams.has(key)) {
           teams.set(key, teamName);
@@ -2440,6 +2437,77 @@ function getMatchingTeamNames(results, term) {
         { sensitivity: "base" }
       )
     );
+}
+let globalSearchTimer = null;
+let globalSearchRequest = 0;
+
+async function showGlobalSearchSuggestions() {
+  const input = $("#globalSearch");
+  const region = $("#searchResults");
+
+  if (!input || !region) {
+    return;
+  }
+
+  const term = input.value.trim();
+  const normalizedTerm =
+    normalizeSearchValue(term);
+
+  if (normalizedTerm.length < 2) {
+    region.innerHTML = "";
+    return;
+  }
+
+  const requestId =
+    ++globalSearchRequest;
+
+  try {
+    const results = await request(
+      `/api/results/search?q=${encodeURIComponent(term)}`
+    );
+
+    if (requestId !== globalSearchRequest) {
+      return;
+    }
+
+    const teams =
+      getMatchingTeamNames(results, term)
+        .slice(0, 6);
+
+    if (!teams.length) {
+      region.innerHTML = "";
+      return;
+    }
+
+    region.innerHTML = `
+      <div class="search-suggestions">
+        ${teams.map(team => {
+          const teamUrl =
+            `/team?name=${encodeURIComponent(team)}`;
+
+          return `
+            <div
+              class="search-result"
+              onclick="window.location.href='${teamUrl}'"
+            >
+              <div class="search-teams">
+                <span>${escapeHtml(team)}</span>
+              </div>
+
+              <div class="search-link">
+                Ver equipa →
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  } catch (error) {
+    console.error(
+      "GLOBAL_SEARCH_SUGGESTIONS_ERROR",
+      error
+    );
+  }
 }
 
 window.handleGlobalSearch = async function() {
@@ -2703,6 +2771,21 @@ window.goToSearchResults = function() {
 };
 
 $("#search").addEventListener("input", render);
+$("#globalSearch")?.addEventListener(
+  "input",
+  () => {
+    if (globalSearchTimer) {
+      clearTimeout(globalSearchTimer);
+    }
+
+    globalSearchTimer = setTimeout(
+      () => {
+        void showGlobalSearchSuggestions();
+      },
+      250
+    );
+  }
+);
 $("#globalSearch")?.addEventListener(
   "keydown",
   (event) => {
