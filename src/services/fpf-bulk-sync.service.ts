@@ -3,6 +3,9 @@ import * as repository
 import * as syncStatusRepository
   from "../repositories/sync-status.repository";
 import {
+  tryAcquireFpfSyncLock
+} from "../repositories/fpf-sync-lock.repository";
+import {
   fetchFpfMatchesForCompetition,
   listFpfCompetitions
 } from "./fpf.service";
@@ -50,6 +53,16 @@ export async function runFpfBulkSync(
     );
   }
 
+  const syncLock =
+    await tryAcquireFpfSyncLock();
+
+  if (!syncLock) {
+    throw new Error(
+      "Já existe uma sincronização FPF em curso noutro processo."
+    );
+  }
+
+  try {
   const competitions =
     await listFpfCompetitions(
       associationId,
@@ -168,4 +181,7 @@ export async function runFpfBulkSync(
   }
 
   return fpfBulkSync;
+  } finally {
+    await syncLock.release();
+  }
 }

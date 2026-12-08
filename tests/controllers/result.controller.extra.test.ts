@@ -28,7 +28,29 @@ jest.mock(
     getSyncStatus: jest.fn()
   })
 );
-
+jest.mock(
+  "../../src/services/fpf-bulk-sync.service",
+  () => ({
+    getFpfBulkSyncStatus: jest.fn(() => ({
+      state: "idle",
+      total: 0,
+      completed: 0,
+      competitionsSynced: 0,
+      matchesSaved: 0,
+      failed: 0,
+      errors: []
+    })),
+    runFpfBulkSync: jest.fn().mockResolvedValue({
+      state: "completed",
+      total: 0,
+      completed: 0,
+      competitionsSynced: 0,
+      matchesSaved: 0,
+      failed: 0,
+      errors: []
+    })
+  })
+);
 import * as syncStatusRepository
   from "../../src/repositories/sync-status.repository";
 import * as repository

@@ -4,6 +4,8 @@ const mockSyncFpfResults = jest.fn();
 const mockRebuildStandings = jest.fn();
 const mockAuditStandings = jest.fn();
 const mockMarkSuccessfulSync = jest.fn();
+const mockReleaseFpfSyncLock = jest.fn();
+const mockTryAcquireFpfSyncLock = jest.fn();
 
 jest.mock("../../src/services/fpf.service", () => ({
   listFpfCompetitions: mockListFpfCompetitions,
@@ -15,6 +17,13 @@ jest.mock(
   "../../src/repositories/result.repository",
   () => ({
     syncFpfResults: mockSyncFpfResults
+  })
+);
+jest.mock(
+  "../../src/repositories/fpf-sync-lock.repository",
+  () => ({
+    tryAcquireFpfSyncLock:
+      mockTryAcquireFpfSyncLock
   })
 );
 
@@ -39,6 +48,13 @@ import {
 describe("fpf-bulk-sync.service", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockReleaseFpfSyncLock.mockResolvedValue(
+      undefined
+    );
+
+    mockTryAcquireFpfSyncLock.mockResolvedValue({
+      release: mockReleaseFpfSyncLock
+    });
 
     mockRebuildStandings.mockResolvedValue(
       undefined
@@ -123,6 +139,9 @@ mockMarkSuccessfulSync.mockResolvedValue({
     expect(mockMarkSuccessfulSync)
       .not
       .toHaveBeenCalled();
+    expect(mockReleaseFpfSyncLock)
+      .toHaveBeenCalledTimes(1);
+
   });
 
   it("sincroniza competicoes e reconstrói classificacoes", async () => {
@@ -282,7 +301,9 @@ expect(mockMarkSuccessfulSync)
     const firstSync =
       runFpfBulkSync(236, 106);
 
-    await Promise.resolve();
+    await new Promise<void>((resolve) =>
+      setImmediate(resolve)
+    );
 
     expect(
       getFpfBulkSyncStatus().state
@@ -353,6 +374,25 @@ expect(mockMarkSuccessfulSync)
       .toBe("failed");
 
     expect(mockMarkSuccessfulSync)
+      .not
+      .toHaveBeenCalled();
+  });
+  it("impede sincronizacao quando outro processo possui o lock", async () => {
+    mockTryAcquireFpfSyncLock.mockResolvedValue(
+      null
+    );
+
+    await expect(
+      runFpfBulkSync(236, 106)
+    ).rejects.toThrow(
+      "Já existe uma sincronização FPF em curso noutro processo."
+    );
+
+    expect(mockListFpfCompetitions)
+      .not
+      .toHaveBeenCalled();
+
+    expect(mockReleaseFpfSyncLock)
       .not
       .toHaveBeenCalled();
   });
