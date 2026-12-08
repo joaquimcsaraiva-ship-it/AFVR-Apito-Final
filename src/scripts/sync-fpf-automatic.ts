@@ -6,6 +6,11 @@ import {
 import {
   evaluateFpfSyncSchedule
 } from "../services/fpf-sync-schedule.service";
+import {
+  finishSyncRun,
+  recordFinishedSyncRun,
+  startSyncRun
+} from "../repositories/sync-run-history.repository";
 
 function readPositiveInteger(
   name: string,
@@ -46,7 +51,7 @@ const SEASON_ID =
   );
 const DRY_RUN =
   process.argv.includes("--dry-run");
-async function main(): Promise<void> {
+export async function main(): Promise<void> {
   const startedAt = new Date();
 
   console.log(
@@ -89,6 +94,12 @@ async function main(): Promise<void> {
   );
 
   if (!scheduleDecision.allowed) {
+    await recordFinishedSyncRun(
+      "fpf",
+      "skipped",
+      scheduleDecision.reason
+    );
+
     console.log(
       "FPF_AUTOMATIC_SYNC_SKIPPED",
       {
@@ -99,6 +110,9 @@ async function main(): Promise<void> {
 
     return;
   }
+
+  const syncRun =
+    await startSyncRun("fpf");
   try {
     const result =
       await runFpfBulkSync(
@@ -106,6 +120,18 @@ async function main(): Promise<void> {
         SEASON_ID
       );
 
+    await finishSyncRun(
+      syncRun.id,
+      result.state === "completed"
+        ? "completed"
+        : "failed",
+      result.competitionsSynced,
+      result.matchesSaved,
+      result.failed,
+      result.errors.length > 0
+        ? result.errors.join("; ")
+        : null
+    );
     const finishedAt = new Date();
 
     console.log(
@@ -127,6 +153,26 @@ async function main(): Promise<void> {
       process.exitCode = 1;
     }
   } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Erro desconhecido.";
+
+    const blocked =
+      message ===
+      "Já existe uma sincronização FPF em curso noutro processo." ||
+      message ===
+      "Já existe uma sincronização FPF em curso.";
+
+    await finishSyncRun(
+      syncRun.id,
+      blocked ? "blocked" : "failed",
+      0,
+      0,
+      blocked ? 0 : 1,
+      message
+    );
+
     console.error(
       "FPF_AUTOMATIC_SYNC_ERROR",
       error instanceof Error
@@ -138,4 +184,6 @@ async function main(): Promise<void> {
   }
 }
 
-void main();
+if (require.main === module) {
+  void main();
+}
