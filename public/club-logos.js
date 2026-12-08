@@ -50,14 +50,14 @@
       id: "006",
       name: "ADE Geração de Talentos",
       file: "006-ade-geracao-talentos.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "ade geracao talentos": {
       id: "006",
       name: "ADE Geração de Talentos",
       file: "006-ade-geracao-talentos.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "afc sta. marta penaguiao": {
@@ -300,14 +300,14 @@ status: "confirmed"
       id: "040",
       name: "GDC Salto",
       file: "040-gdc-salto.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "hc flaviense": {
       id: "041",
       name: "Hóquei Clube Flaviense",
       file: "041-hoquei-clube-flaviense.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "valpacos futsal clube": {
