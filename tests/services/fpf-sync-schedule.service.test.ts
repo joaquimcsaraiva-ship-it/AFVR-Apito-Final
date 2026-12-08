@@ -1,0 +1,92 @@
+import {
+  evaluateFpfSyncSchedule,
+  getLisbonDateTime
+} from "../../src/services/fpf-sync-schedule.service";
+
+describe("fpf-sync-schedule.service", () => {
+  test("converte hora UTC de inverno para Lisboa", () => {
+    const result =
+      getLisbonDateTime(
+        new Date("2026-12-08T09:00:00.000Z")
+      );
+
+    expect(result).toEqual({
+      weekday: "Tue",
+      hour: 9,
+      minute: 0
+    });
+  });
+
+  test("converte hora UTC de verao para Lisboa", () => {
+    const result =
+      getLisbonDateTime(
+        new Date("2026-07-07T08:00:00.000Z")
+      );
+
+    expect(result).toEqual({
+      weekday: "Tue",
+      hour: 9,
+      minute: 0
+    });
+  });
+
+  test("permite as 09:00 de um dia util", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-12-08T09:00:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(true);
+  });
+
+  test("permite as 18:00 de um dia util", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-12-08T18:00:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(true);
+  });
+
+  test("recusa horario intermédio num dia util", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-12-08T14:00:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(false);
+  });
+
+  test("permite fim de semana dentro da janela", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-12-12T11:15:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(true);
+  });
+
+  test("recusa fim de semana antes das 11:00", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-12-12T10:45:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(false);
+  });
+
+  test("ajusta janela de fim de semana no horario de verao", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-07-11T10:15:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(true);
+
+    expect(decision.localTime).toEqual({
+      weekday: "Sat",
+      hour: 11,
+      minute: 15
+    });
+  });
+});

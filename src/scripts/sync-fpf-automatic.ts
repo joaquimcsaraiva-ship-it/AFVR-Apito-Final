@@ -3,6 +3,9 @@ import "dotenv/config";
 import {
   runFpfBulkSync
 } from "../services/fpf-bulk-sync.service";
+import {
+  evaluateFpfSyncSchedule
+} from "../services/fpf-sync-schedule.service";
 
 function readPositiveInteger(
   name: string,
@@ -67,7 +70,35 @@ async function main(): Promise<void> {
 
     return;
   }
+  const scheduleDecision =
+    evaluateFpfSyncSchedule(startedAt);
 
+  console.log(
+    "FPF_AUTOMATIC_SYNC_SCHEDULE",
+    {
+      allowed: scheduleDecision.allowed,
+      reason: scheduleDecision.reason,
+      weekday:
+        scheduleDecision.localTime.weekday,
+      hour:
+        scheduleDecision.localTime.hour,
+      minute:
+        scheduleDecision.localTime.minute,
+      timeZone: "Europe/Lisbon"
+    }
+  );
+
+  if (!scheduleDecision.allowed) {
+    console.log(
+      "FPF_AUTOMATIC_SYNC_SKIPPED",
+      {
+        reason: scheduleDecision.reason,
+        timeZone: "Europe/Lisbon"
+      }
+    );
+
+    return;
+  }
   try {
     const result =
       await runFpfBulkSync(

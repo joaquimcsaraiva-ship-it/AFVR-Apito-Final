@@ -2,7 +2,7 @@ services:
   - type: cron
     name: afvr-sync-fpf-weekdays
     runtime: node
-    schedule: "0 9,14,18 * * 1-5"
+    schedule: "0 8,9,17,18 * * 1-5"
     buildCommand: "npm ci && npm run build"
     startCommand: "npm run sync:fpf:auto"
     envVars:
@@ -25,7 +25,7 @@ services:
   - type: cron
     name: afvr-sync-fpf-weekend
     runtime: node
-    schedule: "*/15 10-20 * * 6,0"
+    schedule: "*/15 10-18 * * 6,0"
     buildCommand: "npm ci && npm run build"
     startCommand: "npm run sync:fpf:auto"
     envVars:
