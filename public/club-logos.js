@@ -154,7 +154,7 @@
       id: "021",
       name: "GD Vilar de Perdizes",
       file: "021-gd-vilar-perdizes.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "juv. pedras salgadas adrc": {
@@ -216,14 +216,14 @@
       id: "029",
       name: "SC Vila Real",
       file: "029-sc-vila-real.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "sport clube de vila real - sduq, lda": {
       id: "029",
       name: "SC Vila Real",
       file: "029-sc-vila-real.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "sport vila real benfica": {
@@ -313,7 +313,7 @@
       id: "042",
       name: "Valpaços Futsal Clube",
       file: "042-valpacos-futsal-clube.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "ad lobrigos": {
@@ -341,7 +341,7 @@
       id: "046",
       name: "Associação Vale d'Ouro",
       file: "046-associacao-vale-douro.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "cd porto - vila real": {
