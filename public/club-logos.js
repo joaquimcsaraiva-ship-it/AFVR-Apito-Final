@@ -229,8 +229,9 @@
     "sport vila real benfica": {
       id: "030",
       name: "Sport Vila Real e Benfica",
-      file: "030-sport-vila-real-benfica.png",
-      status: "pending"
+      file: "030-sport-vila-real-benfica.jpg",
+status: "confirmed"
+
     },
 
     "vidago fc": {
@@ -251,7 +252,7 @@
       id: "033",
       name: "Academia Johnson Januário",
       file: "033-academia-johnson-januario.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "acd santo estevao": {
