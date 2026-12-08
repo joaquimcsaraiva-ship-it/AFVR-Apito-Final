@@ -64,14 +64,14 @@
       id: "007",
       name: "AFC Santa Marta Penaguião",
       file: "007-afc-santa-marta-penaguiao.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "atei fc": {
       id: "008",
       name: "Atei FC",
       file: "008-atei-fc.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "aud conc. sabrosa": {
@@ -112,7 +112,7 @@
       id: "014",
       name: "FC Fontelas",
       file: "014-fc-fontelas.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "fc lordelo": {
@@ -133,7 +133,7 @@
       id: "017",
       name: "GD Cerva",
       file: "017-gd-cerva.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "gd ribeira pena": {
@@ -161,7 +161,7 @@
       id: "022",
       name: "Juventude de Pedras Salgadas ADRC",
       file: "022-juventude-pedras-salgadas.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "mondinense fc": {
@@ -175,7 +175,7 @@
       id: "024",
       name: "Sabroso SC",
       file: "024-sabroso-sc.png",
-      status: "pending"
+      status: "confirmed"
     },
     "sc cumieira": {
       id: "025",
@@ -195,22 +195,22 @@
       id: "027",
       name: "SC Régua",
       file: "027-sc-regua.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "sc vila pouca aguiar": {
       id: "028",
       name: "SC Vila Pouca de Aguiar",
       file: "028-sc-vila-pouca-aguiar.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "sc vila pouca de aguiar, sad": {
-      id: "028",
-      name: "SC Vila Pouca de Aguiar",
-      file: "028-sc-vila-pouca-aguiar.png",
-      status: "pending"
-    },
+  id: "028",
+  name: "SC Vila Pouca de Aguiar",
+  file: "028-sc-vila-pouca-aguiar.png",
+  status: "confirmed"
+},
 
     "sc vila real": {
       id: "029",
