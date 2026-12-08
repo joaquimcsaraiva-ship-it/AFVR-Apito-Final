@@ -292,7 +292,7 @@
       id: "039",
       name: "Casa do Povo de Vilarandelo",
       file: "039-cp-vilarandelo.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "gdc salto": {
