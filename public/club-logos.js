@@ -147,7 +147,7 @@
       id: "020",
       name: "GD Valpaços",
       file: "020-gd-valpacos.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "gd vilar perdizes": {
