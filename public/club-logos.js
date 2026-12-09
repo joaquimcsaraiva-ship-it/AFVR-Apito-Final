@@ -286,7 +286,7 @@ status: "confirmed"
       id: "038",
       name: "Club Vila Real",
       file: "038-club-vila-real.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "casa povo vilarandelo": {
