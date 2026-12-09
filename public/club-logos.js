@@ -181,7 +181,7 @@
       id: "025",
       name: "SC Cumieira",
       file: "025-sc-cumieira.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "sc mesao frio": {
