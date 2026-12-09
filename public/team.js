@@ -1352,85 +1352,130 @@ const getMatchSide = match => {
     return isHome ? "Casa" : "Fora";
 };
 
-upcomingMatches.innerHTML =
-  nextFive.length
-    ? nextFive.map(match => {
-        const competition =
-          getMatchCompetition(match);
+const renderUpcomingMatches = (items) => {
+  upcomingMatches.innerHTML =
+    items.length
+      ? items.map(match => {
+          const competition =
+            getMatchCompetition(match);
 
-        const side =
-          getMatchSide(match);
+          const side =
+            getMatchSide(match);
 
-        const matchDate =
-          new Date(match.playedAt);
+          const matchDate =
+            new Date(match.playedAt);
 
-        const dateText =
-          matchDate.toLocaleDateString(
-            "pt-PT"
-          );
+          const dateText =
+            matchDate.toLocaleDateString(
+              "pt-PT"
+            );
 
-        const timeText =
-          matchDate.toLocaleTimeString(
-            "pt-PT",
-            {
-              hour: "2-digit",
-              minute: "2-digit"
-            }
-          );
-
-        return `
-          <article class="team-match team-upcoming-match">
-            <div class="team-match-meta">
-              <span class="team-match-side">
-                ${side}
-              </span>
-
-              ${
-                competition
-                  ? `
-                    <span class="team-match-competition">
-                      ${competition.name}
-                    </span>
-                  `
-                  : ""
+          const timeText =
+            matchDate.toLocaleTimeString(
+              "pt-PT",
+              {
+                hour: "2-digit",
+                minute: "2-digit"
               }
-            </div>
+            );
 
-            <div>
-              <strong>${renderTeamWithLogo(match.homeTeam)}</strong>
-            </div>
+          return `
+            <article class="team-match team-upcoming-match">
+              <div class="team-match-meta">
+                <span class="team-match-side">
+                  ${side}
+                </span>
 
-            <div class="team-score">
-              vs
-            </div>
+                ${
+                  competition
+                    ? `
+                      <span class="team-match-competition">
+                        ${escapeHtml(competition.name)}
+                      </span>
+                    `
+                    : ""
+                }
+              </div>
 
-            <div>
-              <strong>${renderTeamWithLogo(match.awayTeam)}</strong>
-            </div>
+              <div>
+                <strong>${renderTeamWithLogo(match.homeTeam)}</strong>
+              </div>
 
-            <small class="team-match-details">
-              <span>
-                ${dateText} · ${timeText}
-              </span>
+              <div class="team-score">
+                vs
+              </div>
 
-              ${
-                match.venue
-                  ? `
-                    <span>
-                      ${match.venue}
-                    </span>
-                  `
-                  : ""
-              }
-            </small>
-          </article>
+              <div>
+                <strong>${renderTeamWithLogo(match.awayTeam)}</strong>
+              </div>
+
+              <small class="team-match-details">
+                <span>
+                  ${dateText} · ${timeText}
+                </span>
+
+                ${
+                  match.venue
+                    ? `
+                      <span>
+                        ${escapeHtml(match.venue)}
+                      </span>
+                    `
+                    : ""
+                }
+              </small>
+            </article>
+          `;
+        }).join("")
+      : `
+          <p class="team-empty">
+            Sem próximos jogos.
+          </p>
         `;
-      }).join("")
-    : `
-        <p class="team-empty">
-          Sem próximos jogos.
-        </p>
-      `;
+};
+
+renderUpcomingMatches(nextFive);
+
+if (upcoming.length > 5) {
+  const toggleUpcomingMatches =
+    document.createElement("button");
+
+  toggleUpcomingMatches.type = "button";
+  toggleUpcomingMatches.className =
+    "button button-quiet";
+
+  toggleUpcomingMatches.textContent =
+    `Ver todos os próximos jogos (${upcoming.length})`;
+
+  let showingAllUpcoming = false;
+
+  toggleUpcomingMatches.addEventListener(
+    "click",
+    () => {
+      showingAllUpcoming =
+        !showingAllUpcoming;
+
+      renderUpcomingMatches(
+        showingAllUpcoming
+          ? upcoming
+          : nextFive
+      );
+
+      toggleUpcomingMatches.textContent =
+        showingAllUpcoming
+          ? "Mostrar apenas os próximos 5"
+          : `Ver todos os próximos jogos (${upcoming.length})`;
+
+      upcomingMatches.appendChild(
+        toggleUpcomingMatches
+      );
+    }
+  );
+
+  upcomingMatches.appendChild(
+    toggleUpcomingMatches
+  );
+}
 
   } catch (error) {
     console.error("TEAM_PAGE_ERROR", error);
