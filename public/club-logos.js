@@ -99,7 +99,7 @@
       id: "012",
       name: "CD Valpacinhos",
       file: "012-os-valpacinhos.png",
-      status: "pending"
+      status: "confirmed"
     },
     "cdc montalegre": {
       id: "013",
