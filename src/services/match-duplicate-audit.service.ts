@@ -45,7 +45,7 @@ export interface DuplicateAuditResult {
   duplicates: DuplicateAuditGroup[];
 }
 
-function normalizeTeamName(
+export function normalizeTeamName(
   value: string
 ): string {
   return value
