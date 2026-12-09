@@ -33,18 +33,18 @@
     },
 
     "adce diogo cao": {
-      id: "005",
-      name: "ADCE Diogo Cão",
-      file: "005-adce-diogo-cao.png",
-      status: "confirmed"
-    },
+  id: "005",
+  name: "ADCE Diogo Cão",
+  file: "005-adce-diogo-cao.jpg",
+  status: "confirmed"
+},
 
     "adc escola diogo cao": {
-      id: "005",
-      name: "ADCE Diogo Cão",
-      file: "005-adce-diogo-cao.png",
-      status: "pending"
-    },
+  id: "005",
+  name: "ADCE Diogo Cão",
+  file: "005-adce-diogo-cao.jpg",
+  status: "confirmed"
+},
 
     "ade geracao de talentos": {
       id: "006",
