@@ -2644,9 +2644,8 @@ const renderSearchMatch = (match, upcoming = false) => {
           `
           : ""
       }
-
       <div class="search-teams">
-        <span>${escapeHtml(match.homeTeam)}</span>
+        <span>${renderTeamWithLogo(match.homeTeam)}</span>
 
         <span class="search-score">
           ${
@@ -2656,9 +2655,8 @@ const renderSearchMatch = (match, upcoming = false) => {
           }
         </span>
 
-        <span>${escapeHtml(match.awayTeam)}</span>
+        <span>${renderTeamWithLogo(match.awayTeam)}</span>
       </div>
-
       <div class="search-date">
         ${escapeHtml(dateText)}
       </div>
