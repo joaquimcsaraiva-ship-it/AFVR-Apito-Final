@@ -953,7 +953,134 @@ $("#closeConflictDetails")
     }
   );
 
+async function loadFpfSyncHistory() {
+  const region = $("#fpfSyncHistory");
+  const footer = $("#fpfSyncHistoryFooter");
 
+  if (!region || !footer) {
+    return;
+  }
+
+  region.innerHTML =
+    '<div class="loading">A carregar histórico...</div>';
+
+  footer.textContent = "";
+
+  try {
+    const history =
+      await api("/api/results/fpf/sync-history");
+
+    if (!history.length) {
+      region.innerHTML = `
+        <div class="empty">
+          Ainda não existem execuções registadas.
+        </div>
+      `;
+
+      footer.textContent =
+        "Nenhuma execução registada.";
+
+      return;
+    }
+
+    const statusLabels = {
+      running: "Em curso",
+      completed: "Concluída",
+      failed: "Falhou",
+      skipped: "Ignorada",
+      blocked: "Bloqueada"
+    };
+
+    region.innerHTML = `
+      <div class="preview-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Início</th>
+              <th>Competições</th>
+              <th>Jogos</th>
+              <th>Falhas</th>
+              <th>Mensagem</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${history.map(run => {
+              const startedAt =
+                new Date(run.startedAt);
+
+              const startedText =
+                Number.isNaN(startedAt.getTime())
+                  ? "—"
+                  : startedAt.toLocaleString("pt-PT");
+
+              return `
+                <tr>
+                  <td>
+                    ${escapeHtml(
+                      statusLabels[run.status] ||
+                      run.status
+                    )}
+                  </td>
+
+                  <td>${escapeHtml(startedText)}</td>
+
+                  <td>
+                    ${escapeHtml(
+                      run.competitionsSynced ?? 0
+                    )}
+                  </td>
+
+                  <td>
+                    ${escapeHtml(
+                      run.matchesSaved ?? 0
+                    )}
+                  </td>
+
+                  <td>
+                    ${escapeHtml(
+                      run.failed ?? 0
+                    )}
+                  </td>
+
+                  <td>
+                    ${escapeHtml(
+                      run.message || "—"
+                    )}
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    footer.textContent =
+      `${history.length} ${
+        history.length === 1
+          ? "execução apresentada"
+          : "execuções apresentadas"
+      }.`;
+  } catch (error) {
+    region.innerHTML = `
+      <div class="error">
+        ${escapeHtml(error.message)}
+      </div>
+    `;
+
+    footer.textContent =
+      "Não foi possível consultar o histórico.";
+  }
+}
+$("#refreshFpfSyncHistory")
+  ?.addEventListener(
+    "click",
+    loadFpfSyncHistory
+  );
+
+void loadFpfSyncHistory();
   $("#syncAllFpf").addEventListener("click", async () => {
     const button = $("#syncAllFpf");
     button.disabled = true;
@@ -977,6 +1104,7 @@ $("#closeConflictDetails")
           button.textContent = "Sincronizar todas da época";
           await loadCompetitions($("#resultCompetition").value);
           await loadMatches();
+          await loadFpfSyncHistory();
           if (status.errors?.length) {
             showMessage("#fpfBulkMessage", `Concluída com ${status.competitionsSynced} competições sincronizadas, ${status.matchesSaved} jogos guardados e ${status.failed} falhas. Consulte a mensagem da FPF se uma prova não foi importada.`, status.failed > 0);
           }

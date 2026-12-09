@@ -1464,7 +1464,42 @@ table {
             <p class="fpf-note">Os resultados são importados do Centro de Resultados da FPF. A FPF indica que só se tornam oficiais 15 dias após cada encontro. <a href="https://centroderesultados-as-prd.azurewebsites.net/Competition/GetCompetitionsByAssociation?associationId=236&amp;seasonId=106" target="_blank" rel="noreferrer">Abrir catálogo FPF</a></p>
           </div>
         </section>
+<section
+  class="panel result-panel"
+  data-management-only
+  hidden
+>
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">
+        Últimas sincronizações FPF
+      </h2>
 
+      <p class="panel-help">
+        Histórico das execuções automáticas de sincronização.
+      </p>
+    </div>
+
+    <button
+      class="button button-quiet"
+      id="refreshFpfSyncHistory"
+      type="button"
+    >
+      Atualizar
+    </button>
+  </div>
+
+  <div id="fpfSyncHistory">
+    <div class="empty">
+      Ainda não existem execuções registadas.
+    </div>
+  </div>
+
+  <div
+    class="footer"
+    id="fpfSyncHistoryFooter"
+  ></div>
+</section>
         <section class="panel result-panel">
           <div class="panel-head"><div><h2 class="panel-title">Classificação</h2><p class="panel-help">Calculada a partir dos resultados sincronizados nesta competição.</p></div></div>
           <div id="standingsList"><div class="empty">Selecione uma competição para consultar a classificação.</div></div>
