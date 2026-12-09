@@ -78,14 +78,14 @@
       id: "009",
       name: "AUDC Sabrosa",
       file: "009-audc-sabrosa.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "ccp alto douro": {
       id: "010",
       name: "CCP Alto Douro",
       file: "010-ccp-alto-douro.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "cd sanfinense": {
@@ -105,7 +105,7 @@
       id: "013",
       name: "CDC Montalegre",
       file: "013-cdc-montalegre.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "fc fontelas": {
