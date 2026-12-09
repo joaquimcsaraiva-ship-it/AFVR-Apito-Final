@@ -335,7 +335,7 @@ status: "confirmed"
       id: "045",
       name: "AHBV Provezende",
       file: "045-ahbv-provezende.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "associacao vale d'ouro": {
@@ -353,11 +353,11 @@ status: "confirmed"
     },
 
     "murca sc": {
-      id: "048",
-      name: "Clube de Montanha de Murça",
-      file: "048-clube-montanha-murca.png",
-      status: "pending"
-    },
+  id: "048",
+  name: "Clube de Montanha de Murça",
+  file: "048-clube-montanha-murca.jpg",
+  status: "confirmed"
+},
 
     "gd chaves": {
       id: "018",
