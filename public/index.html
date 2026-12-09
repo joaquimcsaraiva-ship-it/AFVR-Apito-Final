@@ -267,7 +267,25 @@ grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
   line-height: 1.4;
   word-break: break-word;
 }
+.team-with-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
 
+.team-inline-logo {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  object-fit: contain;
+}
+
+.team-with-logo > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .next-vs {
   margin: 6px 0;
   color: var(--muted);
@@ -1841,6 +1859,7 @@ table {
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="/auth.js"></script>
+<script src="/club-logos.js"></script>
   <script>
     (() => {
       const API = "/api/competitions";
@@ -1848,6 +1867,26 @@ table {
       const pageKey = location.pathname === "/competitions" ? "competitions" : location.pathname === "/results" ? "results" : "dashboard";
       const $ = (selector) => document.querySelector(selector);
       const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+const renderTeamWithLogo = (teamName) => {
+  const safeName = escapeHtml(teamName);
+  const logo = window.AFVRClubLogos?.get(teamName);
+
+  if (!logo) {
+    return `<span class="team-with-logo">${safeName}</span>`;
+  }
+
+  return `
+    <span class="team-with-logo">
+      <img
+        class="team-inline-logo"
+        src="${escapeHtml(logo.src)}"
+        alt=""
+        aria-hidden="true"
+      >
+      <span>${safeName}</span>
+    </span>
+  `;
+};
       const sportName = (sport) => sport === "futsal" ? "Futsal" : "Futebol";
 const favoritesStorageKey = "afvrFavoriteTeams";
 
@@ -2136,13 +2175,13 @@ const nextMatchesHtml =
           </div>
 
           <div class="next-home">
-            ${escapeHtml(match.home_team)}
+            ${renderTeamWithLogo(match.home_team)}
           </div>
 
           <div class="next-vs">VS</div>
 
           <div class="next-away">
-            ${escapeHtml(match.away_team)}
+            ${renderTeamWithLogo(match.away_team)}
           </div>
 
           <div class="next-date">
@@ -2190,11 +2229,10 @@ const lastResultsHtml =
           </div>
 
           <div class="result-header">
-            <div class="result-teams">
-              <strong>${escapeHtml(match.home_team)}</strong>
-              <strong>${escapeHtml(match.away_team)}</strong>
-            </div>
-
+<div class="result-teams">
+  <strong>${renderTeamWithLogo(match.home_team)}</strong>
+  <strong>${renderTeamWithLogo(match.away_team)}</strong>
+</div>
             <div class="result-score">
               ${match.home_score ?? 0}
               -
