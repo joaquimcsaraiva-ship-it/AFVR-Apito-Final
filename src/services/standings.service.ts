@@ -1,18 +1,8 @@
 import pool from "../config/database";
-
-type Standing = {
-  competitionId: number;
-groupName: string;
-  teamName: string;
-  played: number;
-  wins: number;
-  draws: number;
-  losses: number;
-  goalsFor: number;
-  goalsAgainst: number;
-  goalDifference: number;
-  points: number;
-};
+import {
+  calculateStandings,
+  type StandingMatch
+} from "./standings-calculation.service";
 
 export async function rebuildStandings(): Promise<void> {
   const client = await pool.connect();
@@ -42,113 +32,48 @@ export async function rebuildStandings(): Promise<void> {
         )
     `);
 
-    const standings = new Map<string, Standing>();
+    const matches: StandingMatch[] =
+      rows.map(match => ({
+        competitionId:
+          Number(match.competition_id),
+        groupName:
+          match.group_name == null
+            ? null
+            : String(match.group_name),
+        homeTeam:
+          String(match.home_team),
+        awayTeam:
+          String(match.away_team),
+        homeScore:
+          Number(match.home_score),
+        awayScore:
+          Number(match.away_score)
+      }));
 
-const competitionsWithGroups =
-  new Set<number>(
-    rows
-      .filter(match =>
-        String(match.group_name || "").trim() !== ""
-      )
-      .map(match =>
-        Number(match.competition_id)
-      )
-  );
+    const calculation =
+      calculateStandings(matches);
 
-    const getTeam = (
-  competitionId: number,
-  groupName: string,
-  teamName: string
-): Standing => {
-      const key =
-  `${competitionId}:${groupName}:${teamName}`;
-
-      if (!standings.has(key)) {
-        standings.set(key, {
-          competitionId,
-groupName,
-          teamName,
-          played: 0,
-          wins: 0,
-          draws: 0,
-          losses: 0,
-          goalsFor: 0,
-          goalsAgainst: 0,
-          goalDifference: 0,
-          points: 0
-        });
-      }
-
-      return standings.get(key)!;
-    };
-
-for (const match of rows) {
-  const competitionId =
-    Number(match.competition_id);
-
-  const groupName =
-    String(match.group_name || "").trim();
-
-  if (
-    competitionsWithGroups.has(competitionId) &&
-    !groupName
-  ) {
-    console.warn(
-      "STANDINGS_SKIP_MATCH_WITHOUT_GROUP",
-      {
-        competitionId,
-        homeTeam: match.home_team,
-        awayTeam: match.away_team
-      }
-    );
-
-    continue;
-  }
-
-  const home = getTeam(
-    competitionId,
-    groupName,
-    match.home_team
-  );
-
-      const away = getTeam(
-  competitionId,
-  groupName,
-  match.away_team
-);
-
-      const hs = Number(match.home_score);
-      const as = Number(match.away_score);
-
-      home.played++;
-      away.played++;
-
-      home.goalsFor += hs;
-      home.goalsAgainst += as;
-
-      away.goalsFor += as;
-      away.goalsAgainst += hs;
-
-      if (hs > as) {
-        home.wins++;
-        home.points += 3;
-        away.losses++;
-      } else if (hs < as) {
-        away.wins++;
-        away.points += 3;
-        home.losses++;
-      } else {
-        home.draws++;
-        away.draws++;
-        home.points++;
-        away.points++;
-      }
+    for (
+      const skippedMatch
+      of calculation.skippedMatches
+    ) {
+      console.warn(
+        "STANDINGS_SKIP_MATCH_WITHOUT_GROUP",
+        {
+          competitionId:
+            skippedMatch.competitionId,
+          homeTeam:
+            skippedMatch.homeTeam,
+          awayTeam:
+            skippedMatch.awayTeam
+        }
+      );
     }
 
-    for (const team of standings.values()) {
-      team.goalDifference =
-        team.goalsFor - team.goalsAgainst;
+    const standings =
+      calculation.standings;
 
+    for (const team of standings) {
       await client.query(
         `
         INSERT INTO standings (

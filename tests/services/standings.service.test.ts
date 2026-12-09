@@ -189,5 +189,439 @@ describe("standings.service", () => {
     expect(query).toHaveBeenCalledWith("COMMIT");
     expect(release).toHaveBeenCalled();
   });
+  test("calcula corretamente uma vitoria numa liga", async () => {
+    const insertedStandings: unknown[][] = [];
+
+    const query = jest.fn(
+      async (
+        sql: string,
+        params?: unknown[]
+      ) => {
+        if (sql === "BEGIN") {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes(
+            "TRUNCATE TABLE standings"
+          )
+        ) {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes("FROM matches") &&
+          sql.includes("status = 'played'")
+        ) {
+          return {
+            rows: [
+              {
+                competition_id: 6,
+                group_name: null,
+                home_team: "Equipa A",
+                away_team: "Equipa B",
+                home_score: 3,
+                away_score: 1
+              }
+            ]
+          };
+        }
+
+        if (
+          sql.includes(
+            "INSERT INTO standings"
+          )
+        ) {
+          insertedStandings.push(
+            params ?? []
+          );
+
+          return { rows: [] };
+        }
+
+        if (
+          sql === "COMMIT" ||
+          sql === "ROLLBACK"
+        ) {
+          return { rows: [] };
+        }
+
+        return { rows: [] };
+      }
+    );
+
+    const release = jest.fn();
+
+    (pool.connect as jest.Mock)
+      .mockResolvedValue({
+        query,
+        release
+      });
+
+    await rebuildStandings();
+
+    expect(insertedStandings)
+      .toHaveLength(2);
+
+    const home =
+      insertedStandings.find(
+        params =>
+          params[2] === "Equipa A"
+      );
+
+    const away =
+      insertedStandings.find(
+        params =>
+          params[2] === "Equipa B"
+      );
+
+    expect(home).toEqual([
+      6,
+      "",
+      "Equipa A",
+      1,
+      1,
+      0,
+      0,
+      3,
+      1,
+      2,
+      3
+    ]);
+
+    expect(away).toEqual([
+      6,
+      "",
+      "Equipa B",
+      1,
+      0,
+      0,
+      1,
+      1,
+      3,
+      -2,
+      0
+    ]);
+
+    expect(query)
+      .toHaveBeenCalledWith("COMMIT");
+
+    expect(release)
+      .toHaveBeenCalled();
+  });
+  test("acumula corretamente vitoria e empate", async () => {
+    const insertedStandings: unknown[][] = [];
+
+    const query = jest.fn(
+      async (
+        sql: string,
+        params?: unknown[]
+      ) => {
+        if (sql === "BEGIN") {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes(
+            "TRUNCATE TABLE standings"
+          )
+        ) {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes("FROM matches") &&
+          sql.includes("status = 'played'")
+        ) {
+          return {
+            rows: [
+              {
+                competition_id: 6,
+                group_name: null,
+                home_team: "Equipa A",
+                away_team: "Equipa B",
+                home_score: 3,
+                away_score: 1
+              },
+              {
+                competition_id: 6,
+                group_name: null,
+                home_team: "Equipa A",
+                away_team: "Equipa C",
+                home_score: 2,
+                away_score: 2
+              }
+            ]
+          };
+        }
+
+        if (
+          sql.includes(
+            "INSERT INTO standings"
+          )
+        ) {
+          insertedStandings.push(
+            params ?? []
+          );
+
+          return { rows: [] };
+        }
+
+        if (
+          sql === "COMMIT" ||
+          sql === "ROLLBACK"
+        ) {
+          return { rows: [] };
+        }
+
+        return { rows: [] };
+      }
+    );
+
+    const release = jest.fn();
+
+    (pool.connect as jest.Mock)
+      .mockResolvedValue({
+        query,
+        release
+      });
+
+    await rebuildStandings();
+
+    const home =
+      insertedStandings.find(
+        params =>
+          params[2] === "Equipa A"
+      );
+
+    expect(home).toEqual([
+      6,
+      "",
+      "Equipa A",
+      2,
+      1,
+      1,
+      0,
+      5,
+      3,
+      2,
+      4
+    ]);
+
+    expect(home?.[3]).toBe(
+      Number(home?.[4]) +
+      Number(home?.[5]) +
+      Number(home?.[6])
+    );
+
+    expect(home?.[9]).toBe(
+      Number(home?.[7]) -
+      Number(home?.[8])
+    );
+
+    expect(home?.[10]).toBe(
+      Number(home?.[4]) * 3 +
+      Number(home?.[5])
+    );
+  });
+  test("cria classificacao para competicao group_knockout", async () => {
+    const insertedStandings: unknown[][] = [];
+
+    const query = jest.fn(
+      async (
+        sql: string,
+        params?: unknown[]
+      ) => {
+        if (sql === "BEGIN") {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes(
+            "TRUNCATE TABLE standings"
+          )
+        ) {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes("FROM matches") &&
+          sql.includes("status = 'played'")
+        ) {
+          expect(sql).toContain(
+            "'group_knockout'"
+          );
+
+          return {
+            rows: [
+              {
+                competition_id: 10,
+                group_name: "Zona Norte",
+                home_team: "Equipa A",
+                away_team: "Equipa B",
+                home_score: 2,
+                away_score: 0
+              }
+            ]
+          };
+        }
+
+        if (
+          sql.includes(
+            "INSERT INTO standings"
+          )
+        ) {
+          insertedStandings.push(
+            params ?? []
+          );
+
+          return { rows: [] };
+        }
+
+        if (
+          sql === "COMMIT" ||
+          sql === "ROLLBACK"
+        ) {
+          return { rows: [] };
+        }
+
+        return { rows: [] };
+      }
+    );
+
+    const release = jest.fn();
+
+    (pool.connect as jest.Mock)
+      .mockResolvedValue({
+        query,
+        release
+      });
+
+    await rebuildStandings();
+
+    expect(insertedStandings)
+      .toHaveLength(2);
+
+    const home =
+      insertedStandings.find(
+        params =>
+          params[2] === "Equipa A"
+      );
+
+    const away =
+      insertedStandings.find(
+        params =>
+          params[2] === "Equipa B"
+      );
+
+    expect(home).toEqual([
+      10,
+      "Zona Norte",
+      "Equipa A",
+      1,
+      1,
+      0,
+      0,
+      2,
+      0,
+      2,
+      3
+    ]);
+
+    expect(away).toEqual([
+      10,
+      "Zona Norte",
+      "Equipa B",
+      1,
+      0,
+      0,
+      1,
+      0,
+      2,
+      -2,
+      0
+    ]);
+
+    expect(query)
+      .toHaveBeenCalledWith("COMMIT");
+
+    expect(release)
+      .toHaveBeenCalled();
+  });
+  test("faz rollback e liberta a ligacao quando a reconstrução falha", async () => {
+    const error =
+      new Error("Falha de teste no INSERT");
+
+    const query = jest.fn(
+      async (sql: string) => {
+        if (sql === "BEGIN") {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes(
+            "TRUNCATE TABLE standings"
+          )
+        ) {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes("FROM matches") &&
+          sql.includes("status = 'played'")
+        ) {
+          return {
+            rows: [
+              {
+                competition_id: 6,
+                group_name: null,
+                home_team: "Equipa A",
+                away_team: "Equipa B",
+                home_score: 1,
+                away_score: 0
+              }
+            ]
+          };
+        }
+
+        if (
+          sql.includes(
+            "INSERT INTO standings"
+          )
+        ) {
+          throw error;
+        }
+
+        if (sql === "ROLLBACK") {
+          return { rows: [] };
+        }
+
+        return { rows: [] };
+      }
+    );
+
+    const release = jest.fn();
+
+    (pool.connect as jest.Mock)
+      .mockResolvedValue({
+        query,
+        release
+      });
+
+    await expect(
+      rebuildStandings()
+    ).rejects.toThrow(
+      "Falha de teste no INSERT"
+    );
+
+    expect(query)
+      .toHaveBeenCalledWith("ROLLBACK");
+
+    expect(query)
+      .not.toHaveBeenCalledWith("COMMIT");
+
+    expect(release)
+      .toHaveBeenCalledTimes(1);
+  });
 });
       
