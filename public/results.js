@@ -33,6 +33,26 @@ const isNonCompetitiveCompetition = (competitionId) => {
   );
 };
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+const renderTeamWithLogo = (teamName) => {
+  const safeName = escapeHtml(teamName);
+  const logo = window.AFVRClubLogos?.get(teamName);
+
+  if (!logo) {
+    return `<span class="team-with-logo">${safeName}</span>`;
+  }
+
+  return `
+    <span class="team-with-logo">
+      <img
+        class="team-inline-logo"
+        src="${escapeHtml(logo.src)}"
+        alt=""
+        aria-hidden="true"
+      >
+      <span>${safeName}</span>
+    </span>
+  `;
+};
 
   async function api(url, options) {
     const response = await fetch(url, options);
@@ -150,9 +170,9 @@ ${matches.map((match) => `
 <td>${escapeHtml(formatDate(match.playedAt))}</td>
 
 <td>
-<span class="competition-name">${escapeHtml(match.homeTeam)}</span>
+<span class="competition-name">${renderTeamWithLogo(match.homeTeam)}</span>
 <span class="competition-id">vs.</span>
-<span class="competition-name">${escapeHtml(match.awayTeam)}</span>
+<span class="competition-name">${renderTeamWithLogo(match.awayTeam)}</span>
 </td>
 
 <td>
