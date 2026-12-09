@@ -1993,7 +1993,8 @@ const teamMatches =
             <a class="favorite-team-link" href="${teamUrl}">
               <div class="favorite-team-title">
                 <span>★</span>
-                <strong>${escapeHtml(team)}</strong>
+                <strong>${renderTeamWithLogo(team)}</strong>
+
               </div>
 
               <div class="favorite-next-empty">
@@ -2014,7 +2015,7 @@ const teamMatches =
           <a class="favorite-team-link" href="${teamUrl}">
             <div class="favorite-team-title">
               <span>★</span>
-              <strong>${escapeHtml(team)}</strong>
+              <strong>${renderTeamWithLogo(team)}</strong>
             </div>
 
             <div class="favorite-next-label">
