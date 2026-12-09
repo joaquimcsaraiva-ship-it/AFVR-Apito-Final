@@ -595,7 +595,7 @@ const groups = new Map();
     region.innerHTML = [...groups.entries()].map(([name, groupRows]) => `<section class="standings-group">
       ${name ? `<h3 class="standings-group-title">${escapeHtml(name)}</h3>` : ""}
       <div class="table-wrap standings-table-wrap"><table class="standings-table"><thead><tr><th>#</th><th>Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GM</th><th>GS</th><th>DG</th><th>Pts</th></tr></thead><tbody>${groupRows.map((row) => `<tr>
-      <td>${escapeHtml(row.position)}</td><td><span class="competition-name">${escapeHtml(row.team)}</span></td>
+      <td>${escapeHtml(row.position)}</td><td><span class="competition-name">${renderTeamWithLogo(row.team)}</span></td>
       <td>${escapeHtml(row.played)}</td><td>${escapeHtml(row.wins)}</td><td>${escapeHtml(row.draws)}</td><td>${escapeHtml(row.losses)}</td>
       <td>${escapeHtml(row.goalsFor)}</td><td>${escapeHtml(row.goalsAgainst)}</td><td>${escapeHtml(row.goalDifference)}</td><td><strong>${escapeHtml(row.points)}</strong></td>
     </tr>`).join("")}</tbody></table></div>
