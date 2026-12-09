@@ -317,12 +317,12 @@ status: "confirmed"
       status: "confirmed"
     },
 
-    "ad lobrigos": {
-      id: "043",
-      name: "AD Lobrigos",
-      file: "043-ad-lobrigos.png",
-      status: "pending"
-    },
+"ad lobrigos": {
+  id: "043",
+  name: "AD Lobrigos",
+  file: "043-ad-lobrigos.jpg",
+  status: "confirmed"
+},
 
     "acdr souto maior": {
       id: "044",
