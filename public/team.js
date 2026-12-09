@@ -14,9 +14,40 @@
     normalizeTeamName(nameA) ===
     normalizeTeamName(nameB);
 
+const escapeHtml = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (char) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]
+  );
+
+const renderTeamWithLogo = (teamName) => {
+  const safeName = escapeHtml(teamName);
+  const logo = window.AFVRClubLogos?.get(teamName);
+
+  if (!logo) {
+    return `<span class="team-with-logo">${safeName}</span>`;
+  }
+
+  return `
+    <span class="team-with-logo">
+      <img
+        class="team-inline-logo"
+        src="${escapeHtml(logo.src)}"
+        alt=""
+        aria-hidden="true"
+      >
+      <span>${safeName}</span>
+    </span>
+  `;
+};
 const favoriteButton =
   document.getElementById("favoriteTeamButton");
-
 const favoritesStorageKey =
   "afvrFavoriteTeams";
 
@@ -1211,7 +1242,7 @@ recentResults.innerHTML =
             class="team-match ${outcome.className}"
           >
             <div>
-              <strong>${match.homeTeam}</strong>
+              <strong>${renderTeamWithLogo(match.homeTeam)}</strong>
             </div>
 
             <div class="team-score">
@@ -1221,7 +1252,7 @@ recentResults.innerHTML =
             </div>
 
             <div>
-              <strong>${match.awayTeam}</strong>
+              <strong>${renderTeamWithLogo(match.awayTeam)}</strong>
             </div>
 
             <small>
@@ -1306,7 +1337,7 @@ upcomingMatches.innerHTML =
             </div>
 
             <div>
-              <strong>${match.homeTeam}</strong>
+              <strong>${renderTeamWithLogo(match.homeTeam)}</strong>
             </div>
 
             <div class="team-score">
@@ -1314,7 +1345,7 @@ upcomingMatches.innerHTML =
             </div>
 
             <div>
-              <strong>${match.awayTeam}</strong>
+              <strong>${renderTeamWithLogo(match.awayTeam)}</strong>
             </div>
 
             <small class="team-match-details">
