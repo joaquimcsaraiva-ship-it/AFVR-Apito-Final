@@ -78,7 +78,13 @@ export function evaluateFpfSyncSchedule(
   if (isWeekend) {
     const insideWeekendWindow =
       localTime.hour >= 11 &&
-      localTime.hour <= 18 &&
+      (
+        localTime.hour < 20 ||
+        (
+          localTime.hour === 20 &&
+          localTime.minute === 0
+        )
+      ) &&
       localTime.minute % 15 === 0;
 
     return {

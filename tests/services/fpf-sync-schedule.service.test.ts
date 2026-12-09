@@ -89,4 +89,47 @@ describe("fpf-sync-schedule.service", () => {
       minute: 15
     });
   });
+test("permite fim de semana exatamente as 20:00", () => {
+  const decision =
+    evaluateFpfSyncSchedule(
+      new Date("2026-12-12T20:00:00.000Z")
+    );
+
+  expect(decision.allowed).toBe(true);
+
+  expect(decision.localTime).toEqual({
+    weekday: "Sat",
+    hour: 20,
+    minute: 0
+  });
+});
+
+test("recusa fim de semana depois das 20:00", () => {
+  const decision =
+    evaluateFpfSyncSchedule(
+      new Date("2026-12-12T20:15:00.000Z")
+    );
+
+  expect(decision.allowed).toBe(false);
+
+  expect(decision.localTime).toEqual({
+    weekday: "Sat",
+    hour: 20,
+    minute: 15
+  });
+});
+  test("permite as 20:00 de fim de semana no horario de verao", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-07-11T19:00:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(true);
+
+    expect(decision.localTime).toEqual({
+      weekday: "Sat",
+      hour: 20,
+      minute: 0
+    });
+  });
 });
