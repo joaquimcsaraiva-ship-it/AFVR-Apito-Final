@@ -328,7 +328,7 @@ status: "confirmed"
       id: "044",
       name: "ACDR Souto Maior",
       file: "044-acdr-souto-maior.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "ahbv provezende": {
@@ -348,8 +348,8 @@ status: "confirmed"
     "cd porto - vila real": {
       id: "047",
       name: "AD Azul e Branca - CD Porto",
-      file: "047-ad-azul-branca-cd-porto.png",
-      status: "pending"
+      file: "047-ad-azul-branca-cd-porto.jpg",
+status: "confirmed"
     },
 
     "murca sc": {
