@@ -2940,10 +2940,10 @@ if (action === "calendar") {
               ${escapeHtml(match.groupName || "—")}
             </td>
             <td>
-              <strong>${escapeHtml(match.homeTeam)}</strong>
-              ×
-              <strong>${escapeHtml(match.awayTeam)}</strong>
-            </td>
+  <strong>${renderTeamWithLogo(match.homeTeam)}</strong>
+  ×
+  <strong>${renderTeamWithLogo(match.awayTeam)}</strong>
+</td>
             <td>
               ${
                 match.homeScore != null &&
