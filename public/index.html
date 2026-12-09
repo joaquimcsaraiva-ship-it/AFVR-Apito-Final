@@ -2530,7 +2530,7 @@ async function showGlobalSearchSuggestions() {
               onclick="window.location.href='${teamUrl}'"
             >
               <div class="search-teams">
-                <span>${escapeHtml(team)}</span>
+                <span>${renderTeamWithLogo(team)}</span>
               </div>
 
               <div class="search-link">
@@ -2694,7 +2694,7 @@ $("#searchResults").innerHTML = `
               onclick="window.location.href='${teamUrl}'"
             >
               <div class="search-teams">
-                <span>${escapeHtml(team)}</span>
+                <span>${renderTeamWithLogo(team)}</span>
               </div>
 
               <div class="search-link">
