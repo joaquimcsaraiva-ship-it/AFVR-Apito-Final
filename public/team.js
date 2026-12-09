@@ -1230,58 +1230,118 @@ teamForm.innerHTML =
           Sem forma recente disponível.
         </span>
       `;
-
-recentResults.innerHTML =
-  lastFive.length
-    ? lastFive.map(match => {
-        const outcome =
-          getMatchOutcome(match);
-
-        return `
-          <article
-            class="team-match ${outcome.className}"
-          >
-            <div>
-              <strong>${renderTeamWithLogo(match.homeTeam)}</strong>
-            </div>
-
-            <div class="team-score">
-              ${match.homeScore}
-              -
-              ${match.awayScore}
-            </div>
-
-            <div>
-              <strong>${renderTeamWithLogo(match.awayTeam)}</strong>
-            </div>
-
-            <small>
-              <span
-                class="team-match-outcome ${outcome.className}"
-              >
-                ${outcome.label}
-              </span>
-
-              <span>
-                ${new Date(match.playedAt)
-                  .toLocaleDateString("pt-PT")}
-              </span>
-            </small>
-          </article>
-        `;
-      }).join("")
-    : `
-        <p class="team-empty">
-          Sem resultados recentes.
-        </p>
-      `;
-
 const getMatchCompetition = match =>
   filteredTeamCompetitionList.find(
     competition =>
       Number(competition.id) ===
       Number(match.competitionId)
   );
+
+const renderRecentResults = (items) => {
+  recentResults.innerHTML =
+    items.length
+      ? items.map(match => {
+          const outcome =
+            getMatchOutcome(match);
+
+          const competition =
+            getMatchCompetition(match);
+
+          return `
+            <article
+              class="team-match ${outcome.className}"
+            >
+              ${
+                competition
+                  ? `
+                    <div class="team-match-meta">
+                      <span class="team-match-competition">
+                        ${escapeHtml(competition.name)}
+                      </span>
+                    </div>
+                  `
+                  : ""
+              }
+
+              <div>
+                <strong>${renderTeamWithLogo(match.homeTeam)}</strong>
+              </div>
+
+              <div class="team-score">
+                ${match.homeScore}
+                -
+                ${match.awayScore}
+              </div>
+
+              <div>
+                <strong>${renderTeamWithLogo(match.awayTeam)}</strong>
+              </div>
+
+              <small>
+                <span
+                  class="team-match-outcome ${outcome.className}"
+                >
+                  ${outcome.label}
+                </span>
+
+                <span>
+                  ${new Date(match.playedAt)
+                    .toLocaleDateString("pt-PT")}
+                </span>
+              </small>
+            </article>
+          `;
+        }).join("")
+      : `
+          <p class="team-empty">
+            Sem resultados recentes.
+          </p>
+        `;
+};
+
+renderRecentResults(lastFive);
+
+if (playedMatches.length > 5) {
+  const toggleRecentResults =
+    document.createElement("button");
+
+  toggleRecentResults.type = "button";
+  toggleRecentResults.className =
+    "button button-quiet";
+
+  toggleRecentResults.textContent =
+    `Ver todos os resultados (${playedMatches.length})`;
+
+  let showingAllResults = false;
+
+  toggleRecentResults.addEventListener(
+    "click",
+    () => {
+      showingAllResults =
+        !showingAllResults;
+
+      renderRecentResults(
+        showingAllResults
+          ? playedMatches
+          : lastFive
+      );
+
+      toggleRecentResults.textContent =
+        showingAllResults
+          ? "Mostrar apenas os últimos 5"
+          : `Ver todos os resultados (${playedMatches.length})`;
+
+      recentResults.appendChild(
+        toggleRecentResults
+      );
+    }
+  );
+
+  recentResults.appendChild(
+    toggleRecentResults
+  );
+}
+
 const getMatchSide = match => {
   const isHome =
     isSameTeam(
