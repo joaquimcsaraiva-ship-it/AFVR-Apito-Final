@@ -9,6 +9,7 @@ jest.mock("../../src/config/database", () => ({
 
 import {
   finishSyncRun,
+  listRecentSyncRuns,
   recordFinishedSyncRun,
   startSyncRun
 } from "../../src/repositories/sync-run-history.repository";
@@ -260,4 +261,67 @@ describe("sync-run-history.repository", () => {
         "Já existe uma sincronização FPF em curso noutro processo."
     });
   });
+  test("lista as sincronizacoes recentes da fonte", async () => {
+    const newest =
+      new Date("2026-12-08T18:00:00.000Z");
+
+    const previous =
+      new Date("2026-12-08T09:00:00.000Z");
+
+    mockQuery.mockResolvedValue({
+      rowCount: 2,
+      rows: [
+        {
+          id: 202,
+          source: "fpf",
+          status: "completed",
+          started_at: newest,
+          finished_at: newest,
+          competitions_synced: 32,
+          matches_saved: 7,
+          failed: 0,
+          message: null
+        },
+        {
+          id: 201,
+          source: "fpf",
+          status: "skipped",
+          started_at: previous,
+          finished_at: previous,
+          competitions_synced: 0,
+          matches_saved: 0,
+          failed: 0,
+          message: "Fora dos horarios dos dias uteis."
+        }
+      ]
+    });
+
+    const result =
+      await listRecentSyncRuns("fpf", 20);
+
+    expect(mockQuery)
+      .toHaveBeenCalledWith(
+        expect.stringContaining(
+          "ORDER BY started_at DESC, id DESC"
+        ),
+        ["fpf", 20]
+      );
+
+    expect(result).toHaveLength(2);
+
+    expect(result[0]).toMatchObject({
+      id: 202,
+      source: "fpf",
+      status: "completed",
+      competitionsSynced: 32,
+      matchesSaved: 7,
+      failed: 0
+    });
+
+    expect(result[1]).toMatchObject({
+      id: 201,
+      status: "skipped"
+    });
+  });
+
 });

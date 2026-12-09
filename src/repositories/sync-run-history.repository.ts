@@ -146,3 +146,24 @@ export async function recordFinishedSyncRun(
 
   return mapRow(result.rows[0]!);
 }
+export async function listRecentSyncRuns(
+  source: string,
+  limit = 20
+): Promise<SyncRunHistory[]> {
+  const safeLimit =
+    Math.max(1, Math.min(100, Math.trunc(limit)));
+
+  const result =
+    await pool.query<SyncRunHistoryRow>(
+      `
+        SELECT *
+        FROM sync_run_history
+        WHERE source = $1
+        ORDER BY started_at DESC, id DESC
+        LIMIT $2
+      `,
+      [source, safeLimit]
+    );
+
+  return result.rows.map(mapRow);
+}
