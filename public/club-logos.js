@@ -22,7 +22,7 @@
       id: "003",
       name: "AD Flaviense",
       file: "003-ad-flaviense.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "adc constantim": {
@@ -92,7 +92,7 @@
       id: "011",
       name: "CD Sanfinense",
       file: "011-cd-sanfinense.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "clube desportivo valpacinhos": {
@@ -126,7 +126,7 @@
       id: "016",
       name: "GD Boticas",
       file: "016-gd-boticas.png",
-      status: "pending"
+      status: "confirmed"
     },
 
     "gd cerva": {
