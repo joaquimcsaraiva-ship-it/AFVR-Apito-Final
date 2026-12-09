@@ -38,6 +38,11 @@ router.post("/fpf/sync", requireAdmin, controller.syncFpf);
 router.post("/afvr/sync", requireAdmin, controller.syncAfvr);
 
 router.get("/fpf/sync-all/status", requireAdmin, controller.getFpfBulkSyncStatus);
+router.get(
+  "/fpf/sync-history",
+  requireAdmin,
+  controller.getFpfSyncHistory
+);
 router.post("/fpf/sync-all", requireAdmin, controller.startFpfBulkSync);
 
 router.post("/manual", requireAdmin, controller.saveManual);

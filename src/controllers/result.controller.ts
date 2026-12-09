@@ -8,6 +8,9 @@ import * as repository from "../repositories/result.repository";
 import * as syncStatusRepository
   from "../repositories/sync-status.repository";
 import {
+  listRecentSyncRuns
+} from "../repositories/sync-run-history.repository";
+import {
   fetchFpfCompetitionMatches,
   listFpfCompetitions
 } from "../services/fpf.service";
@@ -279,7 +282,26 @@ export async function getFpfBulkSyncStatus(
     getBulkSyncStatus()
   );
 }
+export async function getFpfSyncHistory(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const history =
+      await listRecentSyncRuns("fpf", 20);
 
+    res.json(history);
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Não foi possível consultar o histórico de sincronizações.";
+
+    res.status(500).json({
+      message
+    });
+  }
+}
 export async function startFpfBulkSync(
   req: Request,
   res: Response
