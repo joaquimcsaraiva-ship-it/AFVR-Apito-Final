@@ -132,4 +132,64 @@ test("recusa fim de semana depois das 20:00", () => {
       minute: 0
     });
   });
+  test("aceita apenas os disparos corretos do cron em dias uteis no inverno", () => {
+    const cases = [
+      {
+        utc: "2026-12-08T08:00:00.000Z",
+        allowed: false
+      },
+      {
+        utc: "2026-12-08T09:00:00.000Z",
+        allowed: true
+      },
+      {
+        utc: "2026-12-08T17:00:00.000Z",
+        allowed: false
+      },
+      {
+        utc: "2026-12-08T18:00:00.000Z",
+        allowed: true
+      }
+    ];
+
+    for (const testCase of cases) {
+      const decision =
+        evaluateFpfSyncSchedule(
+          new Date(testCase.utc)
+        );
+
+      expect(decision.allowed)
+        .toBe(testCase.allowed);
+    }
+  });
+  test("aceita apenas os disparos corretos do cron em dias uteis no verao", () => {
+    const cases = [
+      {
+        utc: "2026-07-07T08:00:00.000Z",
+        allowed: true
+      },
+      {
+        utc: "2026-07-07T09:00:00.000Z",
+        allowed: false
+      },
+      {
+        utc: "2026-07-07T17:00:00.000Z",
+        allowed: true
+      },
+      {
+        utc: "2026-07-07T18:00:00.000Z",
+        allowed: false
+      }
+    ];
+
+    for (const testCase of cases) {
+      const decision =
+        evaluateFpfSyncSchedule(
+          new Date(testCase.utc)
+        );
+
+      expect(decision.allowed)
+        .toBe(testCase.allowed);
+    }
+  });
 });
