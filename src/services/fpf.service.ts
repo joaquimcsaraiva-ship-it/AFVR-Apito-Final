@@ -19,6 +19,7 @@ export interface FpfCompetition {
 
 export interface FpfMatch {
   fpfMatchId: number;
+  detailsUrl?: string;
   homeTeam: string;
   awayTeam: string;
   phaseName: string | null;
@@ -459,11 +460,12 @@ function parseFixture(
   if (!homeTeam || !awayTeam || homeTeam.length > 180 || awayTeam.length > 180) return null;
 
   return {
-  fpfMatchId,
-  homeTeam,
-  awayTeam,
-  phaseName,
-  groupName,
+    fpfMatchId,
+    detailsUrl: url.toString(),
+    homeTeam,
+    awayTeam,
+    phaseName,
+    groupName,
     playedAt: dateCandidate ? parseDate(dateCandidate, season) : null,
     venue: venueCandidate?.trim().slice(0, 250) ?? null,
     homeScore: score ? Number(score[1]) : null,
