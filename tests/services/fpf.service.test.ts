@@ -3,6 +3,7 @@ import {
   extractFpfPhaseName,
   extractFpfPhaseNames,
   extractFpfSeriesBlocks,
+  fetchFpfMatchDetail,
   parseStaticFixtures,
   type FpfCompetition
 } from "../../src/services/fpf.service";
@@ -325,5 +326,63 @@ it("propaga phaseName e groupName para jogos estaticos", () => {
     awayTeam: "Equipa Fora"
   });
 });
+  it("recusa URL que nao corresponde a uma ficha de jogo FPF", async () => {
+    await expect(
+      fetchFpfMatchDetail(
+        "https://centroderesultados-as-prd.azurewebsites.net/Competition/Details?competitionId=29925"
+      )
+    ).rejects.toThrow(
+      "O endereço não corresponde a uma ficha de jogo FPF."
+    );
+  });
+  it("obtem e interpreta a ficha de um jogo FPF", async () => {
+    const html = `
+      <div class="section-title game-resume">
+        <div>
+          <img src="/Club/Logo/3421" />
+        </div>
+        <div>
+          <strong>Equipa Casa</strong>
+        </div>
+        <div>
+          <strong>2 - 1</strong>
+        </div>
+        <div>
+          <strong>Equipa Fora</strong>
+        </div>
+        <div>
+          <img src="/Club/Logo/2711" />
+        </div>
+      </div>
+    `;
 
+    const fetchSpy =
+      jest.spyOn(globalThis, "fetch")
+        .mockResolvedValue({
+          ok: true,
+          status: 200,
+          text: async () => html
+        } as Response);
+
+    try {
+      const result =
+        await fetchFpfMatchDetail(
+          "https://centroderesultados-as-prd.azurewebsites.net/Match/GetMatchInformation?matchId=12345"
+        );
+
+      expect(fetchSpy)
+        .toHaveBeenCalledTimes(1);
+
+      expect(result).toMatchObject({
+        homeTeam: "Equipa Casa",
+        awayTeam: "Equipa Fora",
+        homeFpfClubId: 3421,
+        awayFpfClubId: 2711,
+        homeScore: 2,
+        awayScore: 1
+      });
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
 });

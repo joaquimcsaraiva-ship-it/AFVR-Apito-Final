@@ -1,4 +1,9 @@
 import { createHash } from "node:crypto";
+import {
+  parseFpfMatchDetail,
+  type FpfMatchDetail
+} from "./fpf-match-detail-parser.service";
+
 
 import type { FpfSyncDTO } from "../validators/result.validator";
 
@@ -89,6 +94,33 @@ async function fetchFpfPage(url: URL): Promise<string> {
     throw new Error(`A FPF respondeu com o estado ${response.status}.`);
   }
   return response.text();
+}
+
+export async function fetchFpfMatchDetail(
+  detailsUrl: string
+): Promise<FpfMatchDetail> {
+  const url = queryUrl(detailsUrl);
+
+  if (!url) {
+    throw new Error(
+      "O endereço da ficha do jogo FPF é inválido."
+    );
+  }
+
+  if (
+    !/\/Match\/GetMatchInformation$/i.test(
+      url.pathname
+    )
+  ) {
+    throw new Error(
+      "O endereço não corresponde a uma ficha de jogo FPF."
+    );
+  }
+
+  const html =
+    await fetchFpfPage(url);
+
+  return parseFpfMatchDetail(html);
 }
 
 async function mapWithConcurrency<T, R>(
