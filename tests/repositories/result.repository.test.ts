@@ -523,7 +523,7 @@ it("atualiza match_sources no ramo scheduledMatchByTeams", async () => {
         sql.includes("source = 'fpf'") &&
         sql.includes("status = 'scheduled'") &&
         sql.includes("LOWER(home_team)") &&
-        !sql.includes("DATE(played_at)")
+        sql.includes("DATE(played_at)")
       ) {
         return {
           rows: [
@@ -735,6 +735,150 @@ phaseName: null,
   expect(sourceWrite).toBeDefined();
 });
 
+it("remove scheduled FPF obsoleto quando o jogo oficial atual ja existe e continua scheduled", async () => {
+  mockQuery.mockResolvedValue({
+    rows: []
+  });
+
+  mockClientQuery.mockImplementation(
+    async (sql: string) => {
+      if (
+        sql === "BEGIN" ||
+        sql === "COMMIT" ||
+        sql === "ROLLBACK"
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      if (
+        sql.includes("FROM competitions") &&
+        sql.includes("fpf_competition_id")
+      ) {
+        return {
+          rows: [
+            {
+              id: 3,
+              name: "Campeonato Teste",
+              fpf_competition_id: 30614
+            }
+          ],
+          rowCount: 1
+        };
+      }
+
+      if (sql.includes("UPDATE competitions")) {
+        return {
+          rows: [],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("FROM matches") &&
+        sql.includes("source = 'manual'")
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      if (
+        sql.includes("home_team = '1") &&
+        sql.includes("away_team = 'Jogos'")
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      if (
+        sql.includes("WHERE external_id = $1") &&
+        sql.includes("LIMIT 1") &&
+        sql.includes("FOR UPDATE")
+      ) {
+        return {
+          rows: [
+            {
+              id: 76161
+            }
+          ],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("source = 'fpf'") &&
+        sql.includes("status = 'scheduled'") &&
+        sql.includes("LOWER(home_team)") &&
+        sql.includes("DATE(played_at)")
+      ) {
+        return {
+          rows: [
+            {
+              id: 20
+            }
+          ],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("WHERE external_id = $1") &&
+        sql.includes("id <> $2")
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      return {
+        rows: [],
+        rowCount: 0
+      };
+    }
+  );
+
+  await repository.syncFpfResults(
+    236,
+    {
+      fpfCompetitionId: 30614,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Campeonato Teste",
+      sport: "football",
+      detailsUrl: "https://example.test/competition"
+    },
+    [
+      {
+        fpfMatchId: 150701423,
+        homeTeam: "Ade Geração Talentos",
+        awayTeam: "Sc Vila Pouca Aguiar",
+        phaseName: "1.ª Fase",
+        groupName: "Série A",
+        playedAt: "2026-11-21T11:30:00.000Z",
+        venue: "Complexo Desportivo De Vilar De Nantes",
+        homeScore: null,
+        awayScore: null,
+        status: "scheduled"
+      }
+    ]
+  );
+
+  const obsoleteScheduledDelete =
+    mockClientQuery.mock.calls.find(
+      ([sql]) =>
+        typeof sql === "string" &&
+        sql.includes("DELETE FROM matches")
+    );
+
+  expect(obsoleteScheduledDelete).toBeDefined();
+});
 it("remove scheduled FPF obsoleto quando o jogo oficial ja existe", async () => {
   mockQuery.mockResolvedValue({
     rows: []
@@ -813,7 +957,7 @@ it("remove scheduled FPF obsoleto quando o jogo oficial ja existe", async () => 
         sql.includes("source = 'fpf'") &&
         sql.includes("status = 'scheduled'") &&
         sql.includes("LOWER(home_team)") &&
-        !sql.includes("DATE(played_at)")
+        sql.includes("DATE(played_at)")
       ) {
         return {
           rows: [

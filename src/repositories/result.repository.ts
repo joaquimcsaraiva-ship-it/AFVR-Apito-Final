@@ -865,6 +865,7 @@ const scheduledMatchByTeams = await client.query<{
       AND away_score IS NULL
       AND LOWER(home_team) = LOWER($2)
       AND LOWER(away_team) = LOWER($3)
+      AND DATE(played_at) = DATE($4::timestamptz)
     ORDER BY id DESC
     LIMIT 1
     FOR UPDATE
@@ -872,9 +873,31 @@ const scheduledMatchByTeams = await client.query<{
   [
     localCompetitionId,
     match.homeTeam,
-    match.awayTeam
+    match.awayTeam,
+    match.playedAt
   ]
 );
+
+if (
+  match.status === "scheduled" &&
+  scheduledMatchByTeams.rowCount &&
+  scheduledMatchByTeams.rows[0].id !==
+    existingByExternalId.rows[0].id
+) {
+  await client.query(
+    `
+      DELETE FROM matches
+      WHERE id = $1
+        AND source = 'fpf'
+        AND status = 'scheduled'
+        AND home_score IS NULL
+        AND away_score IS NULL
+    `,
+    [
+      scheduledMatchByTeams.rows[0].id
+    ]
+  );
+}
 if (
   match.status === "played" &&
   scheduledMatchByTeams.rowCount
