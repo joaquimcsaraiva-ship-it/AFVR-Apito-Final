@@ -48,7 +48,7 @@ describe("fpf-sync-schedule.service", () => {
     expect(decision.allowed).toBe(true);
   });
 
-  test("recusa horario intermédio num dia util", () => {
+  test("recusa horario intermÃ©dio num dia util", () => {
     const decision =
       evaluateFpfSyncSchedule(
         new Date("2026-12-08T14:00:00.000Z")
@@ -191,5 +191,49 @@ test("recusa fim de semana depois das 20:00", () => {
       expect(decision.allowed)
         .toBe(testCase.allowed);
     }
+  });
+  test("tolera pequeno atraso no arranque das 09:00 em dia util", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-12-08T09:02:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(true);
+  });
+
+  test("tolera pequeno atraso no arranque das 18:00 em dia util", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-12-08T18:03:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(true);
+  });
+
+  test("recusa atraso superior a cinco minutos em dia util", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-12-08T09:06:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(false);
+  });
+
+  test("tolera pequeno atraso num disparo de 15 minutos ao fim de semana", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-12-12T11:17:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(true);
+  });
+
+  test("recusa minuto fora da tolerancia ao fim de semana", () => {
+    const decision =
+      evaluateFpfSyncSchedule(
+        new Date("2026-12-12T11:21:00.000Z")
+      );
+
+    expect(decision.allowed).toBe(false);
   });
 });

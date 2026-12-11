@@ -85,7 +85,7 @@ export function evaluateFpfSyncSchedule(
           localTime.minute === 0
         )
       ) &&
-      localTime.minute % 15 === 0;
+      localTime.minute % 15 <= 5;
 
     return {
       allowed: insideWeekendWindow,
@@ -97,7 +97,7 @@ export function evaluateFpfSyncSchedule(
   }
 
   const isWeekdayRun =
-    localTime.minute === 0 &&
+    localTime.minute <= 5 &&
     (
       localTime.hour === 9 ||
       localTime.hour === 18
