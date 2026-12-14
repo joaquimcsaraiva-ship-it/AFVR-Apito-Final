@@ -20,8 +20,13 @@ jest.mock(
 );
 
 import {
-  persistFpfMatchDetail
+  persistFpfMatchDetail,
+  persistParsedFpfMatchDetail
 } from "../../src/services/fpf-match-detail.service";
+
+import type {
+  FpfMatchDetail
+} from "../../src/services/fpf-match-detail-parser.service";
 
 describe("fpf-match-detail.service", () => {
   beforeEach(() => {
@@ -213,6 +218,80 @@ events: [
 
       expect(mockReplaceMatchDetails)
         .not.toHaveBeenCalled();
+    }
+  );
+  it(
+    "persiste uma ficha FPF ja interpretada sem voltar a executar o parser",
+    async () => {
+            const detail: FpfMatchDetail = {
+        homeTeam: "Sc Mesão Frio",
+        awayTeam: "Juv. Pedras Salgadas Adrc",
+        homeFpfClubId: 3421,
+        awayFpfClubId: 2711,
+        homeScore: 2,
+        awayScore: 1,
+        playedAtText: "06-09-2026 17:00",
+        venue: "Estadio Municipal De Mesao Frio",
+        players: [
+          {
+            fpfPlayerId: 4534238,
+            team: "home",
+            role: "starter",
+            shirtNumber: 2,
+            name: "Daniel Pereira"
+          }
+        ],
+        events: [
+          {
+            type: "goal",
+            period: "second_half",
+            minute: 53,
+            addedTime: null,
+            minuteLabel: "53'",
+            playerName: "Rogerio Martins",
+            playerInName: null,
+            playerOutName: null,
+            homeScore: 1,
+            awayScore: 0,
+            rawEventType: "/Images/icon-goal.png"
+          }
+        ]
+      };
+
+      mockFindMatchIdByFpfMatchId
+        .mockResolvedValue(322);
+
+      mockReplaceMatchDetails
+        .mockResolvedValue({
+          matchId: 322,
+          playersSaved: 35,
+          eventsSaved: 20
+        });
+
+      const result =
+        await persistParsedFpfMatchDetail(
+          2586317,
+          detail
+        );
+
+      expect(mockParseFpfMatchDetail)
+        .not.toHaveBeenCalled();
+
+      expect(mockFindMatchIdByFpfMatchId)
+        .toHaveBeenCalledWith(2586317);
+
+      expect(mockReplaceMatchDetails)
+        .toHaveBeenCalledWith(
+          322,
+          detail
+        );
+
+      expect(result).toEqual({
+        matchId: 322,
+        fpfMatchId: 2586317,
+        playersSaved: 35,
+        eventsSaved: 20
+      });
     }
   );
 });

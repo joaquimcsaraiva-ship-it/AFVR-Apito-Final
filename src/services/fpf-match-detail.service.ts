@@ -1,5 +1,6 @@
 import {
-  parseFpfMatchDetail
+  parseFpfMatchDetail,
+  type FpfMatchDetail
 } from "./fpf-match-detail-parser.service";
 
 import {
@@ -14,13 +15,10 @@ export interface PersistFpfMatchDetailResult {
   eventsSaved: number;
 }
 
-export async function persistFpfMatchDetail(
+export async function persistParsedFpfMatchDetail(
   fpfMatchId: number,
-  html: string
+  detail: FpfMatchDetail
 ): Promise<PersistFpfMatchDetailResult> {
-  const detail =
-    parseFpfMatchDetail(html);
-
   if (
     detail.players.length === 0 &&
     detail.events.length === 0
@@ -53,4 +51,17 @@ export async function persistFpfMatchDetail(
     playersSaved: persisted.playersSaved,
     eventsSaved: persisted.eventsSaved
   };
+}
+
+export async function persistFpfMatchDetail(
+  fpfMatchId: number,
+  html: string
+): Promise<PersistFpfMatchDetailResult> {
+  const detail =
+    parseFpfMatchDetail(html);
+
+  return persistParsedFpfMatchDetail(
+    fpfMatchId,
+    detail
+  );
 }
