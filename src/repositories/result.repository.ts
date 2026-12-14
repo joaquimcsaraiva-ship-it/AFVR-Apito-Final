@@ -829,19 +829,49 @@ for (const match of matches) {
   }
 
   const existingByExternalId = await client.query<{
-  id: number;
-}>(
-  `
-    SELECT id
-    FROM matches
-    WHERE external_id = $1
-    LIMIT 1
-    FOR UPDATE
-  `,
-  [externalId]
-);
+    id: number;
+    status: string;
+    home_score: number | null;
+    away_score: number | null;
+  }>(
+    `
+      SELECT
+        id,
+        status,
+        home_score,
+        away_score
+      FROM matches
+      WHERE external_id = $1
+      LIMIT 1
+      FOR UPDATE
+    `,
+    [externalId]
+  );
 if (existingByExternalId.rowCount) {
+  const existingFpfMatch =
+    existingByExternalId.rows[0];
 
+  const preservePlayedResult =
+    existingFpfMatch.status === "played" &&
+    existingFpfMatch.home_score !== null &&
+    existingFpfMatch.away_score !== null &&
+    match.status === "scheduled" &&
+    match.homeScore === null &&
+    match.awayScore === null;
+
+  if (preservePlayedResult) {
+    console.warn(
+      "SKIPPED_FPF_RESULT_REGRESSION",
+      {
+        externalId,
+        matchId: existingFpfMatch.id,
+        existingStatus: existingFpfMatch.status,
+        incomingStatus: match.status
+      }
+    );
+
+    continue;
+  }
   console.error(
     "EXISTING_FPF_MATCH",
     {

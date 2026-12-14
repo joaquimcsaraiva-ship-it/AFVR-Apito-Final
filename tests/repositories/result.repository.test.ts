@@ -443,7 +443,160 @@ const phaseUpdateParams =
 
 expect(phaseUpdateParams?.[2]).toBeNull();
 });
+it("preserva resultado FPF jogado quando nova sincronizacao regressa a scheduled", async () => {
+  mockQuery.mockResolvedValue({
+    rows: []
+  });
 
+  mockClientQuery.mockImplementation(
+    async (sql: string) => {
+      if (
+        sql === "BEGIN" ||
+        sql === "COMMIT" ||
+        sql === "ROLLBACK"
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      if (
+        sql.includes("FROM competitions") &&
+        sql.includes("fpf_competition_id")
+      ) {
+        return {
+          rows: [
+            {
+              id: 10,
+              name: "Campeonato Teste",
+              fpf_competition_id: 30614
+            }
+          ],
+          rowCount: 1
+        };
+      }
+
+      if (sql.includes("UPDATE competitions")) {
+        return {
+          rows: [],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("FROM matches") &&
+        sql.includes("source = 'manual'")
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      if (
+        sql.includes("home_team = '1") &&
+        sql.includes("away_team = 'Jogos'")
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      if (
+        sql.includes("WHERE external_id = $1") &&
+        sql.includes("LIMIT 1") &&
+        sql.includes("FOR UPDATE")
+      ) {
+         return {
+          rows: [
+            {
+              id: 411,
+              status: "played",
+              home_score: 3,
+              away_score: 1
+            }
+          ],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("source = 'fpf'") &&
+        sql.includes("status = 'scheduled'") &&
+        sql.includes("LOWER(home_team)")
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      if (
+        sql.includes("WHERE external_id = $1") &&
+        sql.includes("id <> $2")
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      if (
+        sql.includes("FROM match_sources") &&
+        sql.includes("match_id = $1")
+      ) {
+        return {
+          rows: [],
+          rowCount: 0
+        };
+      }
+
+      return {
+        rows: [],
+        rowCount: 0
+      };
+    }
+  );
+
+  await repository.syncFpfResults(
+    236,
+    {
+      fpfCompetitionId: 30614,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Campeonato Teste",
+      sport: "football",
+      detailsUrl: "https://example.test/competition"
+    },
+    [
+      {
+        fpfMatchId: 2586418,
+        homeTeam: "Equipa Casa",
+        awayTeam: "Equipa Fora",
+        phaseName: null,
+        groupName: "Zona Norte",
+        playedAt: "2026-11-28T00:00:00.000Z",
+        venue: null,
+        homeScore: null,
+        awayScore: null,
+        status: "scheduled"
+      }
+    ]
+  );
+
+  const matchUpdate =
+    mockClientQuery.mock.calls.find(
+      ([sql]) =>
+        typeof sql === "string" &&
+        sql.includes("UPDATE matches") &&
+        sql.includes("home_score = $6") &&
+        sql.includes("WHERE id = $9")
+    );
+
+  expect(matchUpdate).toBeUndefined();
+});
 it("atualiza match_sources no ramo scheduledMatchByTeams", async () => {
   mockQuery.mockResolvedValue({
     rows: []
