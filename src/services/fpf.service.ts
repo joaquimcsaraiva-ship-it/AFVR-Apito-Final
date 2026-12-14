@@ -93,7 +93,19 @@ async function fetchFpfPage(url: URL): Promise<string> {
     }
     throw new Error(`A FPF respondeu com o estado ${response.status}.`);
   }
-  return response.text();
+
+  const html = await response.text();
+
+  if (
+    /\bsite-offline\b/i.test(html) &&
+    /manuten[cç][aã]o/i.test(html)
+  ) {
+    throw new Error(
+      "Centro de Resultados da FPF encontra-se em manutenção."
+    );
+  }
+
+  return html;
 }
 
 export async function fetchFpfMatchDetail(

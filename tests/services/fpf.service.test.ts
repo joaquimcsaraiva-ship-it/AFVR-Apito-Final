@@ -475,4 +475,39 @@ it(
     }
   }
 );
+it(
+  "deteta pagina de manutencao da FPF mesmo com resposta 200",
+  async () => {
+    const maintenanceHtml = `
+      <html>
+        <body>
+          <section class="body site-offline">
+            <h1>Manutenção</h1>
+            <p>
+              Pedimos desculpa, mas tivemos de descer aos balneários.
+            </p>
+          </section>
+        </body>
+      </html>
+    `;
+
+    const fetchSpy =
+      jest.spyOn(globalThis, "fetch")
+        .mockResolvedValue({
+          ok: true,
+          status: 200,
+          text: async () => maintenanceHtml
+        } as Response);
+
+    try {
+      await expect(
+        listFpfCompetitions(236, 106)
+      ).rejects.toThrow(
+        "Centro de Resultados da FPF encontra-se em manutenção."
+      );
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  }
+);
 });
