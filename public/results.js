@@ -1014,14 +1014,17 @@ async function loadFpfSyncHistory() {
                 Number.isNaN(startedAt.getTime())
                   ? "—"
                   : startedAt.toLocaleString("pt-PT");
+              const statusLabel =
+                run.status === "completed" &&
+                (run.failed ?? 0) > 0
+                  ? "Concluída com falhas"
+                  : statusLabels[run.status] ||
+                    run.status;
 
               return `
                 <tr>
                   <td>
-                    ${escapeHtml(
-                      statusLabels[run.status] ||
-                      run.status
-                    )}
+                    ${escapeHtml(statusLabel)}
                   </td>
 
                   <td>${escapeHtml(startedText)}</td>
