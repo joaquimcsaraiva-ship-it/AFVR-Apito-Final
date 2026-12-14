@@ -11,7 +11,27 @@ export interface ReplaceMatchDetailsResult {
   playersSaved: number;
   eventsSaved: number;
 }
+export async function findMatchIdByFpfMatchId(
+  fpfMatchId: number
+): Promise<number | null> {
+  const externalId = `fpf:${fpfMatchId}`;
 
+  const result = await pool.query<{ id: number }>(
+    `
+      SELECT id
+      FROM matches
+      WHERE external_id = $1
+      LIMIT 1
+    `,
+    [externalId]
+  );
+
+  if (!result.rowCount) {
+    return null;
+  }
+
+  return Number(result.rows[0]!.id);
+}
 export async function replaceMatchDetails(
   matchId: number,
   detail: FpfMatchDetail

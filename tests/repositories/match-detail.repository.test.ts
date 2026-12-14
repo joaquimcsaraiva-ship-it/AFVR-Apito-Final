@@ -11,11 +11,13 @@ const mockConnect = jest.fn();
 jest.mock("../../src/config/database", () => ({
   __esModule: true,
   default: {
-    connect: mockConnect
+    connect: mockConnect,
+    query: mockQuery
   }
 }));
 
 import {
+  findMatchIdByFpfMatchId,
   replaceMatchDetails
 } from "../../src/repositories/match-detail.repository";
 
@@ -345,5 +347,44 @@ describe("match-detail.repository", () => {
 
     expect(mockRelease)
       .toHaveBeenCalledTimes(1);
+  });
+  it("encontra o jogo local pelo identificador FPF", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rowCount: 1,
+      rows: [
+        {
+          id: 322
+        }
+      ]
+    });
+
+    const matchId =
+      await findMatchIdByFpfMatchId(2586317);
+
+    expect(matchId).toBe(322);
+
+    expect(mockQuery)
+      .toHaveBeenCalledWith(
+        expect.stringContaining("external_id = $1"),
+        ["fpf:2586317"]
+      );
+  });
+
+  it("devolve null quando o jogo FPF nao existe localmente", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rowCount: 0,
+      rows: []
+    });
+
+    const matchId =
+      await findMatchIdByFpfMatchId(9999999);
+
+    expect(matchId).toBeNull();
+
+    expect(mockQuery)
+      .toHaveBeenCalledWith(
+        expect.stringContaining("external_id = $1"),
+        ["fpf:9999999"]
+      );
   });
 });
