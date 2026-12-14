@@ -675,23 +675,30 @@ async function syncExternalResults(
     }
 
     const manualCandidates = await client.query<{
-  id: number;
-  home_team: string;
-  away_team: string;
-  played_at: Date;
-}>(
-  `SELECT
-     id,
-     home_team,
-     away_team,
-     played_at
-   FROM matches
-   WHERE competition_id = $1
-     AND source = 'manual'
-     AND played_at IS NOT NULL
-   FOR UPDATE`,
-  [localCompetitionId]
-);
+      id: number;
+      home_team: string;
+      away_team: string;
+      played_at: Date;
+      status: string;
+      home_score: number | null;
+      away_score: number | null;
+    }>(
+      `SELECT
+         id,
+         home_team,
+         away_team,
+         played_at,
+         status,
+         home_score,
+         away_score
+       FROM matches
+       WHERE competition_id = $1
+         AND source = 'manual'
+         AND played_at IS NOT NULL
+       FOR UPDATE`,
+      [localCompetitionId]
+    );
+
 
 const placeholderCandidates =
   await client.query<{ id: number }>(
@@ -741,7 +748,27 @@ for (const match of matches) {
         manualIndex,
         1
       );
+    const preserveManualResult =
+      manualMatch!.status === "played" &&
+      manualMatch!.home_score !== null &&
+      manualMatch!.away_score !== null &&
+      match.status === "scheduled" &&
+      match.homeScore === null &&
+      match.awayScore === null;
 
+    if (preserveManualResult) {
+      console.warn(
+        "SKIPPED_MANUAL_RESULT_REGRESSION",
+        {
+          externalId,
+          matchId: manualMatch!.id,
+          existingStatus: manualMatch!.status,
+          incomingStatus: match.status
+        }
+      );
+
+      continue;
+    }
     const occupiedId =
       await client.query(
         `SELECT id

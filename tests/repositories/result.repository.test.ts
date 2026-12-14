@@ -274,6 +274,121 @@ phaseName: null,
 
     expect(obsoleteScheduledDelete).toBeDefined();
   });
+it("preserva resultado manual jogado quando FPF regressa a scheduled", async () => {
+    mockQuery.mockResolvedValue({
+      rows: []
+    });
+
+    mockClientQuery.mockImplementation(
+      async (sql: string) => {
+        if (sql === "BEGIN" || sql === "COMMIT") {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes("FROM competitions") &&
+          sql.includes("fpf_competition_id")
+        ) {
+          return {
+            rows: [
+              {
+                id: 10,
+                name: "Sub-12 Futebol 9",
+                fpf_competition_id: 30614
+              }
+            ]
+          };
+        }
+
+        if (sql.includes("UPDATE competitions")) {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes("FROM matches") &&
+          sql.includes("source = 'manual'")
+        ) {
+          return {
+            rows: [
+{
+  id: 200,
+  home_team: 'Abambres Sc "A"',
+  away_team: "Sc Mesao Frio",
+  played_at: new Date(
+    "2026-11-28T10:30:00.000Z"
+  ),
+  status: "played",
+  home_score: 2,
+  away_score: 1
+}
+            ]
+          };
+        }
+
+        if (
+          sql.includes("home_team = '1") &&
+          sql.includes("away_team = 'Jogos'")
+        ) {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes("WHERE external_id = $1") &&
+          sql.includes("id <> $2")
+        ) {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes("FROM match_sources") &&
+          sql.includes("match_id = $1")
+        ) {
+          return { rows: [] };
+        }
+
+        return { rows: [] };
+      }
+    );
+
+    await repository.syncFpfResults(
+      236,
+      {
+        fpfCompetitionId: 30614,
+        seasonId: 106,
+        season: "2026/2027",
+        name: "Sub-12 Futebol 9",
+        sport: "football",
+        detailsUrl: "https://example.test/competition"
+      },
+      [
+        {
+          fpfMatchId: 2709319,
+          homeTeam: 'Abambres Sc "A"',
+          awayTeam: "Sc Mesao Frio",
+phaseName: null,
+          groupName: "Zona Sul",
+          playedAt: "2026-11-28T00:00:00.000Z",
+          venue: null,
+          homeScore: null,
+awayScore: null,
+status: "scheduled"
+        }
+      ]
+    );
+
+const destructiveManualUpdate =
+  mockClientQuery.mock.calls.find(
+    ([sql]) =>
+      typeof sql === "string" &&
+      sql.includes("UPDATE matches") &&
+      sql.includes("home_score = $8") &&
+      sql.includes("status = $10") &&
+      sql.includes("WHERE id = $12")
+  );
+
+expect(destructiveManualUpdate)
+  .toBeUndefined();
+  });
 
 it("atualiza match_sources no ramo existingByExternalId", async () => {
   mockQuery.mockResolvedValue({
