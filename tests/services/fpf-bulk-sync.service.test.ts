@@ -377,6 +377,40 @@ expect(mockMarkSuccessfulSync)
       .not
       .toHaveBeenCalled();
   });
+  it("marca a sincronizacao como falhada quando todas as competicoes falham", async () => {
+    const competition = {
+      fpfCompetitionId: 30614,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Competicao com falha",
+      sport: "football",
+      detailsUrl: "https://example.test/failed"
+    };
+
+    mockListFpfCompetitions
+      .mockResolvedValue([competition]);
+
+    mockFetchFpfMatchesForCompetition
+      .mockRejectedValue(
+        new Error("Falha ao obter jogos da competicao")
+      );
+
+    const result =
+      await runFpfBulkSync(236, 106);
+
+    expect(result).toMatchObject({
+      state: "failed",
+      total: 1,
+      completed: 1,
+      competitionsSynced: 0,
+      matchesSaved: 0,
+      failed: 1
+    });
+
+    expect(mockMarkSuccessfulSync)
+      .not
+      .toHaveBeenCalled();
+  });
   it("impede sincronizacao quando outro processo possui o lock", async () => {
     mockTryAcquireFpfSyncLock.mockResolvedValue(
       null

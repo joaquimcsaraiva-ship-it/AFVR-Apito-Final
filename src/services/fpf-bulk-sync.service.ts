@@ -159,14 +159,25 @@ export async function runFpfBulkSync(
       );
     }
 
-    fpfBulkSync.state = "completed";
+    if (
+      fpfBulkSync.total > 0 &&
+      fpfBulkSync.competitionsSynced === 0 &&
+      fpfBulkSync.failed > 0
+    ) {
+      fpfBulkSync.state = "failed";
+    } else {
+      fpfBulkSync.state = "completed";
+    }
 
-    await syncStatusRepository.markSuccessfulSync(
-      "fpf",
-      fpfBulkSync.competitionsSynced,
-      fpfBulkSync.matchesSaved,
-      fpfBulkSync.failed
-    );
+    if (fpfBulkSync.state === "completed") {
+      await syncStatusRepository.markSuccessfulSync(
+        "fpf",
+        fpfBulkSync.competitionsSynced,
+        fpfBulkSync.matchesSaved,
+        fpfBulkSync.failed
+      );
+    }
+
   } catch (error) {
     fpfBulkSync.state = "failed";
 
