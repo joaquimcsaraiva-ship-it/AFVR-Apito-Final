@@ -1,0 +1,349 @@
+﻿const mockQuery = jest.fn();
+const mockRelease = jest.fn();
+
+const mockClient = {
+  query: mockQuery,
+  release: mockRelease
+};
+
+const mockConnect = jest.fn();
+
+jest.mock("../../src/config/database", () => ({
+  __esModule: true,
+  default: {
+    connect: mockConnect
+  }
+}));
+
+import {
+  replaceMatchDetails
+} from "../../src/repositories/match-detail.repository";
+
+import type {
+  FpfMatchDetail
+} from "../../src/services/fpf-match-detail-parser.service";
+
+describe("match-detail.repository", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockConnect.mockResolvedValue(mockClient);
+  });
+
+  it("substitui jogadores e eventos numa unica transacao", async () => {
+    const detail: FpfMatchDetail = {
+      homeTeam: "Sc MesÃ£o Frio",
+      awayTeam: "Juv. Pedras Salgadas Adrc",
+      homeFpfClubId: 3421,
+      awayFpfClubId: 2711,
+      homeScore: 2,
+      awayScore: 1,
+      playedAtText: "06-09-2026 17:00",
+      venue: "Estadio Municipal De Mesao Frio",
+      players: [
+        {
+          fpfPlayerId: 4534238,
+          team: "home",
+          role: "starter",
+          shirtNumber: 2,
+          name: "Daniel Pereira"
+        }
+      ],
+      events: [
+        {
+          type: "goal",
+          period: "second_half",
+          minute: 53,
+          addedTime: null,
+          minuteLabel: "53'",
+          playerName: "Rogerio Martins",
+          playerInName: null,
+          playerOutName: null,
+          homeScore: 1,
+          awayScore: 0,
+          rawEventType: "/Images/icon-goal.png"
+        }
+      ]
+    };
+
+    mockQuery
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ id: 123 }]
+      })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({});
+
+    const result = await replaceMatchDetails(
+      123,
+      detail
+    );
+
+    expect(result).toEqual({
+      matchId: 123,
+      playersSaved: 1,
+      eventsSaved: 1
+    });
+
+    expect(mockConnect)
+      .toHaveBeenCalledTimes(1);
+
+    expect(mockQuery)
+      .toHaveBeenNthCalledWith(
+        1,
+        "BEGIN"
+      );
+
+    expect(mockQuery.mock.calls[1][0])
+      .toContain("FOR UPDATE");
+
+    expect(mockQuery.mock.calls[1][1])
+      .toEqual([123]);
+
+    expect(mockQuery)
+      .toHaveBeenNthCalledWith(
+        3,
+        "DELETE FROM match_events WHERE match_id = $1",
+        [123]
+      );
+
+    expect(mockQuery)
+      .toHaveBeenNthCalledWith(
+        4,
+        "DELETE FROM match_players WHERE match_id = $1",
+        [123]
+      );
+
+    expect(mockQuery.mock.calls[4][0])
+      .toContain("INSERT INTO match_players");
+
+    expect(mockQuery.mock.calls[5][0])
+      .toContain("INSERT INTO match_events");
+
+    expect(mockQuery)
+      .toHaveBeenNthCalledWith(
+        7,
+        "COMMIT"
+      );
+
+    expect(mockRelease)
+      .toHaveBeenCalledTimes(1);
+  });
+  it("faz rollback quando o jogo nao existe", async () => {
+    const detail: FpfMatchDetail = {
+      homeTeam: "Equipa Casa",
+      awayTeam: "Equipa Visitante",
+      homeFpfClubId: 1,
+      awayFpfClubId: 2,
+      homeScore: 0,
+      awayScore: 0,
+      playedAtText: "10-12-2026 17:00",
+      venue: "Campo de Teste",
+      players: [],
+      events: []
+    };
+
+    mockQuery
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({
+        rowCount: 0,
+        rows: []
+      })
+      .mockResolvedValueOnce({});
+
+    await expect(
+      replaceMatchDetails(999, detail)
+    ).rejects.toThrow(
+      "O jogo 999"
+    );
+
+    expect(mockQuery)
+      .toHaveBeenNthCalledWith(
+        1,
+        "BEGIN"
+      );
+
+    expect(mockQuery.mock.calls[1][0])
+      .toContain("FOR UPDATE");
+
+    expect(mockQuery)
+      .toHaveBeenNthCalledWith(
+        3,
+        "ROLLBACK"
+      );
+
+    expect(mockQuery)
+      .not.toHaveBeenCalledWith(
+        "COMMIT"
+      );
+
+    expect(
+      mockQuery.mock.calls.some(
+        ([sql]) =>
+          typeof sql === "string" &&
+          (
+            sql.includes("DELETE FROM match_events") ||
+            sql.includes("DELETE FROM match_players") ||
+            sql.includes("INSERT INTO match_players") ||
+            sql.includes("INSERT INTO match_events")
+          )
+      )
+    ).toBe(false);
+
+    expect(mockRelease)
+      .toHaveBeenCalledTimes(1);
+  });
+  it("faz rollback quando falha a gravacao de um jogador", async () => {
+    const detail: FpfMatchDetail = {
+      homeTeam: "Equipa Casa",
+      awayTeam: "Equipa Visitante",
+      homeFpfClubId: 1,
+      awayFpfClubId: 2,
+      homeScore: 1,
+      awayScore: 0,
+      playedAtText: "10-12-2026 17:00",
+      venue: "Campo de Teste",
+      players: [
+        {
+          fpfPlayerId: 1001,
+          team: "home",
+          role: "starter",
+          shirtNumber: 9,
+          name: "Jogador Teste"
+        }
+      ],
+      events: []
+    };
+
+    mockQuery
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ id: 321 }]
+      })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(
+        new Error("Falha no INSERT")
+      )
+      .mockResolvedValueOnce({});
+
+    await expect(
+      replaceMatchDetails(321, detail)
+    ).rejects.toThrow(
+      "Falha no INSERT"
+    );
+
+    expect(mockQuery)
+      .toHaveBeenNthCalledWith(
+        1,
+        "BEGIN"
+      );
+
+    expect(mockQuery.mock.calls[1][0])
+      .toContain("FOR UPDATE");
+
+    expect(mockQuery.mock.calls[4][0])
+      .toContain("INSERT INTO match_players");
+
+    expect(mockQuery)
+      .toHaveBeenNthCalledWith(
+        6,
+        "ROLLBACK"
+      );
+
+    expect(mockQuery)
+      .not.toHaveBeenCalledWith(
+        "COMMIT"
+      );
+
+    expect(mockRelease)
+      .toHaveBeenCalledTimes(1);
+  });
+
+  it("faz rollback quando falha a gravacao de um evento", async () => {
+    const detail: FpfMatchDetail = {
+      homeTeam: "Equipa Casa",
+      awayTeam: "Equipa Visitante",
+      homeFpfClubId: 1,
+      awayFpfClubId: 2,
+      homeScore: 1,
+      awayScore: 0,
+      playedAtText: "10-12-2026 17:00",
+      venue: "Campo de Teste",
+      players: [
+        {
+          fpfPlayerId: 1001,
+          team: "home",
+          role: "starter",
+          shirtNumber: 9,
+          name: "Jogador Teste"
+        }
+      ],
+      events: [
+        {
+          type: "goal",
+          period: "second_half",
+          minute: 53,
+          addedTime: null,
+          minuteLabel: "53'",
+          playerName: "Jogador Teste",
+          playerInName: null,
+          playerOutName: null,
+          homeScore: 1,
+          awayScore: 0,
+          rawEventType: "/Images/icon-goal.png"
+        }
+      ]
+    };
+
+    mockQuery
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ id: 456 }]
+      })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(
+        new Error("Falha no INSERT do evento")
+      )
+      .mockResolvedValueOnce({});
+
+    await expect(
+      replaceMatchDetails(456, detail)
+    ).rejects.toThrow(
+      "Falha no INSERT do evento"
+    );
+
+    expect(mockQuery)
+      .toHaveBeenNthCalledWith(
+        1,
+        "BEGIN"
+      );
+
+    expect(mockQuery.mock.calls[4][0])
+      .toContain("INSERT INTO match_players");
+
+    expect(mockQuery.mock.calls[5][0])
+      .toContain("INSERT INTO match_events");
+
+    expect(mockQuery)
+      .toHaveBeenNthCalledWith(
+        7,
+        "ROLLBACK"
+      );
+
+    expect(mockQuery)
+      .not.toHaveBeenCalledWith(
+        "COMMIT"
+      );
+
+    expect(mockRelease)
+      .toHaveBeenCalledTimes(1);
+  });
+});
