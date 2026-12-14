@@ -4,8 +4,9 @@ import {
   extractFpfPhaseNames,
   extractFpfSeriesBlocks,
   fetchFpfMatchDetail,
+  listFpfCompetitions,
   parseStaticFixtures,
-  type FpfCompetition
+type FpfCompetition
 } from "../../src/services/fpf.service";
 
 const competition: FpfCompetition = {
@@ -385,4 +386,93 @@ it("propaga phaseName e groupName para jogos estaticos", () => {
       fetchSpy.mockRestore();
     }
   });
+it(
+  "repete leitura do catalogo quando a primeira resposta nao contem competicoes",
+  async () => {
+    const invalidHtml = `
+      <html>
+        <body>
+          <div>Resposta temporaria da FPF</div>
+        </body>
+      </html>
+    `;
+
+    const validHtml = `
+      <html>
+        <body>
+          <div>2026/2027</div>
+          <a href="/Competition/Details?competitionId=30614&seasonId=106">
+            Campeonato Distrital da Divisao de Honra
+          </a>
+        </body>
+      </html>
+    `;
+
+    const fetchSpy =
+      jest.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          text: async () => invalidHtml
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          text: async () => validHtml
+        } as Response);
+
+    try {
+      const result =
+        await listFpfCompetitions(236, 106);
+
+      expect(fetchSpy)
+        .toHaveBeenCalledTimes(2);
+
+      expect(result).toHaveLength(1);
+
+      expect(result[0]).toMatchObject({
+        fpfCompetitionId: 30614,
+        seasonId: 106,
+        season: "2026/2027",
+        name:
+          "Campeonato Distrital da Divisao de Honra"
+      });
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  }
+);
+it(
+  "falha depois de duas respostas sem competicoes",
+  async () => {
+    const invalidHtml = `
+      <html>
+        <body>
+          <div>Resposta temporaria da FPF</div>
+        </body>
+      </html>
+    `;
+
+    const fetchSpy =
+      jest.spyOn(globalThis, "fetch")
+        .mockResolvedValue({
+          ok: true,
+          status: 200,
+          text: async () => invalidHtml
+        } as Response);
+
+    try {
+      await expect(
+        listFpfCompetitions(236, 106)
+      ).rejects.toThrow(
+        "Não foi possível ler competições no catálogo da FPF."
+      );
+
+      expect(fetchSpy)
+        .toHaveBeenCalledTimes(2);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  }
+);
 });

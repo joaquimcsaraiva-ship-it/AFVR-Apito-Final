@@ -380,35 +380,106 @@ export async function listFpfCompetitions(
   associationId: number,
   seasonId: number
 ): Promise<FpfCompetition[]> {
-  const url = new URL("/Competition/GetCompetitionsByAssociation", FPF_ORIGIN);
-  url.searchParams.set("associationId", String(associationId));
-  url.searchParams.set("seasonId", String(seasonId));
-  const html = await fetchFpfPage(url);
-  const seasonMatch = html.match(/\b(20\d{2})\s*[-/]\s*(20\d{2})\b/);
-  const season = seasonMatch ? `${seasonMatch[1]}/${seasonMatch[2]}` : "";
+  const url = new URL(
+    "/Competition/GetCompetitionsByAssociation",
+    FPF_ORIGIN
+  );
 
-  const competitions = new Map<number, FpfCompetition>();
-  for (const anchor of anchorEntries(html)) {
-    const detailsUrl = queryUrl(anchor.href);
-    if (!detailsUrl || !/\/Competition\/Details$/i.test(detailsUrl.pathname)) continue;
-    const fpfCompetitionId = Number(detailsUrl.searchParams.get("competitionId"));
-    const linkedSeasonId = Number(detailsUrl.searchParams.get("seasonId"));
-    const name = anchor.text.replace(/\s*\|\s*/g, " ").trim();
-    if (!Number.isInteger(fpfCompetitionId) || !Number.isInteger(linkedSeasonId) || !name) continue;
-    competitions.set(fpfCompetitionId, {
-      fpfCompetitionId,
-      seasonId: linkedSeasonId,
-      season,
-      name,
-      sport: /futsal/i.test(name) ? "futsal" : "football",
-      detailsUrl: detailsUrl.toString()
-    });
+  url.searchParams.set(
+    "associationId",
+    String(associationId)
+  );
+
+  url.searchParams.set(
+    "seasonId",
+    String(seasonId)
+  );
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const html = await fetchFpfPage(url);
+
+    const seasonMatch =
+      html.match(
+        /\b(20\d{2})\s*[-/]\s*(20\d{2})\b/
+      );
+
+    const season = seasonMatch
+      ? `${seasonMatch[1]}/${seasonMatch[2]}`
+      : "";
+
+    const competitions =
+      new Map<number, FpfCompetition>();
+
+    for (const anchor of anchorEntries(html)) {
+      const detailsUrl =
+        queryUrl(anchor.href);
+
+      if (
+        !detailsUrl ||
+        !/\/Competition\/Details$/i.test(
+          detailsUrl.pathname
+        )
+      ) {
+        continue;
+      }
+
+      const fpfCompetitionId =
+        Number(
+          detailsUrl.searchParams.get(
+            "competitionId"
+          )
+        );
+
+      const linkedSeasonId =
+        Number(
+          detailsUrl.searchParams.get(
+            "seasonId"
+          )
+        );
+
+      const name =
+        anchor.text
+          .replace(/\s*\|\s*/g, " ")
+          .trim();
+
+      if (
+        !Number.isInteger(fpfCompetitionId) ||
+        !Number.isInteger(linkedSeasonId) ||
+        !name
+      ) {
+        continue;
+      }
+
+      competitions.set(
+        fpfCompetitionId,
+        {
+          fpfCompetitionId,
+          seasonId: linkedSeasonId,
+          season,
+          name,
+          sport: /futsal/i.test(name)
+            ? "futsal"
+            : "football",
+          detailsUrl: detailsUrl.toString()
+        }
+      );
+    }
+
+    if (competitions.size) {
+      return [...competitions.values()]
+        .sort(
+          (a, b) =>
+            a.name.localeCompare(
+              b.name,
+              "pt-PT"
+            )
+        );
+    }
   }
 
-  if (!competitions.size) {
-    throw new Error("Não foi possível ler competições no catálogo da FPF. Confirme a associação e a época.");
-  }
-  return [...competitions.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-PT"));
+  throw new Error(
+    "Não foi possível ler competições no catálogo da FPF. Confirme a associação e a época."
+  );
 }
 
 function leafTexts(markup: string): Array<{ className: string; text: string }> {
