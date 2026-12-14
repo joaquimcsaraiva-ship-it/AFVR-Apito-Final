@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { parseFpfMatchDetail } from "../../src/services/fpf-match-detail-parser.service";
 
 describe("parseFpfMatchDetail", () => {
@@ -540,5 +541,97 @@ describe("parseFpfMatchDetail", () => {
         awayScore: 1
       })
     );
+  });
+  it("interpreta a fixture real FPF 2586317 sem perder jogadores ou cronologia", () => {
+    const html = fs.readFileSync(
+      "tests/fixtures/fpf-match-2586317.html",
+      "utf8"
+    );
+
+    const result = parseFpfMatchDetail(html);
+
+    expect(result).toMatchObject({
+      homeTeam: "Sc Mesão Frio",
+      awayTeam: "Juv. Pedras Salgadas Adrc",
+      homeFpfClubId: 3421,
+      awayFpfClubId: 2711,
+      homeScore: 2,
+      awayScore: 1,
+      playedAtText: "06-09-2026 17:00",
+      venue: "Estadio Municipal De Mesao Frio"
+    });
+
+    expect(result.players).toHaveLength(35);
+
+    expect(
+      result.players.filter(
+        (player) => player.team === "home"
+      )
+    ).toHaveLength(18);
+
+    expect(
+      result.players.filter(
+        (player) => player.team === "away"
+      )
+    ).toHaveLength(17);
+
+    expect(
+      result.players.filter(
+        (player) => player.role === "starter"
+      )
+    ).toHaveLength(22);
+
+    expect(
+      result.players.filter(
+        (player) => player.role === "substitute"
+      )
+    ).toHaveLength(13);
+
+    expect(result.events).toHaveLength(20);
+
+    const goals = result.events.filter(
+      (event) => event.type === "goal"
+    );
+
+    expect(goals).toHaveLength(3);
+
+    expect(goals).toEqual([
+      expect.objectContaining({
+        period: "second_half",
+        minute: 53,
+        addedTime: null,
+        playerName: "Rogerio Martins",
+        homeScore: 1,
+        awayScore: 0
+      }),
+      expect.objectContaining({
+        period: "second_half",
+        minute: 87,
+        addedTime: null,
+        playerName: "Rui Magalhaes",
+        homeScore: 1,
+        awayScore: 1
+      }),
+      expect.objectContaining({
+        period: "second_half",
+        minute: 90,
+        addedTime: 2,
+        playerName: "Pedro Queiros",
+        homeScore: 2,
+        awayScore: 1
+      })
+    ]);
+
+    expect(
+      result.events.filter(
+        (event) => event.type === "start"
+      )
+    ).toHaveLength(2);
+
+    expect(
+      result.events.filter(
+        (event) => event.type === "end"
+      )
+    ).toHaveLength(2);
   });
 });
