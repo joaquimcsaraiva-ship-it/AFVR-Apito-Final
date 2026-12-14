@@ -50,6 +50,10 @@ describe("parseFpfMatchDetail", () => {
 
   it("extrai titulares e identificadores FPF dos atletas", () => {
     const html = `
+      <section>
+        <div class="title-bar">
+          <div>Equipas Iniciais</div>
+        </div>
       <div class="lineup-team home-team">
         <div class="player">
           <div class="photo">
@@ -68,15 +72,16 @@ describe("parseFpfMatchDetail", () => {
         </div>
       </div>
 
-      <div class="lineup-team away-team">
-        <div class="player">
-          <div class="photo">
-            <img src="/Player/Logo/999001" />
+              <div class="lineup-team away-team">
+          <div class="player">
+            <div class="photo">
+              <img src="/Player/Logo/999001" />
+            </div>
+            <strong>7</strong>
+            Jogador Visitante
           </div>
-          <strong>7</strong>
-          Jogador Visitante
         </div>
-      </div>
+      </section>
     `;
 
     const result = parseFpfMatchDetail(html);
@@ -111,7 +116,11 @@ describe("parseFpfMatchDetail", () => {
   });
   it("extrai suplentes das duas equipas", () => {
     const html = `
-      <div class="substitutes-team home-team">
+      <section>
+        <div class="title-bar">
+          <div>Suplentes</div>
+        </div>
+      <div class="lineup-team home-team">
         <div class="player">
           <div class="photo">
             <img src="/Player/Logo/111001" />
@@ -121,7 +130,7 @@ describe("parseFpfMatchDetail", () => {
         </div>
       </div>
 
-      <div class="substitutes-team away-team">
+      <div class="lineup-team away-team">
         <div class="player">
           <div class="photo">
             <img src="/Player/Logo/222002" />
@@ -298,5 +307,238 @@ describe("parseFpfMatchDetail", () => {
 
     expect(result.events[0].addedTime)
       .toBe(2);
+  });
+
+  it("extrai suplentes e respetivos identificadores FPF", () => {
+    const html = `
+      <section>
+        <div class="title-bar">
+          <div>Suplentes</div>
+        </div>
+      <div class="lineup-team home-team">
+        <div class="player">
+          <div class="photo">
+            <img src="/Player/Logo/4535001" />
+          </div>
+          <strong>12</strong>
+          Fernando Sousa
+        </div>
+
+        <div class="player">
+          <div class="photo">
+            <img src="/Player/Logo/4535002" />
+          </div>
+          <strong>18</strong>
+          Pedro Queiros
+        </div>
+      </div>
+    `;
+
+    const result = parseFpfMatchDetail(html);
+
+    expect(result.players).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          fpfPlayerId: 4535001,
+          team: "home",
+          role: "substitute",
+          shirtNumber: 12,
+          name: "Fernando Sousa"
+        }),
+        expect.objectContaining({
+          fpfPlayerId: 4535002,
+          team: "home",
+          role: "substitute",
+          shirtNumber: 18,
+          name: "Pedro Queiros"
+        })
+      ])
+    );
+
+    expect(result.players).toHaveLength(2);
+  });
+
+  it("extrai um cartao amarelo da cronologia do jogo", () => {
+    const html = `
+      <div class="timeline">
+        <div class="timeline-title">
+          1ª parte
+        </div>
+
+        <div>
+          <div class="timeline-item">
+            <span class="tag top-tag dark arrow">11'</span>
+
+            <span class="icon small-icon">
+              <img src="/Images/icon-yellow-card.png" />
+            </span>
+
+            <span class="tag bottom-tag dark arrow">
+              <strong>Rogerio Martins</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const result = parseFpfMatchDetail(html);
+
+    expect(result.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "yellow_card",
+          period: "first_half",
+          minute: 11,
+          addedTime: null,
+          playerName: "Rogerio Martins"
+        })
+      ])
+    );
+  });
+
+  it("extrai a cronologia completa por ordem", () => {
+    const html = `
+      <div class="timeline">
+        <div class="timeline-title">1ª parte</div>
+        <div>
+          <div class="timeline-item">
+            <span class="tag top-tag dark arrow">11'</span>
+            <span class="icon small-icon">
+              <img src="/Images/icon-yellow-card.png" />
+            </span>
+            <span class="tag bottom-tag dark arrow">
+              <strong>Rogerio Martins</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="timeline-title">2ª parte</div>
+        <div>
+          <div class="timeline-item">
+            <span class="tag top-tag dark arrow">53'</span>
+            <span class="icon small-icon">
+              <img src="/Images/icon-goal.png" />
+            </span>
+            <span class="tag bottom-tag dark arrow">
+              1 - 0 <strong>Rogerio Martins</strong>
+            </span>
+          </div>
+
+          <div class="timeline-item">
+            <span class="tag top-tag dark arrow">62'</span>
+            <span class="icon small-icon">
+              <img src="/Images/icon-substitution.png" />
+            </span>
+            <span class="tag bottom-tag substitution-tag dark arrow">
+              <span class="in">Pedro Queiros</span>
+              <span class="out">Diogo Lopes</span>
+            </span>
+          </div>
+
+          <div class="timeline-item">
+            <span class="tag top-tag dark arrow">80'</span>
+            <span class="icon small-icon">
+              <img src="/Images/icon-yellow-card.png" />
+            </span>
+            <span class="tag bottom-tag dark arrow">
+              <strong>Pedro Queiros</strong>
+            </span>
+          </div>
+
+          <div class="timeline-item">
+            <span class="tag top-tag dark arrow">87'</span>
+            <span class="icon small-icon">
+              <img src="/Images/icon-goal.png" />
+            </span>
+            <span class="tag bottom-tag dark arrow">
+              1 - 1 <strong>Rui Magalhaes</strong>
+            </span>
+          </div>
+
+          <div class="timeline-item">
+            <span class="tag top-tag dark arrow">90' +2</span>
+            <span class="icon small-icon">
+              <img src="/Images/icon-goal.png" />
+            </span>
+            <span class="tag bottom-tag dark arrow">
+              2 - 1 <strong>Pedro Queiros</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const result = parseFpfMatchDetail(html);
+
+    expect(result.events).toHaveLength(6);
+
+    expect(
+      result.events.map((event) => ({
+        type: event.type,
+        period: event.period,
+        minute: event.minute,
+        addedTime: event.addedTime
+      }))
+    ).toEqual([
+      {
+        type: "yellow_card",
+        period: "first_half",
+        minute: 11,
+        addedTime: null
+      },
+      {
+        type: "goal",
+        period: "second_half",
+        minute: 53,
+        addedTime: null
+      },
+      {
+        type: "substitution",
+        period: "second_half",
+        minute: 62,
+        addedTime: null
+      },
+      {
+        type: "yellow_card",
+        period: "second_half",
+        minute: 80,
+        addedTime: null
+      },
+      {
+        type: "goal",
+        period: "second_half",
+        minute: 87,
+        addedTime: null
+      },
+      {
+        type: "goal",
+        period: "second_half",
+        minute: 90,
+        addedTime: 2
+      }
+    ]);
+
+    expect(result.events[1]).toEqual(
+      expect.objectContaining({
+        playerName: "Rogerio Martins",
+        homeScore: 1,
+        awayScore: 0
+      })
+    );
+
+    expect(result.events[2]).toEqual(
+      expect.objectContaining({
+        playerInName: "Pedro Queiros",
+        playerOutName: "Diogo Lopes"
+      })
+    );
+
+    expect(result.events[5]).toEqual(
+      expect.objectContaining({
+        playerName: "Pedro Queiros",
+        homeScore: 2,
+        awayScore: 1
+      })
+    );
   });
 });

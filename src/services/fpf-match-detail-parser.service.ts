@@ -200,12 +200,30 @@ export function parseFpfMatchDetail(
 
   const players: FpfMatchPlayer[] = [];
 
+  const findSection = (title: string) =>
+    $("section")
+      .filter((_index, element) => {
+        const section = $(element);
+
+        const sectionTitle = cleanText(
+          section
+            .children(".title-bar")
+            .first()
+            .text()
+        );
+
+        return sectionTitle === title;
+      })
+      .first();
+
   const parsePlayers = (
+    section: cheerio.Cheerio<any>,
     selector: string,
     team: "home" | "away",
     role: "starter" | "substitute"
   ) => {
-    $(selector)
+    section
+      .find(selector)
       .find(".player")
       .each((_index, element) => {
         const player = $(element);
@@ -245,26 +263,36 @@ export function parseFpfMatchDetail(
       });
   };
 
+  const startersSection =
+    findSection("Equipas Iniciais");
+
+  const substitutesSection =
+    findSection("Suplentes");
+
   parsePlayers(
+    startersSection,
     ".lineup-team.home-team",
     "home",
     "starter"
   );
 
   parsePlayers(
+    startersSection,
     ".lineup-team.away-team",
     "away",
     "starter"
   );
 
   parsePlayers(
-    ".substitutes-team.home-team",
+    substitutesSection,
+    ".lineup-team.home-team",
     "home",
     "substitute"
   );
 
   parsePlayers(
-    ".substitutes-team.away-team",
+    substitutesSection,
+    ".lineup-team.away-team",
     "away",
     "substitute"
   );
