@@ -9,7 +9,9 @@ import {
   fetchFpfMatchesForCompetition,
   listFpfCompetitions
 } from "./fpf.service";
-
+import {
+  syncFpfMatchDetailsBulk
+} from "./fpf-match-detail-bulk-sync.service";
 import {
   rebuildStandings
 } from "./standings.service";
@@ -99,7 +101,28 @@ export async function runFpfBulkSync(
             result.matches
           );
 
+        try {
+          await syncFpfMatchDetailsBulk(
+            result.matches
+          );
+        } catch (error) {
+          const detailMessage =
+            error instanceof Error
+              ? error.message
+              : "Erro desconhecido nas fichas detalhadas.";
+
+          console.error(
+            "FPF_MATCH_DETAILS_SYNC_ERROR",
+            {
+              competition:
+                competition.name,
+              message: detailMessage
+            }
+          );
+        }
+
         fpfBulkSync.competitionsSynced++;
+
         fpfBulkSync.matchesSaved += saved.saved;
 
         if (result.skipped) {

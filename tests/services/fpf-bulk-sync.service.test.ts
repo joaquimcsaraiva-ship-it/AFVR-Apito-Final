@@ -1,6 +1,7 @@
 const mockListFpfCompetitions = jest.fn();
 const mockFetchFpfMatchesForCompetition = jest.fn();
 const mockSyncFpfResults = jest.fn();
+const mockSyncFpfMatchDetailsBulk = jest.fn();
 const mockRebuildStandings = jest.fn();
 const mockAuditStandings = jest.fn();
 const mockMarkSuccessfulSync = jest.fn();
@@ -17,6 +18,13 @@ jest.mock(
   "../../src/repositories/result.repository",
   () => ({
     syncFpfResults: mockSyncFpfResults
+  })
+);
+jest.mock(
+  "../../src/services/fpf-match-detail-bulk-sync.service",
+  () => ({
+    syncFpfMatchDetailsBulk:
+      mockSyncFpfMatchDetailsBulk
   })
 );
 jest.mock(
@@ -48,6 +56,13 @@ import {
 describe("fpf-bulk-sync.service", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSyncFpfMatchDetailsBulk.mockResolvedValue({
+      total: 0,
+      persisted: 0,
+      skipped: 0,
+      failed: 0,
+      failures: []
+    });
     mockReleaseFpfSyncLock.mockResolvedValue(
       undefined
     );
@@ -226,6 +241,41 @@ mockMarkSuccessfulSync.mockResolvedValue({
 
     expect(mockSyncFpfResults)
       .toHaveBeenCalledTimes(2);
+    expect(mockSyncFpfMatchDetailsBulk)
+      .toHaveBeenCalledTimes(2);
+
+    expect(mockSyncFpfMatchDetailsBulk)
+      .toHaveBeenNthCalledWith(
+        1,
+        expect.arrayContaining([
+          expect.objectContaining({
+            fpfMatchId: 1001
+          })
+        ])
+      );
+
+    expect(mockSyncFpfMatchDetailsBulk)
+      .toHaveBeenNthCalledWith(
+        2,
+        expect.arrayContaining([
+          expect.objectContaining({
+            fpfMatchId: 1002
+          })
+        ])
+      );
+    expect(
+      mockSyncFpfResults.mock.invocationCallOrder[0]
+    ).toBeLessThan(
+      mockSyncFpfMatchDetailsBulk
+        .mock.invocationCallOrder[0]
+    );
+
+    expect(
+      mockSyncFpfResults.mock.invocationCallOrder[1]
+    ).toBeLessThan(
+      mockSyncFpfMatchDetailsBulk
+        .mock.invocationCallOrder[1]
+    );
 
     expect(mockRebuildStandings)
       .toHaveBeenCalledTimes(1);
@@ -430,4 +480,84 @@ expect(mockMarkSuccessfulSync)
       .not
       .toHaveBeenCalled();
   });
+  it(
+    "nao falha a sincronizacao principal quando o lote de fichas falha",
+    async () => {
+      const competition = {
+        fpfCompetitionId: 30614,
+        seasonId: 106,
+        season: "2026/2027",
+        name: "Competicao com fichas",
+        sport: "football" as const,
+        detailsUrl: "https://example.test/details"
+      };
+
+      const matches = [
+        {
+          fpfMatchId: 1001,
+          detailsUrl: "https://fpf.test/match/1001",
+          homeTeam: "Equipa A",
+          awayTeam: "Equipa B",
+          phaseName: null,
+          groupName: null,
+          playedAt:
+            "2026-12-14T12:00:00.000Z",
+          venue: null,
+          homeScore: 2,
+          awayScore: 1,
+          status: "played" as const
+        }
+      ];
+
+      mockListFpfCompetitions
+        .mockResolvedValue([competition]);
+
+      mockFetchFpfMatchesForCompetition
+        .mockResolvedValue({
+          competition,
+          matches,
+          skipped: 0
+        });
+
+      mockSyncFpfResults
+        .mockResolvedValue({
+          localCompetitionId: 10,
+          saved: 1
+        });
+
+      mockSyncFpfMatchDetailsBulk
+        .mockRejectedValue(
+          new Error(
+            "Falha nas fichas detalhadas"
+          )
+        );
+
+      const result =
+        await runFpfBulkSync(
+          236,
+          106
+        );
+
+      expect(mockSyncFpfResults)
+        .toHaveBeenCalledTimes(1);
+
+      expect(mockSyncFpfMatchDetailsBulk)
+        .toHaveBeenCalledWith(matches);
+
+      expect(mockRebuildStandings)
+        .toHaveBeenCalledTimes(1);
+
+      expect(mockAuditStandings)
+        .toHaveBeenCalledTimes(1);
+
+      expect(result).toMatchObject({
+        state: "completed",
+        total: 1,
+        completed: 1,
+        competitionsSynced: 1,
+        matchesSaved: 1,
+        failed: 0
+      });
+    }
+  );
 });
