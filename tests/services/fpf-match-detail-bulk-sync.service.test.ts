@@ -1,0 +1,203 @@
+const mockSyncFpfMatchDetail = jest.fn();
+
+jest.mock(
+  "../../src/services/fpf-match-detail-sync.service",
+  () => ({
+    syncFpfMatchDetail:
+      mockSyncFpfMatchDetail
+  })
+);
+
+import {
+  syncFpfMatchDetailsBulk
+} from "../../src/services/fpf-match-detail-bulk-sync.service";
+
+import type {
+  FpfMatch
+} from "../../src/services/fpf.service";
+
+describe(
+  "fpf-match-detail-bulk-sync.service",
+  () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it(
+      "isola falhas por jogo e reporta persistidos ignorados e falhados",
+      async () => {
+        const matches: FpfMatch[] = [
+          {
+            fpfMatchId: 2586317,
+            detailsUrl:
+              "https://centroderesultados-as-prd.azurewebsites.net/Match/GetMatchInformation?matchId=2586317",
+            homeTeam: "Equipa A",
+            awayTeam: "Equipa B",
+            phaseName: null,
+            groupName: null,
+            playedAt:
+              "2026-09-06T17:00:00.000Z",
+            venue: null,
+            homeScore: 2,
+            awayScore: 1,
+            status: "played"
+          },
+          {
+            fpfMatchId: 123456789,
+            homeTeam: "Equipa C",
+            awayTeam: "Equipa D",
+            phaseName: null,
+            groupName: null,
+            playedAt:
+              "2026-12-14T15:00:00.000Z",
+            venue: null,
+            homeScore: null,
+            awayScore: null,
+            status: "scheduled"
+          },
+          {
+            fpfMatchId: 9999999,
+            detailsUrl:
+              "https://centroderesultados-as-prd.azurewebsites.net/Match/GetMatchInformation?matchId=9999999",
+            homeTeam: "Equipa E",
+            awayTeam: "Equipa F",
+            phaseName: null,
+            groupName: null,
+            playedAt:
+              "2026-12-14T16:00:00.000Z",
+            venue: null,
+            homeScore: 1,
+            awayScore: 0,
+            status: "played"
+          }
+        ];
+
+        mockSyncFpfMatchDetail
+          .mockResolvedValueOnce({
+            matchId: 322,
+            fpfMatchId: 2586317,
+            playersSaved: 35,
+            eventsSaved: 20
+          })
+          .mockResolvedValueOnce({
+            fpfMatchId: 123456789,
+            status: "skipped",
+            reason: "missing_details_url"
+          })
+          .mockRejectedValueOnce(
+            new Error("FPF indisponível")
+          );
+
+        const result =
+          await syncFpfMatchDetailsBulk(
+            matches
+          );
+
+        expect(mockSyncFpfMatchDetail)
+          .toHaveBeenCalledTimes(3);
+
+        expect(
+          mockSyncFpfMatchDetail
+            .mock.calls
+            .map(([match]) => match.fpfMatchId)
+        ).toEqual([
+          2586317,
+          123456789,
+          9999999
+        ]);
+
+        expect(result).toEqual({
+          total: 3,
+          persisted: 1,
+          skipped: 1,
+          failed: 1,
+          failures: [
+            {
+              fpfMatchId: 9999999,
+              message: "FPF indisponível"
+            }
+          ]
+        });
+      }
+    );
+
+    it(
+    "continua a processar os jogos seguintes quando uma ficha falha",
+    async () => {
+      const matches: FpfMatch[] = [
+        {
+          fpfMatchId: 1111111,
+          detailsUrl:
+            "https://centroderesultados-as-prd.azurewebsites.net/Match/GetMatchInformation?matchId=1111111",
+          homeTeam: "Equipa A",
+          awayTeam: "Equipa B",
+          phaseName: null,
+          groupName: null,
+          playedAt:
+            "2026-12-14T15:00:00.000Z",
+          venue: null,
+          homeScore: 1,
+          awayScore: 0,
+          status: "played"
+        },
+        {
+          fpfMatchId: 2222222,
+          detailsUrl:
+            "https://centroderesultados-as-prd.azurewebsites.net/Match/GetMatchInformation?matchId=2222222",
+          homeTeam: "Equipa C",
+          awayTeam: "Equipa D",
+          phaseName: null,
+          groupName: null,
+          playedAt:
+            "2026-12-14T16:00:00.000Z",
+          venue: null,
+          homeScore: 2,
+          awayScore: 1,
+          status: "played"
+        }
+      ];
+
+      mockSyncFpfMatchDetail
+        .mockRejectedValueOnce(
+          new Error("Erro na primeira ficha")
+        )
+        .mockResolvedValueOnce({
+          matchId: 500,
+          fpfMatchId: 2222222,
+          playersSaved: 22,
+          eventsSaved: 8
+        });
+
+      const result =
+        await syncFpfMatchDetailsBulk(
+          matches
+        );
+
+      expect(mockSyncFpfMatchDetail)
+        .toHaveBeenCalledTimes(2);
+
+      expect(
+        mockSyncFpfMatchDetail
+          .mock.calls
+          .map(([match]) => match.fpfMatchId)
+      ).toEqual([
+        1111111,
+        2222222
+      ]);
+
+      expect(result).toEqual({
+        total: 2,
+        persisted: 1,
+        skipped: 0,
+        failed: 1,
+        failures: [
+          {
+            fpfMatchId: 1111111,
+            message:
+              "Erro na primeira ficha"
+          }
+        ]
+      });
+    }
+  );
+});

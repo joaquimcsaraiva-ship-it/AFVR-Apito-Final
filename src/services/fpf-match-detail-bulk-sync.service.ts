@@ -1,0 +1,64 @@
+import type {
+  FpfMatch
+} from "./fpf.service";
+
+import {
+  syncFpfMatchDetail
+} from "./fpf-match-detail-sync.service";
+
+export interface FpfMatchDetailBulkFailure {
+  fpfMatchId: number;
+  message: string;
+}
+
+export interface FpfMatchDetailBulkSyncResult {
+  total: number;
+  persisted: number;
+  skipped: number;
+  failed: number;
+  failures: FpfMatchDetailBulkFailure[];
+}
+
+export async function syncFpfMatchDetailsBulk(
+  matches: FpfMatch[]
+): Promise<FpfMatchDetailBulkSyncResult> {
+  let persisted = 0;
+  let skipped = 0;
+  let failed = 0;
+
+  const failures: FpfMatchDetailBulkFailure[] = [];
+
+  for (const match of matches) {
+    try {
+      const result =
+        await syncFpfMatchDetail(match);
+
+      if (
+        "status" in result &&
+        result.status === "skipped"
+      ) {
+        skipped += 1;
+      } else {
+        persisted += 1;
+      }
+    } catch (error) {
+      failed += 1;
+
+      failures.push({
+        fpfMatchId: match.fpfMatchId,
+        message:
+          error instanceof Error
+            ? error.message
+            : String(error)
+      });
+    }
+  }
+
+  return {
+    total: matches.length,
+    persisted,
+    skipped,
+    failed,
+    failures
+  };
+}
