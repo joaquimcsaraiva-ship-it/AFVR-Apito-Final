@@ -1587,7 +1587,16 @@ it("atualiza jogo FPF agendado com resultado manual sem criar duplicado", async 
   expect(saved[0]?.homeScore).toBe(0);
   expect(saved[0]?.awayScore).toBe(2);
   expect(saved[0]?.status).toBe("played");
+  const verificationUpdate =
+    mockClientQuery.mock.calls.find(
+      ([sql]) =>
+        typeof sql === "string" &&
+        sql.includes("UPDATE matches") &&
+        sql.includes("verification_status = $7")
+    );
 
+  expect(verificationUpdate).toBeDefined();
+  expect(verificationUpdate?.[1]?.[6]).toBe("pending");
   const insertedMatch =
     mockClientQuery.mock.calls.find(
       ([sql]) =>
@@ -1597,7 +1606,96 @@ it("atualiza jogo FPF agendado com resultado manual sem criar duplicado", async 
 
   expect(insertedMatch).toBeUndefined();
 });
+  it("resolve fonte manual na mesma transacao", async () => {
+    const savedMatch = {
+      id: 9002,
+      competition_id: 6,
+      external_id: "manual:teste",
+      home_team: "Atei Fc",
+      away_team: "Sc Régua",
+      played_at: new Date("2026-12-13T15:00:00Z"),
+      venue: null,
+      home_score: 2,
+      away_score: 3,
+      status: "played",
+      source: "manual",
+      official_source: null,
+      verification_status: "pending",
+      conflict_detected: false,
+      conflict_reasons: []
+    };
 
+    mockClientQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("SELECT id FROM competitions")) {
+        return { rows: [{ id: 6 }], rowCount: 1 };
+      }
+
+      if (sql.includes("FROM matches")) {
+        return { rows: [], rowCount: 0 };
+      }
+
+      if (sql.includes("INSERT INTO matches")) {
+        return { rows: [savedMatch], rowCount: 1 };
+      }
+
+      if (sql.includes("FROM match_sources")) {
+        return {
+          rows: [{
+            id: 1,
+            match_id: 9002,
+            source: "manual",
+            source_priority: 60,
+            home_score: 2,
+            away_score: 3,
+            verified: false
+          }],
+          rowCount: 1
+        };
+      }
+
+      return { rows: [], rowCount: 0 };
+    });
+
+    mockQuery.mockResolvedValue({
+      rows: [],
+      rowCount: 0
+    });
+
+    await repository.saveManualResults({
+      competitionId: 6,
+      matches: [{
+        homeTeam: "Atei Fc",
+        awayTeam: "Sc Régua",
+        playedAt: "2026-12-13T15:00:00Z",
+        homeScore: 2,
+        awayScore: 3
+      }]
+    });
+
+    const sourceReads = mockClientQuery.mock.calls.filter(
+      ([sql]) =>
+        typeof sql === "string" &&
+        sql.includes("FROM match_sources")
+    );
+
+    expect(sourceReads).toHaveLength(1);
+    expect(sourceReads[0][1]).toEqual([9002]);
+
+    expect(mockQuery).not.toHaveBeenCalledWith(
+      expect.stringContaining("FROM match_sources"),
+      expect.anything()
+    );
+    const verificationUpdate =
+      mockClientQuery.mock.calls.find(
+        ([sql]) =>
+          typeof sql === "string" &&
+          sql.includes("UPDATE matches") &&
+          sql.includes("verification_status = $6")
+      );
+
+    expect(verificationUpdate).toBeDefined();
+    expect(verificationUpdate?.[1]?.[5]).toBe("pending");
+  });
   test(
     "fonte externa nao verificada guarda evidencia sem alterar o jogo",
     async () => {

@@ -408,7 +408,12 @@ export async function saveManualResults(input: ResultUploadDTO): Promise<MatchRe
                 resolution?.officialSource ?? null,
                 resolution?.conflictDetected
                   ? "conflict"
-                  : "official",
+                  : ["fpf", "afvr"].includes(
+                      resolution?.officialSource ?? ""
+                    )
+                    ? "official"
+                    : "pending",
+
                 resolution?.conflictDetected ?? false,
                 JSON.stringify(
                   resolution?.reasons ?? []
@@ -469,7 +474,7 @@ await saveMatchSource(
   savedMatch.awayScore
 );
 const resolution =
-  await resolveMatch(savedMatch.id);
+  await resolveMatch(savedMatch.id, client);
 
 console.log(
   "Resolution:",
@@ -498,7 +503,11 @@ WHERE id = $1
 
   resolution.conflictDetected
     ? "conflict"
-    : "official",
+    : ["fpf", "afvr"].includes(
+        resolution.officialSource ?? ""
+      )
+      ? "official"
+      : "pending",
 
   resolution.conflictDetected,
 
