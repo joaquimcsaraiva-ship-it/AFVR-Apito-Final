@@ -18,6 +18,7 @@ jest.mock("../../src/config/database", () => ({
 
 import {
   findMatchIdByFpfMatchId,
+  getMatchDetailCounts,
   replaceMatchDetails
 } from "../../src/repositories/match-detail.repository";
 
@@ -385,6 +386,61 @@ describe("match-detail.repository", () => {
       .toHaveBeenCalledWith(
         expect.stringContaining("external_id = $1"),
         ["fpf:9999999"]
+      );
+  });
+  it("devolve as contagens dos detalhes existentes do jogo", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          players: 35,
+          events: 20
+        }
+      ],
+      rowCount: 1
+    });
+
+    const counts =
+      await getMatchDetailCounts(322);
+
+    expect(counts).toEqual({
+      players: 35,
+      events: 20
+    });
+
+    expect(mockQuery)
+      .toHaveBeenCalledWith(
+        expect.stringContaining(
+          "FROM matches"
+        ),
+        [322]
+      );
+  });
+
+  it("devolve zero quando o jogo ainda nao tem detalhes", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          players: 0,
+          events: 0
+        }
+      ],
+      rowCount: 1
+    });
+
+    const counts =
+      await getMatchDetailCounts(500);
+
+    expect(counts).toEqual({
+      players: 0,
+      events: 0
+    });
+
+    expect(mockQuery)
+      .toHaveBeenCalledWith(
+        expect.stringContaining(
+          "FROM matches"
+        ),
+        [500]
       );
   });
 });

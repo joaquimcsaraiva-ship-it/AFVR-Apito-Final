@@ -32,6 +32,52 @@ export async function findMatchIdByFpfMatchId(
 
   return Number(result.rows[0]!.id);
 }
+export interface MatchDetailCounts {
+  players: number;
+  events: number;
+}
+
+export async function getMatchDetailCounts(
+  matchId: number
+): Promise<MatchDetailCounts> {
+  const result = await pool.query<{
+    players: number | string;
+    events: number | string;
+  }>(
+    `
+      SELECT
+        (
+          SELECT COUNT(*)
+          FROM match_players
+          WHERE match_id = m.id
+        ) AS players,
+        (
+          SELECT COUNT(*)
+          FROM match_events
+          WHERE match_id = m.id
+        ) AS events
+      FROM matches m
+      WHERE m.id = $1
+    `,
+    [matchId]
+  );
+
+  if (!result.rowCount) {
+    return {
+      players: 0,
+      events: 0
+    };
+  }
+
+  return {
+    players: Number(
+      result.rows[0]!.players
+    ),
+    events: Number(
+      result.rows[0]!.events
+    )
+  };
+}
 export async function replaceMatchDetails(
   matchId: number,
   detail: FpfMatchDetail
