@@ -91,14 +91,18 @@ export function auditMatchDuplicates(
         matches.length > 1
       )
       .map(([key, matches]) => {
-        const scores =
-          new Set(
-            matches.map(match =>
-              `${match.home_score ?? "null"}-${
-                match.away_score ?? "null"
-              }`
+              const scores = new Set(
+          matches
+            .filter(
+              match =>
+                match.home_score !== null &&
+                match.away_score !== null
             )
-          );
+            .map(
+              match =>
+                `${match.home_score}-${match.away_score}`
+            )
+        );
 
         return {
           key,
