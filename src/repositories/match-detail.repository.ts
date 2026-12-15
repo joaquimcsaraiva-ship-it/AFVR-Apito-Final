@@ -78,6 +78,87 @@ export async function getMatchDetailCounts(
     )
   };
 }
+export interface MatchDetails {
+  matchId: number;
+  players: FpfMatchPlayer[];
+  events: FpfMatchEvent[];
+}
+
+export async function getMatchDetails(
+  matchId: number
+): Promise<MatchDetails> {
+  const playersResult = await pool.query(
+    `
+      SELECT
+        fpf_player_id,
+        team,
+        role,
+        shirt_number,
+        name
+      FROM match_players
+      WHERE match_id = $1
+      ORDER BY
+        CASE team WHEN 'home' THEN 0 ELSE 1 END,
+        CASE role WHEN 'starter' THEN 0 ELSE 1 END,
+        shirt_number NULLS LAST,
+        id
+    `,
+    [matchId]
+  );
+
+  const eventsResult = await pool.query(
+    `
+      SELECT
+        event_type,
+        period,
+        minute,
+        added_time,
+        minute_label,
+        player_name,
+        player_in_name,
+        player_out_name,
+        home_score,
+        away_score,
+        raw_event_type
+      FROM match_events
+      WHERE match_id = $1
+      ORDER BY
+        CASE period
+          WHEN 'first_half' THEN 0
+          WHEN 'second_half' THEN 1
+          ELSE 2
+        END,
+        minute NULLS LAST,
+        added_time NULLS FIRST,
+        id
+    `,
+    [matchId]
+  );
+
+  return {
+    matchId,
+    players: playersResult.rows.map((row) => ({
+      fpfPlayerId: row.fpf_player_id,
+      team: row.team,
+      role: row.role,
+      shirtNumber: row.shirt_number,
+      name: row.name
+    })),
+    events: eventsResult.rows.map((row) => ({
+      type: row.event_type,
+      period: row.period,
+      minute: row.minute,
+      addedTime: row.added_time,
+      minuteLabel: row.minute_label,
+      playerName: row.player_name,
+      playerInName: row.player_in_name,
+      playerOutName: row.player_out_name,
+      homeScore: row.home_score,
+      awayScore: row.away_score,
+      rawEventType: row.raw_event_type
+    }))
+  };
+}
 export async function replaceMatchDetails(
   matchId: number,
   detail: FpfMatchDetail

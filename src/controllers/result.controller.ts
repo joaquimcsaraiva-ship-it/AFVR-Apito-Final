@@ -5,6 +5,8 @@ import {
   fetchAfvrResults
 } from "../services/afvr.service";
 import * as repository from "../repositories/result.repository";
+import * as matchDetailRepository
+  from "../repositories/match-detail.repository";
 import * as syncStatusRepository
   from "../repositories/sync-status.repository";
 import {
@@ -29,7 +31,30 @@ import {
 function sendValidationError(res: Response, message: string): void {
   res.status(400).json({ message });
 }
+export async function getPublicMatchDetails(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const matchId = Number(req.params.matchId);
 
+  if (
+    !Number.isSafeInteger(matchId) ||
+    matchId <= 0
+  ) {
+    sendValidationError(
+      res,
+      "Indique um jogo válido."
+    );
+    return;
+  }
+
+  const details =
+    await matchDetailRepository.getMatchDetails(
+      matchId
+    );
+
+  res.json(details);
+}
 export async function getByCompetition(req: Request, res: Response): Promise<void> {
   const competitionId = Number(req.query.competitionId);
   if (!Number.isInteger(competitionId) || competitionId <= 0) {

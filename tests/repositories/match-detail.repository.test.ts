@@ -19,6 +19,7 @@ jest.mock("../../src/config/database", () => ({
 import {
   findMatchIdByFpfMatchId,
   getMatchDetailCounts,
+  getMatchDetails,
   replaceMatchDetails
 } from "../../src/repositories/match-detail.repository";
 
@@ -442,5 +443,108 @@ describe("match-detail.repository", () => {
         ),
         [500]
       );
+  });
+  it("le jogadores e eventos de uma ficha existente", async () => {
+    const player = {
+      fpf_player_id: 4534238,
+      team: "home",
+      role: "starter",
+      shirt_number: 2,
+      name: "Daniel Pereira"
+    };
+
+    const event = {
+      event_type: "goal",
+      period: "second_half",
+      minute: 53,
+      added_time: null,
+      minute_label: "53'",
+      player_name: "Rogerio Martins",
+      player_in_name: null,
+      player_out_name: null,
+      home_score: 1,
+      away_score: 0,
+      raw_event_type: "/Images/icon-goal.png"
+    };
+
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [player],
+        rowCount: 1
+      })
+      .mockResolvedValueOnce({
+        rows: [event],
+        rowCount: 1
+      });
+
+    const result = await getMatchDetails(322);
+
+    expect(mockQuery).toHaveBeenCalledTimes(2);
+
+    expect(mockQuery.mock.calls[0][0])
+      .toContain("FROM match_players");
+
+    expect(mockQuery.mock.calls[1][0])
+      .toContain("FROM match_events");
+
+    expect(mockQuery.mock.calls[0][1])
+      .toEqual([322]);
+
+    expect(mockQuery.mock.calls[1][1])
+      .toEqual([322]);
+
+    expect(result).toEqual({
+      matchId: 322,
+      players: [
+        {
+          fpfPlayerId: 4534238,
+          team: "home",
+          role: "starter",
+          shirtNumber: 2,
+          name: "Daniel Pereira"
+        }
+      ],
+      events: [
+        {
+          type: "goal",
+          period: "second_half",
+          minute: 53,
+          addedTime: null,
+          minuteLabel: "53'",
+          playerName: "Rogerio Martins",
+          playerInName: null,
+          playerOutName: null,
+          homeScore: 1,
+          awayScore: 0,
+          rawEventType: "/Images/icon-goal.png"
+        }
+      ]
+    });
+  });
+  it("ordena a cronologia por parte minuto e compensacao", async () => {
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [],
+        rowCount: 0
+      })
+      .mockResolvedValueOnce({
+        rows: [],
+        rowCount: 0
+      });
+
+    await getMatchDetails(322);
+
+    const sql = mockQuery.mock.calls[1][0];
+
+    expect(sql).toContain("FROM match_events");
+    expect(sql).toContain("ORDER BY");
+
+    expect(sql).toMatch(
+      /CASE period[\s\S]*WHEN 'first_half' THEN 0[\s\S]*WHEN 'second_half' THEN 1/
+    );
+
+    expect(sql).toContain("minute NULLS LAST");
+    expect(sql).toContain("added_time NULLS FIRST");
+    expect(sql).toContain("id");
   });
 });

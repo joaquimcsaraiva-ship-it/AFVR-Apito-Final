@@ -24,7 +24,10 @@ router.get(
   "/sync-status",
   controller.getPublicSyncStatus
 );
-
+router.get(
+  "/:matchId/details",
+  controller.getPublicMatchDetails
+);
 router.get(
   "/search",
   controller.search
