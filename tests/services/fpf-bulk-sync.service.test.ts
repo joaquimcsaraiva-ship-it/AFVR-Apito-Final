@@ -7,6 +7,9 @@ const mockAuditStandings = jest.fn();
 const mockMarkSuccessfulSync = jest.fn();
 const mockReleaseFpfSyncLock = jest.fn();
 const mockTryAcquireFpfSyncLock = jest.fn();
+const mockStartSyncRun = jest.fn();
+const mockFinishSyncRun = jest.fn();
+const mockRecordFinishedSyncRun = jest.fn();
 
 jest.mock("../../src/services/fpf.service", () => ({
   listFpfCompetitions: mockListFpfCompetitions,
@@ -48,6 +51,14 @@ jest.mock(
       mockMarkSuccessfulSync
   })
 );
+jest.mock(
+  "../../src/repositories/sync-run-history.repository",
+  () => ({
+    startSyncRun: mockStartSyncRun,
+    finishSyncRun: mockFinishSyncRun,
+    recordFinishedSyncRun: mockRecordFinishedSyncRun
+  })
+);
 import {
   getFpfBulkSyncStatus,
   runFpfBulkSync
@@ -56,6 +67,13 @@ import {
 describe("fpf-bulk-sync.service", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+mockStartSyncRun.mockResolvedValue({
+  id: 501
+});
+
+mockFinishSyncRun.mockResolvedValue({});
+
+mockRecordFinishedSyncRun.mockResolvedValue({});
     mockSyncFpfMatchDetailsBulk.mockResolvedValue({
       total: 0,
       persisted: 0,
@@ -311,6 +329,28 @@ expect(mockMarkSuccessfulSync)
       matchesSaved: 2,
       failed: 0
     });
+    expect(mockStartSyncRun)
+      .toHaveBeenCalledTimes(1);
+
+    expect(mockStartSyncRun)
+      .toHaveBeenCalledWith("fpf");
+
+    expect(mockFinishSyncRun)
+      .toHaveBeenCalledTimes(1);
+
+    expect(mockFinishSyncRun)
+      .toHaveBeenCalledWith(
+        501,
+        "completed",
+        2,
+        2,
+        0,
+        null
+      );
+
+    expect(mockReleaseFpfSyncLock)
+      .toHaveBeenCalledTimes(1);
+
   });
   it("impede duas sincronizacoes FPF em simultaneo", async () => {
     const competition = {
@@ -560,4 +600,81 @@ expect(mockMarkSuccessfulSync)
       });
     }
   );
+  it("finaliza o historico quando o catalogo FPF falha", async () => {
+    mockListFpfCompetitions.mockRejectedValue(
+      new Error("Falha ao consultar catalogo FPF")
+    );
+
+    await expect(
+      runFpfBulkSync(236, 106)
+    ).rejects.toThrow(
+      "Falha ao consultar catalogo FPF"
+    );
+
+    expect(mockStartSyncRun)
+      .toHaveBeenCalledTimes(1);
+
+    expect(mockFinishSyncRun)
+      .toHaveBeenCalledTimes(1);
+
+    expect(mockFinishSyncRun)
+      .toHaveBeenCalledWith(
+        501,
+        "failed",
+        0,
+        0,
+        1,
+        "Falha ao consultar catalogo FPF"
+      );
+
+    expect(mockReleaseFpfSyncLock)
+      .toHaveBeenCalledTimes(1);
+    expect(getFpfBulkSyncStatus().state)
+      .toBe("failed");
+  });
+  it("liberta o bloqueio quando a finalizacao do historico falha", async () => {
+    mockListFpfCompetitions.mockResolvedValue([]);
+
+    mockFinishSyncRun.mockRejectedValue(
+      new Error("Falha ao finalizar historico")
+    );
+
+    await expect(
+      runFpfBulkSync(236, 106)
+    ).rejects.toThrow(
+      "Falha ao finalizar historico"
+    );
+
+    expect(mockStartSyncRun)
+      .toHaveBeenCalledTimes(1);
+
+    expect(mockFinishSyncRun)
+      .toHaveBeenCalledTimes(1);
+
+    expect(mockReleaseFpfSyncLock)
+      .toHaveBeenCalledTimes(1);
+  });
+  it("liberta o bloqueio quando a criacao do historico falha", async () => {
+    mockStartSyncRun.mockRejectedValue(
+      new Error("Falha ao iniciar historico")
+    );
+
+    await expect(
+      runFpfBulkSync(236, 106)
+    ).rejects.toThrow(
+      "Falha ao iniciar historico"
+    );
+
+    expect(mockStartSyncRun)
+      .toHaveBeenCalledTimes(1);
+
+    expect(mockFinishSyncRun)
+      .not.toHaveBeenCalled();
+
+    expect(mockListFpfCompetitions)
+      .not.toHaveBeenCalled();
+
+    expect(mockReleaseFpfSyncLock)
+      .toHaveBeenCalledTimes(1);
+  });
 });

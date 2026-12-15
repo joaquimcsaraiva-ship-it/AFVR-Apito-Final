@@ -3,6 +3,10 @@ import * as repository
 import * as syncStatusRepository
   from "../repositories/sync-status.repository";
 import {
+  startSyncRun,
+  finishSyncRun
+} from "../repositories/sync-run-history.repository";
+import {
   tryAcquireFpfSyncLock
 } from "../repositories/fpf-sync-lock.repository";
 import {
@@ -64,8 +68,16 @@ export async function runFpfBulkSync(
     );
   }
 
+  let syncRunId: number | null = null;
+  let syncRunStarted = false;
+  let syncRunFinishAttempted = false;
+
   try {
-  const competitions =
+    const syncRun = await startSyncRun("fpf");
+    syncRunId = syncRun.id;
+    syncRunStarted = true;
+
+    const competitions =
     await listFpfCompetitions(
       associationId,
       seasonId
@@ -214,7 +226,63 @@ export async function runFpfBulkSync(
       undefined;
   }
 
+  if (
+    syncRunId !== null &&
+    syncRunStarted &&
+    !syncRunFinishAttempted
+  ) {
+    syncRunFinishAttempted = true;
+
+    await finishSyncRun(
+      syncRunId,
+      fpfBulkSync.state === "completed"
+        ? "completed"
+        : "failed",
+      fpfBulkSync.competitionsSynced,
+      fpfBulkSync.matchesSaved,
+      fpfBulkSync.failed,
+      fpfBulkSync.errors.length > 0
+        ? fpfBulkSync.errors.join("; ")
+        : null
+    );
+  }
+
   return fpfBulkSync;
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Erro desconhecido na sincronizacao FPF.";
+    fpfBulkSync = {
+      state: "failed",
+      associationId,
+      seasonId,
+      total: 0,
+      completed: 0,
+      competitionsSynced: 0,
+      matchesSaved: 0,
+      failed: 1,
+      errors: [message]
+    };
+
+    if (
+      syncRunId !== null &&
+      syncRunStarted &&
+      !syncRunFinishAttempted
+    ) {
+      syncRunFinishAttempted = true;
+
+      await finishSyncRun(
+        syncRunId,
+        "failed",
+        0,
+        0,
+        1,
+        message
+      );
+    }
+
+    throw error;
   } finally {
     await syncLock.release();
   }

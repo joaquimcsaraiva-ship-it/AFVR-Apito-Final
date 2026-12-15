@@ -7,9 +7,7 @@ import {
   evaluateFpfSyncSchedule
 } from "../services/fpf-sync-schedule.service";
 import {
-  finishSyncRun,
-  recordFinishedSyncRun,
-  startSyncRun
+  recordFinishedSyncRun
 } from "../repositories/sync-run-history.repository";
 
 function readPositiveInteger(
@@ -111,27 +109,14 @@ export async function main(): Promise<void> {
     return;
   }
 
-  const syncRun =
-    await startSyncRun("fpf");
   try {
+
     const result =
       await runFpfBulkSync(
         ASSOCIATION_ID,
         SEASON_ID
       );
 
-    await finishSyncRun(
-      syncRun.id,
-      result.state === "completed"
-        ? "completed"
-        : "failed",
-      result.competitionsSynced,
-      result.matchesSaved,
-      result.failed,
-      result.errors.length > 0
-        ? result.errors.join("; ")
-        : null
-    );
     const finishedAt = new Date();
 
     console.log(
@@ -164,14 +149,13 @@ export async function main(): Promise<void> {
       message ===
       "Já existe uma sincronização FPF em curso.";
 
-    await finishSyncRun(
-      syncRun.id,
-      blocked ? "blocked" : "failed",
-      0,
-      0,
-      blocked ? 0 : 1,
-      message
-    );
+    if (blocked) {
+      await recordFinishedSyncRun(
+        "fpf",
+        "blocked",
+        message
+      );
+    }
 
     console.error(
       "FPF_AUTOMATIC_SYNC_ERROR",

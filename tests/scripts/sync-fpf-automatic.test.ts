@@ -107,7 +107,7 @@ describe("sync-fpf-automatic", () => {
     await main();
 
     expect(mockStartSyncRun)
-      .toHaveBeenCalledWith("fpf");
+      .not.toHaveBeenCalled();
 
     expect(mockRunFpfBulkSync)
       .toHaveBeenCalledWith(
@@ -116,14 +116,7 @@ describe("sync-fpf-automatic", () => {
       );
 
     expect(mockFinishSyncRun)
-      .toHaveBeenCalledWith(
-        501,
-        "completed",
-        2,
-        4,
-        0,
-        null
-      );
+      .not.toHaveBeenCalled();
   });
   test("regista failed quando a sincronizacao devolve falha", async () => {
     mockEvaluateFpfSyncSchedule.mockReturnValue({
@@ -151,14 +144,7 @@ describe("sync-fpf-automatic", () => {
     await main();
 
     expect(mockFinishSyncRun)
-      .toHaveBeenCalledWith(
-        501,
-        "failed",
-        2,
-        5,
-        1,
-        "Falha de teste"
-      );
+      .not.toHaveBeenCalled();
 
     expect(process.exitCode)
       .toBe(1);
@@ -183,16 +169,15 @@ describe("sync-fpf-automatic", () => {
 
     await main();
 
-    expect(mockFinishSyncRun)
+    expect(mockRecordFinishedSyncRun)
       .toHaveBeenCalledWith(
-        501,
+        "fpf",
         "blocked",
-        0,
-        0,
-        0,
         "Já existe uma sincronização FPF em curso noutro processo."
       );
 
+    expect(mockFinishSyncRun)
+      .not.toHaveBeenCalled();
     expect(process.exitCode)
       .toBe(1);
   });
