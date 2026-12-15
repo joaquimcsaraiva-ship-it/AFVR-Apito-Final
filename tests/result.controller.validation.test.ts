@@ -1,3 +1,6 @@
+jest.mock("../src/services/fpf.service", () => ({
+  listFpfCompetitions: jest.fn().mockResolvedValue([])
+}));
 import request from "supertest";
 import app from "../src/app";
 import pool from "../src/config/database";
