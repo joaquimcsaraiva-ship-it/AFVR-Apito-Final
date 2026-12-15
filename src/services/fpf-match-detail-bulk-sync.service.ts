@@ -6,6 +6,10 @@ import {
   syncFpfMatchDetail
 } from "./fpf-match-detail-sync.service";
 
+import {
+  checkFpfMatchDetailEligibility
+} from "./fpf-match-detail-eligibility.service";
+
 export interface FpfMatchDetailBulkFailure {
   fpfMatchId: number;
   message: string;
@@ -30,6 +34,16 @@ export async function syncFpfMatchDetailsBulk(
 
   for (const match of matches) {
     try {
+      const eligibility =
+        await checkFpfMatchDetailEligibility(
+          match
+        );
+
+      if (!eligibility.eligible) {
+        skipped += 1;
+        continue;
+      }
+
       const result =
         await syncFpfMatchDetail(match);
 

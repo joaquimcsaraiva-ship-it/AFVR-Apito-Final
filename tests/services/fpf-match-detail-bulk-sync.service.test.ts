@@ -1,4 +1,5 @@
 const mockSyncFpfMatchDetail = jest.fn();
+const mockCheckFpfMatchDetailEligibility = jest.fn();
 
 jest.mock(
   "../../src/services/fpf-match-detail-sync.service",
@@ -8,6 +9,13 @@ jest.mock(
   })
 );
 
+jest.mock(
+  "../../src/services/fpf-match-detail-eligibility.service",
+  () => ({
+    checkFpfMatchDetailEligibility:
+      mockCheckFpfMatchDetailEligibility
+  })
+);
 import {
   syncFpfMatchDetailsBulk
 } from "../../src/services/fpf-match-detail-bulk-sync.service";
@@ -71,6 +79,29 @@ describe(
             status: "played"
           }
         ];
+
+mockCheckFpfMatchDetailEligibility
+  .mockResolvedValueOnce({
+    eligible: true,
+    reason: "missing_details",
+    matchId: 322,
+    players: 0,
+    events: 0
+  })
+  .mockResolvedValueOnce({
+    eligible: true,
+    reason: "missing_details",
+    matchId: 400,
+    players: 0,
+    events: 0
+  })
+  .mockResolvedValueOnce({
+    eligible: true,
+    reason: "missing_details",
+    matchId: 500,
+    players: 0,
+    events: 0
+  });
 
         mockSyncFpfMatchDetail
           .mockResolvedValueOnce({
@@ -156,6 +187,21 @@ describe(
           status: "played"
         }
       ];
+      mockCheckFpfMatchDetailEligibility
+        .mockResolvedValueOnce({
+          eligible: true,
+          reason: "missing_details",
+          matchId: 600,
+          players: 0,
+          events: 0
+        })
+        .mockResolvedValueOnce({
+          eligible: true,
+          reason: "missing_details",
+          matchId: 500,
+          players: 0,
+          events: 0
+        });
 
       mockSyncFpfMatchDetail
         .mockRejectedValueOnce(
@@ -197,6 +243,105 @@ describe(
               "Erro na primeira ficha"
           }
         ]
+      });
+    }
+  );
+  it(
+    "consulta elegibilidade antes de sincronizar detalhes",
+    async () => {
+      const matches: FpfMatch[] = [
+        {
+          fpfMatchId: 2586317,
+          detailsUrl: "https://fpf.test/match/2586317",
+          homeTeam: "Equipa A",
+          awayTeam: "Equipa B",
+          phaseName: null,
+          groupName: null,
+          playedAt: "2026-12-14T15:00:00.000Z",
+          venue: null,
+          homeScore: 2,
+          awayScore: 1,
+          status: "played"
+        },
+        {
+          fpfMatchId: 2000001,
+          detailsUrl: "https://fpf.test/match/2000001",
+          homeTeam: "Equipa C",
+          awayTeam: "Equipa D",
+          phaseName: null,
+          groupName: null,
+          playedAt: "2026-12-14T16:00:00.000Z",
+          venue: null,
+          homeScore: 1,
+          awayScore: 0,
+          status: "played"
+        },
+        {
+          fpfMatchId: 2000002,
+          detailsUrl: "https://fpf.test/match/2000002",
+          homeTeam: "Equipa E",
+          awayTeam: "Equipa F",
+          phaseName: null,
+          groupName: null,
+          playedAt: "2026-12-20T15:00:00.000Z",
+          venue: null,
+          homeScore: null,
+          awayScore: null,
+          status: "scheduled"
+        }
+      ];
+
+      mockCheckFpfMatchDetailEligibility
+        .mockResolvedValueOnce({
+          eligible: true,
+          reason: "missing_details",
+          matchId: 322,
+          players: 0,
+          events: 0
+        })
+        .mockResolvedValueOnce({
+          eligible: false,
+          reason: "details_already_present",
+          matchId: 400,
+          players: 35,
+          events: 20
+        })
+        .mockResolvedValueOnce({
+          eligible: false,
+          reason: "not_played"
+        });
+
+      mockSyncFpfMatchDetail
+        .mockResolvedValueOnce({
+          matchId: 322,
+          fpfMatchId: 2586317,
+          playersSaved: 35,
+          eventsSaved: 20
+        });
+
+      const result =
+        await syncFpfMatchDetailsBulk(
+          matches
+        );
+
+      expect(
+        mockCheckFpfMatchDetailEligibility
+      ).toHaveBeenCalledTimes(3);
+
+      expect(mockSyncFpfMatchDetail)
+        .toHaveBeenCalledTimes(1);
+
+      expect(mockSyncFpfMatchDetail)
+        .toHaveBeenCalledWith(
+          matches[0]
+        );
+
+      expect(result).toEqual({
+        total: 3,
+        persisted: 1,
+        skipped: 2,
+        failed: 0,
+        failures: []
       });
     }
   );
