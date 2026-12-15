@@ -8,10 +8,10 @@ import {
   resolveMatch
 } from "../services/conflict-resolution.service";
 
-const APPLY =
-  process.argv.includes("--apply");
-
-async function main(): Promise<void> {
+export async function auditConflicts(
+  apply = false
+): Promise<void> {
+  const APPLY = apply;
   const client =
     await pool.connect();
 
@@ -63,8 +63,13 @@ async function main(): Promise<void> {
         );
 
       const conflictRemains =
-        resolution?.conflictDetected ?? false;
-
+        resolution === null ||
+        resolution.conflictDetected ||
+        !["fpf", "afvr"].includes(
+          resolution.officialSource ?? ""
+        ) ||
+        resolution.homeScore === null ||
+        resolution.awayScore === null;
       const action =
         conflictRemains
           ? "KEEP_CONFLICT"
@@ -188,13 +193,15 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch(error => {
-  console.error(
-    "CONFLICT_RECONCILIATION_ERROR",
-    error instanceof Error
-      ? error.stack ?? error.message
-      : error
-  );
+if (require.main === module) {
+  auditConflicts(process.argv.includes("--apply")).catch(error => {
+    console.error(
+      "CONFLICT_RECONCILIATION_ERROR",
+      error instanceof Error
+        ? error.stack ?? error.message
+        : error
+    );
 
-  process.exitCode = 1;
-});
+    process.exitCode = 1;
+  });
+}
