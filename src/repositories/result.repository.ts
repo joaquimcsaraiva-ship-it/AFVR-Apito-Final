@@ -1457,9 +1457,14 @@ WHERE id = $1
 export async function removePlaceholderMatches(): Promise<void> {
   await pool.query(`
     DELETE FROM matches
-    WHERE
-      LOWER(home_team) LIKE '%iniciado%'
-      OR LOWER(away_team) LIKE '%iniciado%'
+    WHERE source = 'fpf'
+      AND status = 'scheduled'
+      AND home_score IS NULL
+      AND away_score IS NULL
+      AND (
+        LOWER(home_team) LIKE '%iniciado%'
+        OR LOWER(away_team) LIKE '%iniciado%'
+      )
   `);
 }
 export async function syncAfvrResults(

@@ -2263,3 +2263,23 @@ test(
       .toHaveBeenCalledWith("COMMIT");
   }
 );
+it("remove apenas placeholders FPF sem resultados", async () => {
+  mockQuery.mockResolvedValue({
+    rows: [],
+    rowCount: 0
+  });
+
+  await repository.removePlaceholderMatches();
+
+  expect(mockQuery).toHaveBeenCalledTimes(1);
+
+  const sql = mockQuery.mock.calls[0][0] as string;
+
+  expect(sql).toContain("DELETE FROM matches");
+  expect(sql).toContain("source = 'fpf'");
+  expect(sql).toContain("status = 'scheduled'");
+  expect(sql).toContain("home_score IS NULL");
+  expect(sql).toContain("away_score IS NULL");
+  expect(sql).toContain("LOWER(home_team) LIKE '%iniciado%'");
+  expect(sql).toContain("LOWER(away_team) LIKE '%iniciado%'");
+});
