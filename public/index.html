@@ -602,7 +602,13 @@ align-items: stretch;
   text-transform: uppercase;
   letter-spacing: .05em;
 }
-
+.favorite-next-competition {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
 .favorite-next-match {
   color: var(--ink);
   font-size: 12px;
@@ -2046,6 +2052,12 @@ const teamMatches =
               timeStyle: "short"
             });
 
+        const matchCompetition =
+          state.competitions.find(
+            competition =>
+              Number(competition.id) ===
+              Number(nextMatch.competitionId)
+          );
         return `
           <a class="favorite-team-link" href="${teamUrl}">
             <div class="favorite-team-title">
@@ -2056,6 +2068,16 @@ const teamMatches =
             <div class="favorite-next-label">
               Próximo jogo
             </div>
+
+            ${
+              matchCompetition
+                ? `
+                  <div class="favorite-next-competition">
+                    ${escapeHtml(matchCompetition.name)}
+                  </div>
+                `
+                : ""
+            }
 
             <div class="favorite-next-match">
   ${renderTeamWithLogo(nextMatch.homeTeam)}

@@ -787,6 +787,8 @@ tbody tr:hover {
   border-color: #facc15;
 }
 
+}
+
 @media (max-width: 680px) {
   .team-context {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -803,6 +805,7 @@ tbody tr:hover {
   .team-favorite-button {
     width: 100%;
   }
+}
 
 .team-competition {
   display: flex;
@@ -921,6 +924,8 @@ tbody tr:hover {
   text-align: center;
 }
 
+}
+
 /* ===== TEAM STANDINGS ===== */
 
 .team-standing-card {
@@ -1005,6 +1010,7 @@ tbody tr:hover {
   .team-standing-stats {
     grid-template-columns: repeat(3, 1fr);
   }
+}
 
 @media (max-width: 480px) {
   #teamStats {
