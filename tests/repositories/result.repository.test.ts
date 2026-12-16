@@ -1606,6 +1606,129 @@ it("atualiza jogo FPF agendado com resultado manual sem criar duplicado", async 
 
   expect(insertedMatch).toBeUndefined();
 });
+  it("reconhece jogo FPF com origem manual sem criar duplicado", async () => {
+    const existingMatch = {
+      id: 444,
+      competition_id: 6,
+      external_id: "fpf:4257471646",
+      home_team: "Atei Fc",
+      away_team: "Sc Régua",
+      phase_name: null,
+      group_name: null,
+      played_at: new Date("2026-12-13T15:00:00.000Z"),
+      venue: "Campo do Pombal",
+      home_score: null,
+      away_score: null,
+      status: "scheduled",
+      source: "manual",
+      updated_at: new Date("2026-12-13T18:16:32.000Z"),
+      official_source: "facebook",
+      verification_status: "pending",
+      conflict_detected: false,
+      conflict_reasons: []
+    };
+    mockClientQuery.mockImplementation(
+      async (sql: string) => {
+        if (
+          sql === "BEGIN" ||
+          sql === "COMMIT" ||
+          sql === "ROLLBACK"
+        ) {
+          return { rows: [], rowCount: 0 };
+        }
+
+        if (
+          sql.includes("FROM competitions") &&
+          sql.includes("fpf_competition_id")
+        ) {
+          return {
+            rows: [{
+              id: 6,
+              name: "Campeonato Teste",
+              fpf_competition_id: 30614
+            }],
+            rowCount: 1
+          };
+        }
+        if (
+          sql.includes("FROM matches") &&
+          sql.includes("source = 'manual'") &&
+          sql.includes("played_at IS NOT NULL")
+        ) {
+          return {
+            rows: [existingMatch],
+            rowCount: 1
+          };
+        }
+        if (
+          sql.includes("FROM matches") &&
+          sql.includes("DATE(played_at)") &&
+          sql.includes("external_id LIKE 'fpf:%'")
+        ) {
+          return {
+            rows: [existingMatch],
+            rowCount: 1
+          };
+        }
+
+        return { rows: [], rowCount: 0 };
+      }
+    );
+    await repository.syncFpfResults(
+      236,
+      {
+        fpfCompetitionId: 30614,
+        seasonId: 106,
+        season: "2026/2027",
+        name: "Campeonato Teste",
+        sport: "football",
+        detailsUrl: "https://example.test/competition"
+      },
+      [
+        {
+          fpfMatchId: 4257471646,
+          homeTeam: "Atei Fc",
+          awayTeam: "Sc Régua",
+          phaseName: null,
+          groupName: null,
+          playedAt: "2026-12-13T15:00:00.000Z",
+          venue: "Campo do Pombal",
+          homeScore: null,
+          awayScore: null,
+          status: "scheduled"
+        }
+      ]
+    );
+    const insertedMatch =
+      mockClientQuery.mock.calls.find(
+        ([sql]) =>
+          typeof sql === "string" &&
+          sql.includes("INSERT INTO matches")
+      );
+
+    expect(insertedMatch).toBeUndefined();
+    const updatedMatch =
+      mockClientQuery.mock.calls.find(
+        ([sql]) =>
+          typeof sql === "string" &&
+          sql.includes("UPDATE matches") &&
+          sql.includes("WHERE id = $12")
+      );
+
+    expect(updatedMatch).toBeDefined();
+    expect(updatedMatch?.[1]?.[11]).toBe(444);
+    const savedFpfSource =
+      mockClientQuery.mock.calls.find(
+        ([sql, params]) =>
+          typeof sql === "string" &&
+          sql.includes("INSERT INTO match_sources") &&
+          params?.[0] === 444 &&
+          params?.[1] === "fpf"
+      );
+
+    expect(savedFpfSource).toBeDefined();
+  });
+
   it("resolve fonte manual na mesma transacao", async () => {
     const savedMatch = {
       id: 9002,
