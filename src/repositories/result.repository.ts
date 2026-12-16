@@ -761,9 +761,8 @@ for (const match of matches) {
       manualMatch!.status === "played" &&
       manualMatch!.home_score !== null &&
       manualMatch!.away_score !== null &&
-      match.status === "scheduled" &&
-      match.homeScore === null &&
-      match.awayScore === null;
+      (match.homeScore === null ||
+       match.awayScore === null);
 
     if (preserveManualResult) {
       console.warn(

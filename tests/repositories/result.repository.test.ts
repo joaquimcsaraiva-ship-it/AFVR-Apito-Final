@@ -389,7 +389,88 @@ const destructiveManualUpdate =
 expect(destructiveManualUpdate)
   .toBeUndefined();
   });
+it("preserva resultado manual quando FPF devolve played sem golos", async () => {
+  mockQuery.mockResolvedValue({ rows: [], rowCount: 0 });
 
+  mockClientQuery.mockImplementation(async (sql: string) => {
+    if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") {
+      return { rows: [], rowCount: 0 };
+    }
+
+    if (
+      sql.includes("FROM competitions") &&
+      sql.includes("fpf_competition_id")
+    ) {
+      return {
+        rows: [{
+          id: 10,
+          name: "Sub-12 Futebol 9",
+          fpf_competition_id: 30614
+        }],
+        rowCount: 1
+      };
+    }
+
+    if (sql.includes("UPDATE competitions")) {
+      return { rows: [], rowCount: 1 };
+    }
+
+    if (
+      sql.includes("FROM matches") &&
+      sql.includes("source = 'manual'")
+    ) {
+      return {
+        rows: [{
+          id: 200,
+          home_team: 'Abambres Sc "A"',
+          away_team: "Sc Mesao Frio",
+          played_at: new Date("2026-11-28T10:30:00.000Z"),
+          status: "played",
+          home_score: 2,
+          away_score: 1
+        }],
+        rowCount: 1
+      };
+    }
+
+    return { rows: [], rowCount: 0 };
+  });
+
+  await repository.syncFpfResults(
+    236,
+    {
+      fpfCompetitionId: 30614,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Sub-12 Futebol 9",
+      sport: "football",
+      detailsUrl: "https://example.test"
+    },
+    [{
+      fpfMatchId: 2709319,
+      homeTeam: 'Abambres Sc "A"',
+      awayTeam: "Sc Mesao Frio",
+      phaseName: null,
+      groupName: "Zona Sul",
+      playedAt: "2026-11-28T00:00:00.000Z",
+      venue: null,
+      homeScore: null,
+      awayScore: null,
+      status: "played"
+    }]
+  );
+
+  const destructiveManualUpdate =
+    mockClientQuery.mock.calls.find(([sql, params]) =>
+      typeof sql === "string" &&
+      sql.includes("UPDATE matches") &&
+      sql.includes("home_score = $8") &&
+      sql.includes("WHERE id = $12") &&
+      params?.[11] === 200
+    );
+
+  expect(destructiveManualUpdate).toBeUndefined();
+});
 it("atualiza match_sources no ramo existingByExternalId", async () => {
   mockQuery.mockResolvedValue({
     rows: []
