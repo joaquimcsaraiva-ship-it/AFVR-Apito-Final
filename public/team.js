@@ -388,7 +388,7 @@ const contextCompetitionCount =
 
 teamContext.innerHTML = `
   <div class="team-context-item">
-    <strong>${contextAgeGroup}</strong>
+    <strong>${escapeHtml(contextAgeGroup)}</strong>
     <span>Escalão</span>
   </div>
 
@@ -428,10 +428,10 @@ ageGroupFilter.innerHTML = `
     ${availableAgeGroups
   .map(ageGroup => `
     <option
-      value="${ageGroup}"
+      value="${escapeHtml(ageGroup)}"
       ${ageGroup === selectedAgeGroup ? "selected" : ""}
     >
-      ${ageGroup}
+      ${escapeHtml(ageGroup)}
     </option>
   `)
   .join("")}
