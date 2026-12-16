@@ -515,11 +515,7 @@ const teamGroups = [
       .flatMap(({ rows }) =>
         rows
           .filter(standing =>
-            standing.teamName
-              ?.toLocaleLowerCase("pt-PT")
-              .includes(
-                teamName.toLocaleLowerCase("pt-PT")
-              )
+            isSameTeam(standing.teamName, teamName)
           )
           .map(standing =>
             String(standing.groupName || "").trim()
@@ -534,7 +530,7 @@ if (teamGroups.length) {
     "beforeend",
     `
       <div class="team-context-item">
-        <strong>${teamGroups.join(" · ")}</strong>
+        <strong>${escapeHtml(teamGroups.join(" · "))}</strong>
         <span>Série</span>
       </div>
     `
@@ -600,18 +596,18 @@ teamStandings.innerHTML =
 
             <div>
               <strong>
-                ${standing.teamName}
+                ${escapeHtml(standing.teamName)}
               </strong>
 
               <span>
-                ${standing.competition.name}
+                ${escapeHtml(standing.competition.name)}
               </span>
 
               ${
                 standing.groupName
                   ? `
                       <span>
-                        ${standing.groupName}
+                        ${escapeHtml(standing.groupName)}
                       </span>
                     `
                   : ""
@@ -788,13 +784,13 @@ const competitionGoalDifference =
                 </span>
 
                 <strong>
-                  ${competition.name}
+                  ${escapeHtml(competition.name)}
                 </strong>
 
                 <div class="team-competition-meta">
                   ${details
                     .map(detail => `
-                      <span>${detail}</span>
+                      <span>${escapeHtml(detail)}</span>
                     `)
                     .join("")}
                 </div>
