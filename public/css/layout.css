@@ -435,7 +435,7 @@ tbody tr:hover {
 
 .team-with-logo > span {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .team-header p {
   margin: 0;
@@ -745,6 +745,7 @@ tbody tr:hover {
 }
   .team-match {
     padding: 12px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 .team-header-content {
   display: flex;
