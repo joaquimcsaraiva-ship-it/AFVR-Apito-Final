@@ -29,7 +29,7 @@ import type {
 
 describe("match-detail.repository", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
     mockConnect.mockResolvedValue(mockClient);
   });
 
@@ -75,7 +75,12 @@ describe("match-detail.repository", () => {
         rowCount: 1,
         rows: [{ id: 123 }]
       })
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ events: "0" }]
+      })
       .mockResolvedValueOnce({})
+
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({})
@@ -109,27 +114,27 @@ describe("match-detail.repository", () => {
 
     expect(mockQuery)
       .toHaveBeenNthCalledWith(
-        3,
+        4,
         "DELETE FROM match_events WHERE match_id = $1",
         [123]
       );
 
     expect(mockQuery)
       .toHaveBeenNthCalledWith(
-        4,
+        5,
         "DELETE FROM match_players WHERE match_id = $1",
         [123]
       );
 
-    expect(mockQuery.mock.calls[4][0])
+    expect(mockQuery.mock.calls[5][0])
       .toContain("INSERT INTO match_players");
 
-    expect(mockQuery.mock.calls[5][0])
+    expect(mockQuery.mock.calls[6][0])
       .toContain("INSERT INTO match_events");
 
     expect(mockQuery)
       .toHaveBeenNthCalledWith(
-        7,
+        8,
         "COMMIT"
       );
 
@@ -228,12 +233,17 @@ describe("match-detail.repository", () => {
         rowCount: 1,
         rows: [{ id: 321 }]
       })
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ events: "0" }]
+      })
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({})
       .mockRejectedValueOnce(
         new Error("Falha no INSERT")
       )
       .mockResolvedValueOnce({});
+
 
     await expect(
       replaceMatchDetails(321, detail)
@@ -250,12 +260,12 @@ describe("match-detail.repository", () => {
     expect(mockQuery.mock.calls[1][0])
       .toContain("FOR UPDATE");
 
-    expect(mockQuery.mock.calls[4][0])
+    expect(mockQuery.mock.calls[5][0])
       .toContain("INSERT INTO match_players");
 
     expect(mockQuery)
       .toHaveBeenNthCalledWith(
-        6,
+        7,
         "ROLLBACK"
       );
 
@@ -310,6 +320,10 @@ describe("match-detail.repository", () => {
         rowCount: 1,
         rows: [{ id: 456 }]
       })
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ events: "0" }]
+      })
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({})
@@ -330,15 +344,15 @@ describe("match-detail.repository", () => {
         "BEGIN"
       );
 
-    expect(mockQuery.mock.calls[4][0])
+    expect(mockQuery.mock.calls[5][0])
       .toContain("INSERT INTO match_players");
 
-    expect(mockQuery.mock.calls[5][0])
+    expect(mockQuery.mock.calls[6][0])
       .toContain("INSERT INTO match_events");
 
     expect(mockQuery)
       .toHaveBeenNthCalledWith(
-        7,
+        8,
         "ROLLBACK"
       );
 
@@ -547,4 +561,73 @@ describe("match-detail.repository", () => {
     expect(sql).toContain("added_time NULLS FIRST");
     expect(sql).toContain("id");
   });
+  it(
+    "impede regressao de acontecimentos dentro da transacao",
+    async () => {
+      const detail: FpfMatchDetail = {
+        homeTeam: "Equipa Casa",
+        awayTeam: "Equipa Visitante",
+        homeFpfClubId: 1,
+        awayFpfClubId: 2,
+        homeScore: 1,
+        awayScore: 1,
+        playedAtText: "14-12-2026 15:00",
+        venue: "Campo de Teste",
+        players: [
+          {
+            fpfPlayerId: 1001,
+            team: "home",
+            role: "starter",
+            shirtNumber: 9,
+            name: "Jogador Teste"
+          }
+        ],
+        events: []
+      };
+
+      mockQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rowCount: 1,
+          rows: [{ id: 322 }]
+        })
+        .mockResolvedValueOnce({
+          rows: [{ events: 12 }],
+          rowCount: 1
+        })
+        .mockResolvedValueOnce({});
+
+      await expect(
+        replaceMatchDetails(322, detail)
+      ).rejects.toThrow(
+        "Ficha FPF incompleta"
+      );
+
+      expect(mockQuery.mock.calls[1][0])
+        .toContain("FOR UPDATE");
+
+      expect(mockQuery.mock.calls[2][0])
+        .toContain("match_events");
+
+      expect(
+        mockQuery.mock.calls.some(
+          ([sql]) =>
+            typeof sql === "string" &&
+            (
+              sql.includes("DELETE FROM match_events") ||
+              sql.includes("DELETE FROM match_players")
+            )
+        )
+      ).toBe(false);
+
+      expect(mockQuery)
+        .toHaveBeenCalledWith("ROLLBACK");
+
+      expect(mockQuery)
+        .not.toHaveBeenCalledWith("COMMIT");
+
+      expect(mockRelease)
+        .toHaveBeenCalledTimes(1);
+    }
+  );
 });

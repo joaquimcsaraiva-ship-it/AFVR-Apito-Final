@@ -144,6 +144,30 @@ export async function listByCompetition(
 
   return result.rows.map(mapMatch);
 }
+export async function getMatchById(
+  matchId: number
+): Promise<MatchResult | null> {
+  const result = await pool.query(
+    `
+      SELECT
+        m.*,
+        ms.source_url
+      FROM matches m
+      LEFT JOIN match_sources ms
+        ON ms.match_id = m.id
+       AND ms.source = m.official_source
+      WHERE m.id = $1
+      LIMIT 1
+    `,
+    [matchId]
+  );
+
+  if (!result.rows.length) {
+    return null;
+  }
+
+  return mapMatch(result.rows[0]);
+}
 export async function searchMatches(
   query: string
 ): Promise<MatchResult[]> {

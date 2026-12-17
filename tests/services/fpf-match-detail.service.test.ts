@@ -78,6 +78,12 @@ events: [
 
       mockFindMatchIdByFpfMatchId
         .mockResolvedValue(322);
+      mockReplaceMatchDetails
+        .mockRejectedValue(
+          new Error(
+            "Ficha FPF incompleta: acontecimentos existentes seriam eliminados."
+          )
+        );
 
       mockReplaceMatchDetails
         .mockResolvedValue({
@@ -291,6 +297,108 @@ events: [
         fpfMatchId: 2586317,
         playersSaved: 35,
         eventsSaved: 20
+      });
+    }
+  );
+  it(
+    "nao substitui acontecimentos existentes por uma ficha sem eventos",
+    async () => {
+      const detail = {
+        homeTeam: "Equipa Casa",
+        awayTeam: "Equipa Visitante",
+        homeFpfClubId: 1,
+        awayFpfClubId: 2,
+        homeScore: 2,
+        awayScore: 1,
+        playedAtText: "14-12-2026 15:00",
+        venue: "Campo de Teste",
+        players: [
+          {
+            fpfPlayerId: 1001,
+            team: "home" as const,
+            role: "starter" as const,
+            shirtNumber: 9,
+            name: "Jogador Teste"
+          }
+        ],
+        events: []
+      };
+
+      mockFindMatchIdByFpfMatchId
+        .mockResolvedValue(322);
+      mockReplaceMatchDetails
+        .mockRejectedValue(
+          new Error(
+            "Ficha FPF incompleta: acontecimentos existentes seriam eliminados."
+          )
+        );
+      await expect(
+        persistParsedFpfMatchDetail(
+          2586317,
+          detail
+        )
+      ).rejects.toThrow(
+        "Ficha FPF incompleta"
+      );
+
+            expect(mockReplaceMatchDetails)
+        .toHaveBeenCalledWith(
+          322,
+          detail
+        );
+    }
+  );
+  it(
+    "permite primeira gravacao de ficha sem acontecimentos",
+    async () => {
+      const detail: FpfMatchDetail = {
+        homeTeam: "Equipa Casa",
+        awayTeam: "Equipa Visitante",
+        homeFpfClubId: 1,
+        awayFpfClubId: 2,
+        homeScore: 0,
+        awayScore: 0,
+        playedAtText: "14-12-2026 15:00",
+        venue: "Campo de Teste",
+        players: [
+          {
+            fpfPlayerId: 1001,
+            team: "home",
+            role: "starter",
+            shirtNumber: 9,
+            name: "Jogador Teste"
+          }
+        ],
+        events: []
+      };
+
+      mockFindMatchIdByFpfMatchId
+        .mockResolvedValue(322);
+
+      mockReplaceMatchDetails
+        .mockResolvedValue({
+          matchId: 322,
+          playersSaved: 1,
+          eventsSaved: 0
+        });
+
+      const result =
+        await persistParsedFpfMatchDetail(
+          2586317,
+          detail
+        );
+
+      expect(mockReplaceMatchDetails)
+        .toHaveBeenCalledWith(
+          322,
+          detail
+        );
+
+      expect(result).toEqual({
+        matchId: 322,
+        fpfMatchId: 2586317,
+        playersSaved: 1,
+        eventsSaved: 0
       });
     }
   );

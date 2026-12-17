@@ -1451,6 +1451,16 @@ table {
       <option value="">Selecione uma competição</option>
     </select>
   </div>
+<div class="form-row">
+  <label for="resultSearch">Pesquisar clube</label>
+  <input
+    class="field"
+    id="resultSearch"
+    type="search"
+    placeholder="Ex.: SC Mesão Frio ou Pedras Salgadas"
+    autocomplete="off"
+  >
+</div>
 </section>
         <section class="panel result-panel" data-management-only hidden>
           <div class="panel-head"><div><h2 class="panel-title">Sincronizar com a FPF</h2><p class="panel-help">Escolha uma competição do catálogo e atualize os seus jogos e resultados.</p></div><span class="source-tag">FPF · A.F. Vila Real</span></div>
@@ -1802,6 +1812,7 @@ table {
         <section class="panel result-panel">
           <div class="panel-head"><div><h2 class="panel-title">Jogos da competição</h2><p class="panel-help">Consulte jogos agendados e resultados registados.</p></div><button class="button button-quiet" id="refreshResults" type="button">Atualizar</button></div>
           <div id="resultsList"><div class="loading">Selecione uma competição para ver os jogos.</div></div>
+
           <div class="footer" id="resultsFooter">Fonte identificada em cada registo: FPF ou manual.</div>
         </section>
       </section>

@@ -183,6 +183,28 @@ export async function replaceMatchDetails(
         `O jogo ${matchId} não existe.`
       );
     }
+    const existingEvents = await client.query<{
+      events: string;
+    }>(
+      `
+        SELECT COUNT(*) AS events
+        FROM match_events
+        WHERE match_id = $1
+      `,
+      [matchId]
+    );
+
+    const existingEventCount =
+      Number(existingEvents.rows[0]?.events ?? 0);
+
+    if (
+      existingEventCount > 0 &&
+      detail.events.length === 0
+    ) {
+      throw new Error(
+        "Ficha FPF incompleta: acontecimentos existentes seriam eliminados."
+      );
+    }
     await client.query(
       "DELETE FROM match_events WHERE match_id = $1",
       [matchId]

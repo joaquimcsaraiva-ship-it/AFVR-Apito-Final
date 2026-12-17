@@ -42,6 +42,15 @@ app.get("/team", (_req, res) => {
     )
   );
 });
+app.get("/match", (_req, res) => {
+  res.sendFile(
+    path.join(
+      process.cwd(),
+      "public",
+      "match.html"
+    )
+  );
+});
 app.get("/privacy", (_req, res) => {
   res.sendFile(
     path.join(

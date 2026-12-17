@@ -33,6 +33,10 @@ router.get(
   controller.search
 );
 router.get("/", controller.getByCompetition);
+router.get(
+  "/:matchId",
+  controller.getById
+);
 router.get("/standings", controller.getStandings);
 
 router.get("/fpf/competitions", controller.getFpfCompetitions);

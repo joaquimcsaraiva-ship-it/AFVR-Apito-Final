@@ -4,10 +4,15 @@
   const $ = (selector) => document.querySelector(selector);
   const state = { competitions: [], matches: [], uploadRows: [] };
 
-const searchTerm =
+let searchTerm =
   new URLSearchParams(
     window.location.search
   ).get("search");
+const resultSearchInput = $("#resultSearch");
+
+if (resultSearchInput) {
+  resultSearchInput.value = searchTerm ?? "";
+}
 const normalizeSearchText = (value) =>
   String(value ?? "")
     .normalize("NFD")
@@ -181,7 +186,21 @@ ${
     ? '<span class="result-tbd">Por jogar</span>'
     : `<span class="result-score">${escapeHtml(match.homeScore)} – ${escapeHtml(match.awayScore)}</span>`
 }
-
+${
+  match.status === "played" &&
+  Number.isSafeInteger(Number(match.id)) &&
+  Number(match.id) > 0
+    ? `
+      <button
+        type="button"
+        class="button button-quiet match-details-button"
+        data-match-id="${escapeHtml(match.id)}"
+      >
+        Ficha de jogo
+      </button>
+    `
+    : ""
+}
 ${(() => {
   const sourceDisplay =
     getSourceDisplay(match);
@@ -293,7 +312,7 @@ const playedMatches = filteredMatches
     (a, b) =>
       new Date(b.playedAt) - new Date(a.playedAt)
   )
-  .slice(0, 10);
+  .slice(0, searchTerm ? undefined : 10);
 
 const allUpcomingMatches = filteredMatches
   .filter(match =>
@@ -900,6 +919,40 @@ if (hasExistingScore) {
 details.hidden = false;
   }
 );
+$("#resultsList").addEventListener("click", (event) => {
+  const button = event.target.closest(".match-details-button");
+
+  if (!button) return;
+
+  const matchId = Number(button.dataset.matchId);
+
+  if (!Number.isSafeInteger(matchId) || matchId <= 0) {
+    return;
+  }
+
+  window.location.href = `/match?id=${encodeURIComponent(matchId)}`;
+});
+
+let resultSearchTimer;
+
+$("#resultSearch")?.addEventListener("input", (event) => {
+  clearTimeout(resultSearchTimer);
+
+  resultSearchTimer = setTimeout(() => {
+    searchTerm = event.target.value.trim();
+
+    const url = new URL(window.location.href);
+
+    if (searchTerm) {
+      url.searchParams.set("search", searchTerm);
+    } else {
+      url.searchParams.delete("search");
+    }
+
+    window.history.replaceState({}, "", url);
+    void loadMatches();
+  }, 350);
+});
   $("#resultCompetition").addEventListener("change", loadMatches);
   $("#refreshResults")
   .addEventListener(

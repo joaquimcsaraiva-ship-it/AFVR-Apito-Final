@@ -55,6 +55,35 @@ export async function getPublicMatchDetails(
 
   res.json(details);
 }
+export async function getById(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const matchId = Number(req.params.matchId);
+
+  if (
+    !Number.isSafeInteger(matchId) ||
+    matchId <= 0
+  ) {
+    sendValidationError(
+      res,
+      "Indique um jogo válido."
+    );
+    return;
+  }
+
+  const match =
+    await repository.getMatchById(matchId);
+
+  if (!match) {
+    res.status(404).json({
+      message: "Jogo não encontrado."
+    });
+    return;
+  }
+
+  res.json(match);
+}
 export async function getByCompetition(req: Request, res: Response): Promise<void> {
   const competitionId = Number(req.query.competitionId);
   if (!Number.isInteger(competitionId) || competitionId <= 0) {
