@@ -583,9 +583,12 @@ function renderStandings(rows) {
     
 rows = rows.map((row, index) => ({
   ...row,
-  position: index + 1,
+  position: Number.isInteger(row.position) && row.position > 0
+    ? row.position
+    : index + 1,
   team: row.teamName
 }));
+
 const groups = new Map();
     for (const row of rows) {
       const name = row.groupName || "";

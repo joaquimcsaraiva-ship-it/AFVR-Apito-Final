@@ -1,5 +1,5 @@
 export interface StandingPositionInput {
-  groupName: string;
+  groupName: string | null;
   teamName: string;
   points: number;
 }
@@ -7,7 +7,7 @@ export interface StandingPositionInput {
 export function assignPositionsByGroup<
   T extends StandingPositionInput
 >(rows: T[]): Array<T & { position: number }> {
-  const groupCounters = new Map<string, number>();
+  const groupCounters = new Map<string | null, number>();
 
   return rows.map((row) => {
     const position =

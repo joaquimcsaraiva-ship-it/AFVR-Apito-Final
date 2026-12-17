@@ -1,10 +1,17 @@
 import * as repository
   from "../repositories/standings.repository";
 
-export function getByCompetitionId(
+import {
+  assignPositionsByGroup
+} from "./standings-position.service";
+
+export async function getByCompetitionId(
   competitionId: number
 ) {
-  return repository.getByCompetitionId(
-    competitionId
-  );
+  const standings =
+    await repository.getByCompetitionId(
+      competitionId
+    );
+
+  return assignPositionsByGroup(standings);
 }

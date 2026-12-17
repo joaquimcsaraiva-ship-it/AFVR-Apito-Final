@@ -564,7 +564,9 @@ const teamStandingRows =
           groupRows
             .map((standing, index) => ({
               ...standing,
-              position: index + 1,
+              position: Number.isInteger(standing.position) && standing.position > 0
+                ? standing.position
+                : index + 1,
               competition
             }))
             .filter(standing =>
