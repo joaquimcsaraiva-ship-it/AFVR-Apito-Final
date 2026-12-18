@@ -265,7 +265,13 @@
             <ol class="match-event-list">
               ${events.map(event => {
                 const label =
-                  eventLabels[event.type] || "Acontecimento";
+  event.type === "end" && event.period === "first_half"
+    ? "⏹️ Fim da 1.ª Parte"
+    : event.type === "start" && event.period === "second_half"
+      ? "▶️ Início da 2.ª Parte"
+      : event.type === "end" && event.period === "second_half"
+        ? "⏹️ Apito Final"
+        : eventLabels[event.type] || "Acontecimento";
 
                 const description =
                   event.type === "substitution"
