@@ -248,6 +248,12 @@ mockMarkSuccessfulSync.mockResolvedValue({
         saved: 1
       });
     const budgetSnapshots: number[] = [];
+    const consoleLogSpy = jest
+      .spyOn(console, "log")
+      .mockImplementation(() => {});
+
+    try {
+
 
     mockSyncFpfMatchDetailsBulk
       .mockImplementation(
@@ -318,6 +324,34 @@ mockMarkSuccessfulSync.mockResolvedValue({
 
     expect(secondBudget).toBe(firstBudget);
     expect(budgetSnapshots).toEqual([10, 7]);
+    const detailLogs = consoleLogSpy.mock.calls
+      .filter(([message]) =>
+        message === "FPF_MATCH_DETAILS_SYNC_SUMMARY"
+      );
+
+    expect(detailLogs).toHaveLength(2);
+
+    expect(detailLogs[0][1]).toEqual(
+      expect.objectContaining({
+        competition: "Competicao A",
+        total: 0,
+        persisted: 0,
+        skipped: 0,
+        failed: 0,
+        remainingBudget: 7
+      })
+    );
+
+    expect(detailLogs[1][1]).toEqual(
+      expect.objectContaining({
+        competition: "Competicao B",
+        total: 0,
+        persisted: 0,
+        skipped: 0,
+        failed: 0,
+        remainingBudget: 7
+      })
+    );
     expect(
       mockSyncFpfResults.mock.invocationCallOrder[0]
     ).toBeLessThan(
@@ -388,7 +422,11 @@ expect(mockMarkSuccessfulSync)
     expect(mockReleaseFpfSyncLock)
       .toHaveBeenCalledTimes(1);
 
+    } finally {
+      consoleLogSpy.mockRestore();
+    }
   });
+
   it("impede duas sincronizacoes FPF em simultaneo", async () => {
     const competition = {
       fpfCompetitionId: 30614,

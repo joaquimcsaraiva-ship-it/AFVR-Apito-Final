@@ -116,9 +116,22 @@ export async function runFpfBulkSync(
           );
 
         try {
-          await syncFpfMatchDetailsBulk(
-            result.matches,
-            matchDetailBudget
+          const detailSummary =
+            await syncFpfMatchDetailsBulk(
+              result.matches,
+              matchDetailBudget
+            );
+
+          console.log(
+            "FPF_MATCH_DETAILS_SYNC_SUMMARY",
+            {
+              competition: competition.name,
+              total: detailSummary.total,
+              persisted: detailSummary.persisted,
+              skipped: detailSummary.skipped,
+              failed: detailSummary.failed,
+              remainingBudget: matchDetailBudget.remaining
+            }
           );
         } catch (error) {
           const detailMessage =
