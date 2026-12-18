@@ -1,6 +1,7 @@
 export interface StandingMatch {
   competitionId: number;
   groupName: string | null;
+  phaseName?: string | null;
   homeTeam: string;
   awayTeam: string;
   homeScore: number;
@@ -10,6 +11,7 @@ export interface StandingMatch {
 export interface CalculatedStanding {
   competitionId: number;
   groupName: string;
+  phaseName?: string | null;
   teamName: string;
   played: number;
   wins: number;
@@ -58,15 +60,21 @@ export function calculateStandings(
   const getTeam = (
     competitionId: number,
     groupName: string,
+    phaseName: string | null,
     teamName: string
   ): CalculatedStanding => {
-    const key =
-      `${competitionId}:${groupName}:${teamName}`;
+    const key = JSON.stringify([
+      competitionId,
+      phaseName ?? "",
+      groupName,
+      teamName
+    ]);
 
     if (!standings.has(key)) {
       standings.set(key, {
         competitionId,
         groupName,
+        phaseName,
         teamName,
         played: 0,
         wins: 0,
@@ -88,7 +96,8 @@ export function calculateStandings(
 
     const groupName =
       String(match.groupName || "").trim();
-
+    const phaseName =
+      match.phaseName?.trim() || null;
     if (
       competitionsWithGroups.has(
         competitionId
@@ -109,13 +118,16 @@ export function calculateStandings(
       getTeam(
         competitionId,
         groupName,
+        phaseName,
         match.homeTeam
       );
+
 
     const away =
       getTeam(
         competitionId,
         groupName,
+        phaseName,
         match.awayTeam
       );
 

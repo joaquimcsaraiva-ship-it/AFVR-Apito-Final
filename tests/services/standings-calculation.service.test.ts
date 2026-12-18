@@ -144,4 +144,52 @@ describe("standings-calculation.service", () => {
       }
     ]);
   });
+  test("separa os resultados da primeira e segunda fase", () => {
+    const result = calculateStandings([
+      {
+        competitionId: 13,
+        groupName: null,
+        phaseName: "1.ª Fase",
+        homeTeam: "Equipa A",
+        awayTeam: "Equipa B",
+        homeScore: 3,
+        awayScore: 1
+      },
+      {
+        competitionId: 13,
+        groupName: null,
+        phaseName: "2.ª Fase",
+        homeTeam: "Equipa A",
+        awayTeam: "Equipa B",
+        homeScore: 0,
+        awayScore: 2
+      }
+    ]);
+
+    expect(result.standings).toHaveLength(4);
+
+    const firstPhase = result.standings.find(
+      team =>
+        team.teamName === "Equipa A" &&
+        team.phaseName === "1.ª Fase"
+    );
+
+    const secondPhase = result.standings.find(
+      team =>
+        team.teamName === "Equipa A" &&
+        team.phaseName === "2.ª Fase"
+    );
+
+    expect(firstPhase).toMatchObject({
+      played: 1,
+      wins: 1,
+      points: 3
+    });
+
+    expect(secondPhase).toMatchObject({
+      played: 1,
+      losses: 1,
+      points: 0
+    });
+  });
 });
