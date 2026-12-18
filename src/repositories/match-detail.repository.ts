@@ -205,6 +205,28 @@ export async function replaceMatchDetails(
         "Ficha FPF incompleta: acontecimentos existentes seriam eliminados."
       );
     }
+    const existingPlayers = await client.query<{
+      players: string;
+    }>(
+      `
+        SELECT COUNT(*) AS players
+        FROM match_players
+        WHERE match_id = $1
+      `,
+      [matchId]
+    );
+
+    const existingPlayerCount =
+      Number(existingPlayers.rows[0]?.players ?? 0);
+
+    if (
+      existingPlayerCount > 0 &&
+      detail.players.length === 0
+    ) {
+      throw new Error(
+        "Ficha FPF incompleta: jogadores existentes seriam eliminados."
+      );
+    }
     await client.query(
       "DELETE FROM match_events WHERE match_id = $1",
       [matchId]

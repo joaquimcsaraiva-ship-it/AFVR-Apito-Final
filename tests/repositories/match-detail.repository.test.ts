@@ -79,6 +79,10 @@ describe("match-detail.repository", () => {
         rowCount: 1,
         rows: [{ events: "0" }]
       })
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ players: "0" }]
+      })
       .mockResolvedValueOnce({})
 
       .mockResolvedValueOnce({})
@@ -114,27 +118,27 @@ describe("match-detail.repository", () => {
 
     expect(mockQuery)
       .toHaveBeenNthCalledWith(
-        4,
+        5,
         "DELETE FROM match_events WHERE match_id = $1",
         [123]
       );
 
     expect(mockQuery)
       .toHaveBeenNthCalledWith(
-        5,
+        6,
         "DELETE FROM match_players WHERE match_id = $1",
         [123]
       );
 
-    expect(mockQuery.mock.calls[5][0])
+    expect(mockQuery.mock.calls[6][0])
       .toContain("INSERT INTO match_players");
 
-    expect(mockQuery.mock.calls[6][0])
+    expect(mockQuery.mock.calls[7][0])
       .toContain("INSERT INTO match_events");
 
     expect(mockQuery)
       .toHaveBeenNthCalledWith(
-        8,
+        9,
         "COMMIT"
       );
 
@@ -237,6 +241,10 @@ describe("match-detail.repository", () => {
         rowCount: 1,
         rows: [{ events: "0" }]
       })
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ players: "0" }]
+      })
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({})
       .mockRejectedValueOnce(
@@ -260,12 +268,12 @@ describe("match-detail.repository", () => {
     expect(mockQuery.mock.calls[1][0])
       .toContain("FOR UPDATE");
 
-    expect(mockQuery.mock.calls[5][0])
+    expect(mockQuery.mock.calls[6][0])
       .toContain("INSERT INTO match_players");
 
     expect(mockQuery)
       .toHaveBeenNthCalledWith(
-        7,
+        8,
         "ROLLBACK"
       );
 
@@ -324,6 +332,10 @@ describe("match-detail.repository", () => {
         rowCount: 1,
         rows: [{ events: "0" }]
       })
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ players: "0" }]
+      })
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({})
@@ -344,15 +356,15 @@ describe("match-detail.repository", () => {
         "BEGIN"
       );
 
-    expect(mockQuery.mock.calls[5][0])
+    expect(mockQuery.mock.calls[6][0])
       .toContain("INSERT INTO match_players");
 
-    expect(mockQuery.mock.calls[6][0])
+    expect(mockQuery.mock.calls[7][0])
       .toContain("INSERT INTO match_events");
 
     expect(mockQuery)
       .toHaveBeenNthCalledWith(
-        8,
+        9,
         "ROLLBACK"
       );
 
@@ -608,6 +620,76 @@ describe("match-detail.repository", () => {
 
       expect(mockQuery.mock.calls[2][0])
         .toContain("match_events");
+
+      expect(
+        mockQuery.mock.calls.some(
+          ([sql]) =>
+            typeof sql === "string" &&
+            (
+              sql.includes("DELETE FROM match_events") ||
+              sql.includes("DELETE FROM match_players")
+            )
+        )
+      ).toBe(false);
+
+      expect(mockQuery)
+        .toHaveBeenCalledWith("ROLLBACK");
+
+      expect(mockQuery)
+        .not.toHaveBeenCalledWith("COMMIT");
+
+      expect(mockRelease)
+        .toHaveBeenCalledTimes(1);
+    }
+  );
+  it(
+    "impede eliminar jogadores existentes com ficha sem jogadores",
+    async () => {
+      const detail: FpfMatchDetail = {
+        homeTeam: "Equipa Casa",
+        awayTeam: "Equipa Visitante",
+        homeFpfClubId: 1,
+        awayFpfClubId: 2,
+        homeScore: 1,
+        awayScore: 1,
+        playedAtText: "14-12-2026 15:00",
+        venue: "Campo de Teste",
+        players: [],
+        events: [
+          {
+            type: "goal",
+            period: "first_half",
+            minute: 20,
+            addedTime: null,
+            minuteLabel: "20'",
+            playerName: "Jogador Teste",
+            playerInName: null,
+            playerOutName: null,
+            homeScore: 1,
+            awayScore: 0,
+            rawEventType: "goal"
+          }
+        ]
+      };
+
+      mockQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rowCount: 1,
+          rows: [{ id: 322 }]
+        })
+        .mockResolvedValueOnce({
+          rows: [{ events: 12 }],
+          rowCount: 1
+        })
+        .mockResolvedValueOnce({
+          rows: [{ players: 35 }],
+          rowCount: 1
+        });
+
+      await expect(
+        replaceMatchDetails(322, detail)
+      ).rejects.toThrow("Ficha FPF incompleta");
 
       expect(
         mockQuery.mock.calls.some(
