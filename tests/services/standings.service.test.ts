@@ -97,7 +97,7 @@ describe("standings.service", () => {
     );
 
     const teamNames = insertedStandings.map(
-      params => params[2]
+      params => params[3]
     );
 
     expect(groupNames).toContain("Zona Norte");
@@ -266,18 +266,19 @@ describe("standings.service", () => {
     const home =
       insertedStandings.find(
         params =>
-          params[2] === "Equipa A"
+          params[3] === "Equipa A"
       );
 
     const away =
       insertedStandings.find(
         params =>
-          params[2] === "Equipa B"
+          params[3] === "Equipa B"
       );
 
     expect(home).toEqual([
       6,
       "",
+      null,
       "Equipa A",
       1,
       1,
@@ -292,6 +293,7 @@ describe("standings.service", () => {
     expect(away).toEqual([
       6,
       "",
+      null,
       "Equipa B",
       1,
       0,
@@ -391,12 +393,13 @@ describe("standings.service", () => {
     const home =
       insertedStandings.find(
         params =>
-          params[2] === "Equipa A"
+          params[3] === "Equipa A"
       );
 
     expect(home).toEqual([
       6,
       "",
+      null,
       "Equipa A",
       2,
       1,
@@ -408,20 +411,19 @@ describe("standings.service", () => {
       4
     ]);
 
-    expect(home?.[3]).toBe(
-      Number(home?.[4]) +
+    expect(home?.[4]).toBe(
       Number(home?.[5]) +
-      Number(home?.[6])
-    );
-
-    expect(home?.[9]).toBe(
-      Number(home?.[7]) -
-      Number(home?.[8])
+      Number(home?.[6]) +
+      Number(home?.[7])
     );
 
     expect(home?.[10]).toBe(
-      Number(home?.[4]) * 3 +
-      Number(home?.[5])
+      Number(home?.[8]) -
+      Number(home?.[9])
+    );
+    expect(home?.[11]).toBe(
+      Number(home?.[5]) * 3 +
+      Number(home?.[6])
     );
   });
   test("cria classificacao para competicao group_knockout", async () => {
@@ -505,18 +507,19 @@ describe("standings.service", () => {
     const home =
       insertedStandings.find(
         params =>
-          params[2] === "Equipa A"
+          params[3] === "Equipa A"
       );
 
     const away =
       insertedStandings.find(
         params =>
-          params[2] === "Equipa B"
+          params[3] === "Equipa B"
       );
 
     expect(home).toEqual([
       10,
       "Zona Norte",
+      null,
       "Equipa A",
       1,
       1,
@@ -531,6 +534,7 @@ describe("standings.service", () => {
     expect(away).toEqual([
       10,
       "Zona Norte",
+      null,
       "Equipa B",
       1,
       0,
@@ -622,6 +626,85 @@ describe("standings.service", () => {
 
     expect(release)
       .toHaveBeenCalledTimes(1);
+  });
+  test("transmite e grava classificacoes separadas por fase", async () => {
+    const insertedStandings: unknown[][] = [];
+
+    const query = jest.fn(
+      async (sql: string, params?: unknown[]) => {
+        if (
+          sql === "BEGIN" ||
+          sql === "COMMIT" ||
+          sql === "ROLLBACK" ||
+          sql.includes("TRUNCATE TABLE standings")
+        ) {
+          return { rows: [] };
+        }
+
+        if (
+          sql.includes("FROM matches") &&
+          sql.includes("status = 'played'")
+        ) {
+          expect(sql).toContain("m.phase_name");
+
+          return {
+            rows: [
+              {
+                competition_id: 13,
+                group_name: null,
+                phase_name: "1.ª Fase",
+                home_team: "Equipa A",
+                away_team: "Equipa B",
+                home_score: 3,
+                away_score: 1
+              },
+              {
+                competition_id: 13,
+                group_name: null,
+                phase_name: "2.ª Fase",
+                home_team: "Equipa A",
+                away_team: "Equipa B",
+                home_score: 0,
+                away_score: 2
+              }
+            ]
+          };
+        }
+
+        if (sql.includes("INSERT INTO standings")) {
+          expect(sql).toContain("phase_name");
+          insertedStandings.push(params ?? []);
+          return { rows: [] };
+        }
+
+        return { rows: [] };
+      }
+    );
+
+    const release = jest.fn();
+
+    (pool.connect as jest.Mock).mockResolvedValue({
+      query,
+      release
+    });
+
+    await rebuildStandings();
+
+    expect(insertedStandings).toHaveLength(4);
+
+    expect(insertedStandings).toEqual(
+      expect.arrayContaining([
+        expect.arrayContaining([
+          13, "", "1.ª Fase", "Equipa A"
+        ]),
+        expect.arrayContaining([
+          13, "", "2.ª Fase", "Equipa A"
+        ])
+      ])
+    );
+
+    expect(query).toHaveBeenCalledWith("COMMIT");
+    expect(release).toHaveBeenCalledTimes(1);
   });
 });
       

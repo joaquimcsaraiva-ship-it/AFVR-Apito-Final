@@ -16,6 +16,7 @@ export async function rebuildStandings(): Promise<void> {
       SELECT
         m.competition_id,
         m.group_name,
+        m.phase_name,
         m.home_team,
         m.away_team,
         m.home_score,
@@ -40,6 +41,10 @@ export async function rebuildStandings(): Promise<void> {
           match.group_name == null
             ? null
             : String(match.group_name),
+        phaseName:
+          match.phase_name == null
+            ? null
+            : String(match.phase_name),
         homeTeam:
           String(match.home_team),
         awayTeam:
@@ -78,8 +83,9 @@ export async function rebuildStandings(): Promise<void> {
         `
         INSERT INTO standings (
           competition_id,
-group_name,
-team_name,
+          group_name,
+          phase_name,
+          team_name,
           played,
           wins,
           draws,
@@ -90,13 +96,14 @@ team_name,
           points
         )
         VALUES (
-  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11
-)	
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12
+        )
         `,
         [
-  team.competitionId,
-  team.groupName,
-  team.teamName,
+          team.competitionId,
+          team.groupName,
+          team.phaseName ?? null,
+          team.teamName,
           team.played,
           team.wins,
           team.draws,
