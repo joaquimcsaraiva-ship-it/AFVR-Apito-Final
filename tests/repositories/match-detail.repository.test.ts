@@ -712,4 +712,60 @@ describe("match-detail.repository", () => {
         .toHaveBeenCalledTimes(1);
     }
   );
+  it(
+    "impede eliminar 10 acontecimentos existentes com ficha vazia",
+    async () => {
+      const detail: FpfMatchDetail = {
+        homeTeam: "Equipa Casa",
+        awayTeam: "Equipa Visitante",
+        homeFpfClubId: 1,
+        awayFpfClubId: 2,
+        homeScore: 1,
+        awayScore: 1,
+        playedAtText: "14-12-2026 15:00",
+        venue: "Campo de Teste",
+        players: [],
+        events: []
+      };
+
+      mockQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rowCount: 1,
+          rows: [{ id: 322 }]
+        })
+        .mockResolvedValueOnce({
+          rows: [{ events: 10 }],
+          rowCount: 1
+        })
+        .mockResolvedValueOnce({
+          rows: [{ players: 0 }],
+          rowCount: 1
+        });
+
+      await expect(
+        replaceMatchDetails(322, detail)
+      ).rejects.toThrow("Ficha FPF incompleta");
+
+      expect(
+        mockQuery.mock.calls.some(
+          ([sql]) =>
+            typeof sql === "string" &&
+            (
+              sql.includes("DELETE FROM match_events") ||
+              sql.includes("DELETE FROM match_players")
+            )
+        )
+      ).toBe(false);
+
+      expect(mockQuery)
+        .toHaveBeenCalledWith("ROLLBACK");
+
+      expect(mockQuery)
+        .not.toHaveBeenCalledWith("COMMIT");
+
+      expect(mockRelease)
+        .toHaveBeenCalledTimes(1);
+    }
+  );
 });
