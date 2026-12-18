@@ -7,6 +7,7 @@ import {
 export interface StoredStanding {
   competitionId: number;
   groupName: string | null;
+  phaseName?: string | null;
   teamName: string;
   played: number;
   wins: number;
@@ -31,13 +32,15 @@ function normalizeGroupName(
 function standingKey(
   competitionId: number,
   groupName: string | null,
+  phaseName: string | null,
   teamName: string
 ): string {
-  return [
+  return JSON.stringify([
     competitionId,
+    phaseName ?? "",
     normalizeGroupName(groupName),
     teamName
-  ].join("|");
+  ]);
 }
 
 function sameStandingValues(
@@ -67,6 +70,7 @@ export function compareStandings(
         standingKey(
           standing.competitionId,
           standing.groupName,
+          standing.phaseName ?? null,
           standing.teamName
         ),
         standing
@@ -79,6 +83,7 @@ export function compareStandings(
         standingKey(
           standing.competitionId,
           standing.groupName,
+          standing.phaseName ?? null,
           standing.teamName
         ),
         standing

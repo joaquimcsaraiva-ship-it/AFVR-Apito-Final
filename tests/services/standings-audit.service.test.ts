@@ -207,4 +207,36 @@ describe("standings-audit.service", () => {
     expect(result[0].status).toBe("DIVERGENCIAS");
     expect(result[0].divergent_rows).toBe(1);
   });
+  test("deteta classificacoes de fases diferentes sem perder registos", () => {
+    const calculated = [
+      createCalculated({
+        competitionId: 13,
+        phaseName: "1.ª Fase",
+        points: 6
+      }),
+      createCalculated({
+        competitionId: 13,
+        phaseName: "2.ª Fase",
+        points: 3
+      })
+    ];
+
+    const stored = [
+      createStored({
+        competitionId: 13,
+        phaseName: "1.ª Fase",
+        points: 5
+      }),
+      createStored({
+        competitionId: 13,
+        phaseName: "2.ª Fase",
+        points: 3
+      })
+    ];
+
+    const result =
+      compareStandings(calculated, stored);
+
+    expect(result.divergentRows).toBe(1);
+  });
 });
