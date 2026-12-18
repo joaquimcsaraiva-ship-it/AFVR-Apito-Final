@@ -14,6 +14,9 @@ export interface FpfMatchDetailBulkFailure {
   fpfMatchId: number;
   message: string;
 }
+export interface FpfMatchDetailSyncBudget {
+  remaining: number;
+}
 
 export interface FpfMatchDetailBulkSyncResult {
   total: number;
@@ -24,7 +27,8 @@ export interface FpfMatchDetailBulkSyncResult {
 }
 
 export async function syncFpfMatchDetailsBulk(
-  matches: FpfMatch[]
+  matches: FpfMatch[],
+  budget?: FpfMatchDetailSyncBudget
 ): Promise<FpfMatchDetailBulkSyncResult> {
   let persisted = 0;
   let skipped = 0;
@@ -42,6 +46,15 @@ export async function syncFpfMatchDetailsBulk(
       if (!eligibility.eligible) {
         skipped += 1;
         continue;
+      }
+
+      if (budget && budget.remaining <= 0) {
+        skipped += 1;
+        continue;
+      }
+
+      if (budget) {
+        budget.remaining -= 1;
       }
 
       const result =

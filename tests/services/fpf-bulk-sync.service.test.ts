@@ -247,7 +247,29 @@ mockMarkSuccessfulSync.mockResolvedValue({
         localCompetitionId: 11,
         saved: 1
       });
+    const budgetSnapshots: number[] = [];
 
+    mockSyncFpfMatchDetailsBulk
+      .mockImplementation(
+        async (_matches, budget) => {
+          budgetSnapshots.push(budget.remaining);
+
+          if (
+            mockSyncFpfMatchDetailsBulk
+              .mock.calls.length === 1
+          ) {
+            budget.remaining -= 3;
+          }
+
+          return {
+            total: 0,
+            persisted: 0,
+            skipped: 0,
+            failed: 0,
+            failures: []
+          };
+        }
+      );
     const result =
       await runFpfBulkSync(236, 106);
 
@@ -269,7 +291,10 @@ mockMarkSuccessfulSync.mockResolvedValue({
           expect.objectContaining({
             fpfMatchId: 1001
           })
-        ])
+        ]),
+        expect.objectContaining({
+          remaining: 7
+        })
       );
 
     expect(mockSyncFpfMatchDetailsBulk)
@@ -279,8 +304,20 @@ mockMarkSuccessfulSync.mockResolvedValue({
           expect.objectContaining({
             fpfMatchId: 1002
           })
-        ])
+        ]),
+        expect.objectContaining({
+          remaining: 7
+        })
       );
+
+    const firstBudget =
+      mockSyncFpfMatchDetailsBulk.mock.calls[0][1];
+
+    const secondBudget =
+      mockSyncFpfMatchDetailsBulk.mock.calls[1][1];
+
+    expect(secondBudget).toBe(firstBudget);
+    expect(budgetSnapshots).toEqual([10, 7]);
     expect(
       mockSyncFpfResults.mock.invocationCallOrder[0]
     ).toBeLessThan(
@@ -582,7 +619,12 @@ expect(mockMarkSuccessfulSync)
         .toHaveBeenCalledTimes(1);
 
       expect(mockSyncFpfMatchDetailsBulk)
-        .toHaveBeenCalledWith(matches);
+        .toHaveBeenCalledWith(
+          matches,
+          expect.objectContaining({
+            remaining: 10
+          })
+        );
 
       expect(mockRebuildStandings)
         .toHaveBeenCalledTimes(1);

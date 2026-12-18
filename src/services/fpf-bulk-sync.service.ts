@@ -94,7 +94,9 @@ export async function runFpfBulkSync(
     failed: 0,
     errors: []
   };
-
+  const matchDetailBudget = {
+    remaining: 10
+  };
   try {
     for (const competition of competitions) {
       fpfBulkSync.currentCompetition =
@@ -115,7 +117,8 @@ export async function runFpfBulkSync(
 
         try {
           await syncFpfMatchDetailsBulk(
-            result.matches
+            result.matches,
+            matchDetailBudget
           );
         } catch (error) {
           const detailMessage =

@@ -345,4 +345,64 @@ mockCheckFpfMatchDetailEligibility
       });
     }
   );
+  it(
+    "respeita o limite de tentativas incluindo falhas",
+    async () => {
+      const matches = [1001, 1002, 1003].map(
+        (fpfMatchId) => ({
+          fpfMatchId,
+          detailsUrl:
+            `https://fpf.test/match/${fpfMatchId}`,
+          homeTeam: "Equipa A",
+          awayTeam: "Equipa B",
+          phaseName: null,
+          groupName: null,
+          playedAt: "2026-12-14T15:00:00.000Z",
+          venue: null,
+          homeScore: 1,
+          awayScore: 0,
+          status: "played" as const
+        })
+      );
+
+      mockCheckFpfMatchDetailEligibility
+        .mockResolvedValue({
+          eligible: true,
+          reason: "missing_details",
+          matchId: 500,
+          players: 0,
+          events: 0
+        });
+
+      mockSyncFpfMatchDetail
+        .mockRejectedValueOnce(
+          new Error("Falha temporaria")
+        )
+        .mockResolvedValue({
+          matchId: 500,
+          fpfMatchId: 1002,
+          playersSaved: 22,
+          eventsSaved: 8
+        });
+
+      const budget = {
+        remaining: 2
+      };
+
+      const result =
+        await syncFpfMatchDetailsBulk(
+          matches,
+          budget
+        );
+
+      expect(mockSyncFpfMatchDetail)
+        .toHaveBeenCalledTimes(2);
+
+      expect(budget.remaining).toBe(0);
+
+      expect(result.failed).toBe(1);
+      expect(result.persisted).toBe(1);
+      expect(result.skipped).toBe(1);
+    }
+  );
 });
