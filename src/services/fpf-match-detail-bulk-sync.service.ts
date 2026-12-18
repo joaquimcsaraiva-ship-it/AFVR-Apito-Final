@@ -22,6 +22,9 @@ export interface FpfMatchDetailBulkSyncResult {
   total: number;
   persisted: number;
   skipped: number;
+  skippedIneligible: number;
+  skippedByBudget: number;
+  skippedBySync: number;
   failed: number;
   failures: FpfMatchDetailBulkFailure[];
 }
@@ -32,6 +35,9 @@ export async function syncFpfMatchDetailsBulk(
 ): Promise<FpfMatchDetailBulkSyncResult> {
   let persisted = 0;
   let skipped = 0;
+  let skippedIneligible = 0;
+  let skippedByBudget = 0;
+  let skippedBySync = 0;
   let failed = 0;
 
   const failures: FpfMatchDetailBulkFailure[] = [];
@@ -45,11 +51,13 @@ export async function syncFpfMatchDetailsBulk(
 
       if (!eligibility.eligible) {
         skipped += 1;
+        skippedIneligible += 1;
         continue;
       }
 
       if (budget && budget.remaining <= 0) {
         skipped += 1;
+        skippedByBudget += 1;
         continue;
       }
 
@@ -65,6 +73,7 @@ export async function syncFpfMatchDetailsBulk(
         result.status === "skipped"
       ) {
         skipped += 1;
+        skippedBySync += 1;
       } else {
         persisted += 1;
       }
@@ -85,6 +94,9 @@ export async function syncFpfMatchDetailsBulk(
     total: matches.length,
     persisted,
     skipped,
+    skippedIneligible,
+    skippedByBudget,
+    skippedBySync,
     failed,
     failures
   };

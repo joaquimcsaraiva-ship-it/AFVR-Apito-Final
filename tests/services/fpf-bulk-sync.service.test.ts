@@ -78,6 +78,9 @@ mockRecordFinishedSyncRun.mockResolvedValue({});
       total: 0,
       persisted: 0,
       skipped: 0,
+      skippedIneligible: 0,
+      skippedByBudget: 0,
+      skippedBySync: 0,
       failed: 0,
       failures: []
     });
@@ -271,6 +274,9 @@ mockMarkSuccessfulSync.mockResolvedValue({
             total: 0,
             persisted: 0,
             skipped: 0,
+            skippedIneligible: 0,
+            skippedByBudget: 0,
+            skippedBySync: 0,
             failed: 0,
             failures: []
           };
@@ -337,6 +343,9 @@ mockMarkSuccessfulSync.mockResolvedValue({
         total: 0,
         persisted: 0,
         skipped: 0,
+        skippedIneligible: 0,
+        skippedByBudget: 0,
+        skippedBySync: 0,
         failed: 0,
         remainingBudget: 7
       })
@@ -348,6 +357,9 @@ mockMarkSuccessfulSync.mockResolvedValue({
         total: 0,
         persisted: 0,
         skipped: 0,
+        skippedIneligible: 0,
+        skippedByBudget: 0,
+        skippedBySync: 0,
         failed: 0,
         remainingBudget: 7
       })

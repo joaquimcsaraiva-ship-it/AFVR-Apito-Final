@@ -141,6 +141,9 @@ mockCheckFpfMatchDetailEligibility
           total: 3,
           persisted: 1,
           skipped: 1,
+          skippedIneligible: 0,
+          skippedByBudget: 0,
+          skippedBySync: 1,
           failed: 1,
           failures: [
             {
@@ -235,6 +238,9 @@ mockCheckFpfMatchDetailEligibility
         total: 2,
         persisted: 1,
         skipped: 0,
+        skippedIneligible: 0,
+        skippedByBudget: 0,
+        skippedBySync: 0,
         failed: 1,
         failures: [
           {
@@ -340,11 +346,15 @@ mockCheckFpfMatchDetailEligibility
         total: 3,
         persisted: 1,
         skipped: 2,
+        skippedIneligible: 2,
+        skippedByBudget: 0,
+        skippedBySync: 0,
         failed: 0,
         failures: []
       });
     }
   );
+
   it(
     "respeita o limite de tentativas incluindo falhas",
     async () => {
@@ -403,6 +413,9 @@ mockCheckFpfMatchDetailEligibility
       expect(result.failed).toBe(1);
       expect(result.persisted).toBe(1);
       expect(result.skipped).toBe(1);
+      expect(result.skippedIneligible).toBe(0);
+      expect(result.skippedByBudget).toBe(1);
+      expect(result.skippedBySync).toBe(0);
     }
   );
 });

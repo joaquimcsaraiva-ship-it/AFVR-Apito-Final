@@ -129,6 +129,9 @@ export async function runFpfBulkSync(
               total: detailSummary.total,
               persisted: detailSummary.persisted,
               skipped: detailSummary.skipped,
+              skippedIneligible: detailSummary.skippedIneligible,
+              skippedByBudget: detailSummary.skippedByBudget,
+              skippedBySync: detailSummary.skippedBySync,
               failed: detailSummary.failed,
               remainingBudget: matchDetailBudget.remaining
             }
