@@ -1973,6 +1973,125 @@ it("atualiza jogo FPF oficial existente sem consolidar provisório", async () =>
 
   expect(provisionalOperations).toHaveLength(0);
 });
+it("preserva jogos FPF com datas diferentes", async () => {
+  const scheduledId = 1406;
+  const officialId = 111029;
+
+  mockQuery.mockResolvedValue({
+    rows: [],
+    rowCount: 0
+  });
+
+  mockClientQuery.mockImplementation(
+    async (sql: string) => {
+      if (
+        sql === "BEGIN" ||
+        sql === "COMMIT" ||
+        sql === "ROLLBACK"
+      ) {
+        return { rows: [], rowCount: 0 };
+      }
+
+      if (
+        sql.includes("FROM competitions") &&
+        sql.includes("fpf_competition_id")
+      ) {
+        return {
+          rows: [{
+            id: 13,
+            name: "Campeonato Teste",
+            fpf_competition_id: 30331
+          }],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("WHERE external_id = $1") &&
+        sql.includes("LIMIT 1") &&
+        sql.includes("FOR UPDATE")
+      ) {
+        return {
+          rows: [{
+            id: officialId,
+            status: "played",
+            home_score: 6,
+            away_score: 1
+          }],
+          rowCount: 1
+        };
+      }
+
+      return { rows: [], rowCount: 0 };
+    }
+  );
+
+  await repository.syncFpfResults(
+    236,
+    {
+      fpfCompetitionId: 30331,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Campeonato Teste",
+      sport: "futsal",
+      detailsUrl: "https://example.test/competition"
+    },
+    [{
+      fpfMatchId: 2726231,
+      homeTeam: "Academia Johnson Januário",
+      awayTeam: "Gd Chaves",
+      phaseName: "2.ª Fase",
+      groupName: null,
+      playedAt: "2026-12-19T00:00:00.000Z",
+      venue: null,
+      homeScore: 6,
+      awayScore: 1,
+      status: "played"
+    }]
+  );
+
+  const officialUpdate =
+    mockClientQuery.mock.calls.find(
+      ([sql, params]) =>
+        typeof sql === "string" &&
+        sql.includes("UPDATE matches") &&
+        sql.includes("WHERE id = $9") &&
+        params?.[8] === officialId
+    );
+
+  expect(officialUpdate).toBeDefined();
+  expect(officialUpdate?.[1]?.[5]).toBe(6);
+  expect(officialUpdate?.[1]?.[6]).toBe(1);
+
+  const scheduledOperations =
+    mockClientQuery.mock.calls.filter(
+      ([sql, params]) =>
+        typeof sql === "string" &&
+        (
+          sql.includes("UPDATE matches") ||
+          sql.includes("DELETE FROM matches")
+        ) &&
+        params?.includes(scheduledId)
+    );
+
+  expect(scheduledOperations).toHaveLength(0);
+  const scheduledLookup =
+    mockClientQuery.mock.calls.find(
+      ([sql]) =>
+        typeof sql === "string" &&
+        sql.includes("FROM matches") &&
+        sql.includes("status = 'scheduled'") &&
+        sql.includes("LOWER(home_team)") &&
+        sql.includes("LOWER(away_team)") &&
+        sql.includes("DATE(played_at) = DATE($4::timestamptz)")
+    );
+
+  expect(scheduledLookup).toBeDefined();
+  expect(scheduledLookup?.[1]?.[3])
+    .toBe("2026-12-19T00:00:00.000Z");
+  expect(mockClientQuery)
+    .toHaveBeenCalledWith("COMMIT");
+});
   it("resolve fonte manual na mesma transacao", async () => {
     const savedMatch = {
       id: 9002,
