@@ -1163,6 +1163,7 @@ const scheduledFpfMatch = await client.query<{
       AND LOWER(home_team) = LOWER($2)
       AND LOWER(away_team) = LOWER($3)
       AND DATE(played_at) = DATE($4::timestamptz)
+      AND (external_id IS NULL OR external_id = $5)
     ORDER BY
       ABS(
         EXTRACT(
@@ -1176,11 +1177,12 @@ const scheduledFpfMatch = await client.query<{
     FOR UPDATE
   `,
   [
-    localCompetitionId,
-    match.homeTeam,
-    match.awayTeam,
-    match.playedAt
-  ]
+  localCompetitionId,
+  match.homeTeam,
+  match.awayTeam,
+  match.playedAt,
+  externalId
+]
 );
 
 if (scheduledFpfMatch.rowCount && scheduledFpfMatch.rows[0]) {

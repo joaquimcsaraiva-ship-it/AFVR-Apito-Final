@@ -2545,6 +2545,134 @@ test(
       .toHaveBeenCalledWith("COMMIT");
   }
 );
+it("preserva jogos FPF distintos no mesmo dia com horarios diferentes", async () => {
+  const existingMatchId = 101;
+  const existingExternalId = "fpf:3882981136";
+  const incomingExternalId = "fpf:1614576619";
+
+  mockQuery.mockResolvedValue({
+    rows: [],
+    rowCount: 0
+  });
+
+  mockClientQuery.mockImplementation(
+    async (sql: string, params?: unknown[]) => {
+      if (
+        sql === "BEGIN" ||
+        sql === "COMMIT" ||
+        sql === "ROLLBACK"
+      ) {
+        return { rows: [], rowCount: 0 };
+      }
+
+      if (
+        sql.includes("FROM competitions") &&
+        sql.includes("fpf_competition_id")
+      ) {
+        return {
+          rows: [{
+            id: 4,
+            name: "Campeonato Teste",
+            fpf_competition_id: 30647
+          }],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("FROM matches") &&
+        sql.includes("WHERE external_id = $1") &&
+        sql.includes("LIMIT 1") &&
+        sql.includes("FOR UPDATE")
+      ) {
+        return { rows: [], rowCount: 0 };
+      }
+
+      if (
+        sql.includes("FROM matches") &&
+        sql.includes("status = 'scheduled'") &&
+        sql.includes("LOWER(home_team)") &&
+        sql.includes("LOWER(away_team)") &&
+        sql.includes("DATE(played_at) = DATE($4::timestamptz)")
+      ) {
+        const excludesDifferentExternalId =
+  sql.includes("external_id = $5") &&
+  params?.[4] === incomingExternalId;
+
+if (excludesDifferentExternalId) {
+  return {
+    rows: [],
+    rowCount: 0
+  };
+}
+
+return {
+  rows: [{
+    id: existingMatchId,
+    external_id: existingExternalId
+  }],
+  rowCount: 1
+};
+      }
+
+      return { rows: [], rowCount: 0 };
+    }
+  );
+
+  await repository.syncFpfResults(
+    236,
+    {
+      fpfCompetitionId: 30647,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Campeonato Teste",
+      sport: "football",
+      detailsUrl: "https://example.test/competition"
+    },
+    [{
+      fpfMatchId: 1614576619,
+      homeTeam: "AD Flaviense",
+      awayTeam: "GD Chaves",
+      phaseName: "1.ª Fase",
+      groupName: "Serie A",
+      playedAt: "2026-11-21T11:30:00.000Z",
+      venue: null,
+      homeScore: null,
+      awayScore: null,
+      status: "scheduled"
+    }]
+  );
+
+  const destructiveOperations =
+    mockClientQuery.mock.calls.filter(
+      ([sql, params]) =>
+        typeof sql === "string" &&
+        (
+          sql.includes("UPDATE matches") ||
+          sql.includes("DELETE FROM matches")
+        ) &&
+        params?.includes(existingMatchId)
+    );
+
+  expect(destructiveOperations).toHaveLength(0);
+
+  const externalIdReplacement =
+    mockClientQuery.mock.calls.some(
+      ([sql, params]) =>
+        typeof sql === "string" &&
+        sql.includes("UPDATE matches") &&
+        params?.includes(incomingExternalId) &&
+        params?.includes(existingMatchId)
+    );
+
+  expect(externalIdReplacement).toBe(false);
+
+  expect(existingExternalId).not.toBe(incomingExternalId);
+
+  expect(mockClientQuery)
+    .toHaveBeenCalledWith("COMMIT");
+});
+
 it("remove apenas placeholders FPF sem resultados", async () => {
   mockQuery.mockResolvedValue({
     rows: [],
