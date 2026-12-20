@@ -511,3 +511,34 @@ it(
   }
 );
 });
+describe("FPF - identidade dos jogos", () => {
+  it("preserva dois jogos entre as mesmas equipas no mesmo dia com horas diferentes", () => {
+    const html = `
+      <article>
+        <span>AD Flaviense</span>
+        <span>21 NOV</span>
+        <time>10:30</time>
+        <span>GD Chaves</span>
+      </article>
+      <article>
+        <span>AD Flaviense</span>
+        <span>21 NOV</span>
+        <time>11:30</time>
+        <span>GD Chaves</span>
+      </article>
+    `;
+
+    const matches = parseStaticFixtures(html, competition);
+
+    expect(matches).toHaveLength(2);
+
+    expect(matches.map((match) => match.playedAt)).toEqual([
+      "2026-11-21T10:30:00.000Z",
+      "2026-11-21T11:30:00.000Z"
+    ]);
+
+    expect(matches[0]?.fpfMatchId).not.toBe(
+      matches[1]?.fpfMatchId
+    );
+  });
+});

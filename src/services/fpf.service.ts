@@ -640,7 +640,7 @@ export function parseStaticFixtures(
     const venue = /^(campo|pavilhão|pavilhao|estádio|estadio|complexo)\b/i.test(venuePart)
       ? venuePart.slice(0, 250)
       : null;
-    const identity = [normalizeTeam(homeTeam), normalizeTeam(awayTeam), playedAt.slice(0, 10)].join("|");
+    const identity = [normalizeTeam(homeTeam), normalizeTeam(awayTeam), playedAt].join("|");
     if (seen.has(identity)) continue;
     seen.add(identity);
     const stableKey = [competition.fpfCompetitionId, homeTeam, awayTeam, playedAt ?? ""]
