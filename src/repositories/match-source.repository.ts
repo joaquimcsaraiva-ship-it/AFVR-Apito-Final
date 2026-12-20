@@ -46,7 +46,10 @@ export async function saveMatchSource(
       ON CONFLICT (match_id, source)
       DO UPDATE SET
         source_priority = EXCLUDED.source_priority,
-        source_url = EXCLUDED.source_url,
+        source_url = COALESCE(
+          EXCLUDED.source_url,
+          match_sources.source_url
+        ),
         home_score = EXCLUDED.home_score,
         away_score = EXCLUDED.away_score,
         verified = EXCLUDED.verified,
