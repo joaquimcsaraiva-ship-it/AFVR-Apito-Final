@@ -42,11 +42,38 @@ function normalizeLabel(
 
 export function resolveCompetitionPhase(
   competitionId: number,
-  groupName: string | null
+  groupName: string | null,
+  phaseName: string | null = null
 ): CompetitionPhaseResolution {
   const normalizedGroup =
     normalizeLabel(groupName);
 
+
+  const normalizedPhase =
+    normalizeLabel(phaseName);
+
+  if (
+    normalizedPhase === "1.ª fase" ||
+    normalizedPhase === "1ª fase"
+  ) {
+    return {
+      competitionId,
+      phaseKey: "phase_1",
+      confidence: "explicit",
+      evidence: phaseName ?? "1.ª Fase"
+    };
+  }
+  if (
+    normalizedPhase === "2.ª fase" ||
+    normalizedPhase === "2ª fase"
+  ) {
+    return {
+      competitionId,
+      phaseKey: "phase_2",
+      confidence: "explicit",
+      evidence: phaseName ?? "2.ª Fase"
+    };
+  }
   if (
     normalizedGroup.includes("liga de ouro")
   ) {

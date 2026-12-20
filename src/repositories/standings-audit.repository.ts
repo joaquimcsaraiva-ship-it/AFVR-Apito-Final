@@ -17,6 +17,7 @@ interface CompetitionRow {
 interface MatchRow {
   competition_id: number;
   group_name: string | null;
+  phase_name: string | null;
   home_team: string;
   away_team: string;
   home_score: number;
@@ -26,6 +27,7 @@ interface MatchRow {
 interface StandingRow {
   competition_id: number;
   group_name: string | null;
+  phase_name: string | null;
   team_name: string;
   played: number;
   wins: number;
@@ -35,6 +37,8 @@ interface StandingRow {
   goals_against: number;
   goal_difference: number;
   points: number;
+  points_numerator: string | number | null;
+  points_denominator: string | number | null;
 }
 
 export interface StandingsAuditData {
@@ -54,7 +58,10 @@ Promise<StandingsAuditData> {
       `
       SELECT id, name
       FROM competitions
-      WHERE competition_format = 'league'
+      WHERE competition_format IN (
+        'league',
+        'group_knockout'
+      )
       ORDER BY id
       `
     ),
@@ -63,6 +70,7 @@ Promise<StandingsAuditData> {
       SELECT
         m.competition_id,
         m.group_name,
+        m.phase_name,
         m.home_team,
         m.away_team,
         m.home_score,
@@ -70,9 +78,13 @@ Promise<StandingsAuditData> {
       FROM matches m
       JOIN competitions c
         ON c.id = m.competition_id
-      WHERE c.competition_format = 'league'
+      WHERE m.status = 'played'
         AND m.home_score IS NOT NULL
         AND m.away_score IS NOT NULL
+        AND c.competition_format IN (
+          'league',
+          'group_knockout'
+        )
       `
     ),
     pool.query<StandingRow>(
@@ -80,6 +92,7 @@ Promise<StandingsAuditData> {
       SELECT
         s.competition_id,
         s.group_name,
+        s.phase_name,
         s.team_name,
         s.played,
         s.wins,
@@ -88,11 +101,16 @@ Promise<StandingsAuditData> {
         s.goals_for,
         s.goals_against,
         s.goal_difference,
-        s.points
+        s.points,
+        s.points_numerator,
+        s.points_denominator
       FROM standings s
       JOIN competitions c
         ON c.id = s.competition_id
-      WHERE c.competition_format = 'league'
+      WHERE c.competition_format IN (
+        'league',
+        'group_knockout'
+      )
       `
     )
   ]);
@@ -112,6 +130,10 @@ Promise<StandingsAuditData> {
           row.group_name == null
             ? null
             : String(row.group_name),
+        phaseName:
+          row.phase_name == null
+            ? null
+            : String(row.phase_name),
         homeTeam: String(row.home_team),
         awayTeam: String(row.away_team),
         homeScore: Number(row.home_score),
@@ -126,6 +148,10 @@ Promise<StandingsAuditData> {
           row.group_name == null
             ? null
             : String(row.group_name),
+        phaseName:
+          row.phase_name == null
+            ? null
+            : String(row.phase_name),
         teamName: String(row.team_name),
         played: Number(row.played),
         wins: Number(row.wins),
@@ -136,7 +162,15 @@ Promise<StandingsAuditData> {
           Number(row.goals_against),
         goalDifference:
           Number(row.goal_difference),
-        points: Number(row.points)
+        points: Number(row.points),
+        pointsNumerator:
+          row.points_numerator == null
+            ? null
+            : Number(row.points_numerator),
+        pointsDenominator:
+          row.points_denominator == null
+            ? null
+            : Number(row.points_denominator)
       }))
   };
 }

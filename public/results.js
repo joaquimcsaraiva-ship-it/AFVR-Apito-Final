@@ -586,6 +586,24 @@ async function loadConflictDetails(matchId) {
       `<div class="error">${escapeHtml(error.message)}</div>`;
   }
 }
+function formatStandingPoints(row) {
+  const numerator = row.pointsNumerator;
+  const denominator = row.pointsDenominator;
+
+  if (
+    numerator == null ||
+    denominator == null ||
+    denominator <= 0
+  ) {
+    return String(row.points);
+  }
+
+  if (denominator === 1) {
+    return String(numerator);
+  }
+
+  return `${numerator}/${denominator}`;
+}
 function renderStandings(rows) {
   const region = $("#standingsList");
 
@@ -609,17 +627,34 @@ rows = rows.map((row, index) => ({
 }));
 
 const groups = new Map();
-    for (const row of rows) {
-      const name = row.groupName || "";
-      if (!groups.has(name)) groups.set(name, []);
-      groups.get(name).push(row);
-    }
-    region.innerHTML = [...groups.entries()].map(([name, groupRows]) => `<section class="standings-group">
-      ${name ? `<h3 class="standings-group-title">${escapeHtml(name)}</h3>` : ""}
+
+for (const row of rows) {
+  const phaseName = row.phaseName || "";
+  const groupName = row.groupName || "";
+
+  const key = JSON.stringify([
+    phaseName,
+    groupName
+  ]);
+
+  if (!groups.has(key)) {
+    groups.set(key, {
+      phaseName,
+      groupName,
+      rows: []
+    });
+  }
+
+  groups.get(key).rows.push(row);
+}
+region.innerHTML = [...groups.values()].map(({ phaseName, groupName, rows: groupRows }) => `<section class="standings-group">
+      ${phaseName || groupName
+  ? `<h3 class="standings-group-title">${escapeHtml([phaseName, groupName].filter(Boolean).join(" - "))}</h3>`
+  : ""}
       <div class="table-wrap standings-table-wrap"><table class="standings-table"><thead><tr><th>#</th><th>Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GM</th><th>GS</th><th>DG</th><th>Pts</th></tr></thead><tbody>${groupRows.map((row) => `<tr>
       <td>${escapeHtml(row.position)}</td><td><span class="competition-name">${renderTeamWithLogo(row.team)}</span></td>
       <td>${escapeHtml(row.played)}</td><td>${escapeHtml(row.wins)}</td><td>${escapeHtml(row.draws)}</td><td>${escapeHtml(row.losses)}</td>
-      <td>${escapeHtml(row.goalsFor)}</td><td>${escapeHtml(row.goalsAgainst)}</td><td>${escapeHtml(row.goalDifference)}</td><td><strong>${escapeHtml(row.points)}</strong></td>
+      <td>${escapeHtml(row.goalsFor)}</td><td>${escapeHtml(row.goalsAgainst)}</td><td>${escapeHtml(row.goalDifference)}</td><td><strong>${escapeHtml(formatStandingPoints(row))}</strong></td>
     </tr>`).join("")}</tbody></table></div>
 <button class="standings-toggle" type="button">Ver classificação completa →</button>
 </section>`).join("");

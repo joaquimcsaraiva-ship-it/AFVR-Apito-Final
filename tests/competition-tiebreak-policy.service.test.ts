@@ -165,5 +165,18 @@ describe(
         });
       }
     );
+  it("nao aplica politica nao verificada a segunda fase da competicao 13", () => {
+    const result = resolveCompetitionTiebreakPolicy(
+      13,
+      null,
+      "2.ª Fase"
+    );
+
+    expect(result.phase.phaseKey).toBe("phase_2");
+    expect(result.phase.confidence).toBe("explicit");
+    expect(result.status).toBe("missing_config");
+    expect(result.config).toBeNull();
+    expect(result.policy).toBeNull();
+  });
   }
 );

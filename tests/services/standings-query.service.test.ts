@@ -126,4 +126,47 @@ describe("standings-query.service", () => {
       }
     ]);
   });
+  test("atribui posicoes independentes por fase na mesma serie", async () => {
+    const standings = [
+      {
+        groupName: "Série A",
+        phaseName: "1.ª Fase",
+        teamName: "Equipa A",
+        points: 9
+      },
+      {
+        groupName: "Série A",
+        phaseName: "2.ª Fase",
+        teamName: "Equipa A",
+        points: 3
+      },
+      {
+        groupName: "Série A",
+        phaseName: "1.ª Fase",
+        teamName: "Equipa B",
+        points: 6
+      },
+      {
+        groupName: "Série A",
+        phaseName: "2.ª Fase",
+        teamName: "Equipa B",
+        points: 1
+      }
+    ];
+
+    mockGetByCompetitionId.mockResolvedValue(standings);
+
+    const result = await service.getByCompetitionId(6);
+
+    expect(result.map(row => ({
+      phase: row.phaseName,
+      team: row.teamName,
+      position: row.position
+    }))).toEqual([
+      { phase: "1.ª Fase", team: "Equipa A", position: 1 },
+      { phase: "2.ª Fase", team: "Equipa A", position: 1 },
+      { phase: "1.ª Fase", team: "Equipa B", position: 2 },
+      { phase: "2.ª Fase", team: "Equipa B", position: 2 }
+    ]);
+  });
 });

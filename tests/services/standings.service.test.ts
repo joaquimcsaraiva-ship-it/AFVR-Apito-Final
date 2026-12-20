@@ -90,25 +90,12 @@ describe("standings.service", () => {
       .spyOn(console, "warn")
       .mockImplementation(() => undefined);
 
-    await rebuildStandings();
-
-    const groupNames = insertedStandings.map(
-      params => params[1]
+    await expect(
+      rebuildStandings()
+    ).rejects.toThrow(
+      "Reconstrução interrompida"
     );
-
-    const teamNames = insertedStandings.map(
-      params => params[3]
-    );
-
-    expect(groupNames).toContain("Zona Norte");
-    expect(groupNames).toContain("Zona Centro");
-    expect(groupNames).toContain("Zona Sul");
-
-    expect(groupNames).not.toContain("");
-    expect(groupNames).not.toContain(null);
-
-    expect(teamNames).not.toContain("Equipa Sem Serie A");
-    expect(teamNames).not.toContain("Equipa Sem Serie B");
+    expect(insertedStandings).toHaveLength(0);
 
     expect(warn).toHaveBeenCalledWith(
       "STANDINGS_SKIP_MATCH_WITHOUT_GROUP",
@@ -119,8 +106,11 @@ describe("standings.service", () => {
       })
     );
 
-    expect(query).toHaveBeenCalledWith("COMMIT");
-    expect(release).toHaveBeenCalled();
+    expect(query).toHaveBeenCalledWith("ROLLBACK");
+
+    expect(query).not.toHaveBeenCalledWith("COMMIT");
+
+    expect(release).toHaveBeenCalledTimes(1);
 
     warn.mockRestore();
   });
@@ -287,7 +277,9 @@ describe("standings.service", () => {
       3,
       1,
       2,
-      3
+      3,
+      null,
+      null
     ]);
 
     expect(away).toEqual([
@@ -302,7 +294,9 @@ describe("standings.service", () => {
       1,
       3,
       -2,
-      0
+      0,
+      null,
+      null
     ]);
 
     expect(query)
@@ -408,7 +402,9 @@ describe("standings.service", () => {
       5,
       3,
       2,
-      4
+      4,
+      null,
+      null
     ]);
 
     expect(home?.[4]).toBe(
@@ -528,7 +524,9 @@ describe("standings.service", () => {
       2,
       0,
       2,
-      3
+      3,
+      null,
+      null
     ]);
 
     expect(away).toEqual([
@@ -543,7 +541,9 @@ describe("standings.service", () => {
       0,
       2,
       -2,
-      0
+      0,
+      null,
+      null
     ]);
 
     expect(query)
@@ -704,6 +704,207 @@ describe("standings.service", () => {
     );
 
     expect(query).toHaveBeenCalledWith("COMMIT");
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+  test("transporta um terco dos pontos para a segunda fase", async () => {
+    const insertedStandings: unknown[][] = [];
+
+    const query = jest.fn(async (sql: string, params?: unknown[]) => {
+      if (
+        sql === "BEGIN" ||
+        sql === "COMMIT" ||
+        sql === "ROLLBACK" ||
+        sql.includes("TRUNCATE TABLE standings")
+      ) {
+        return { rows: [] };
+      }
+
+      if (sql.includes("FROM matches")) {
+        return {
+          rows: [
+            {
+              competition_id: 13,
+              group_name: null,
+              phase_name: "1.ª Fase",
+              home_team: "Equipa A",
+              away_team: "Equipa B",
+              home_score: 1,
+              away_score: 0
+            },
+            {
+              competition_id: 13,
+              group_name: null,
+              phase_name: "2.ª Fase",
+              home_team: "Equipa A",
+              away_team: "Equipa B",
+              home_score: 2,
+              away_score: 0
+            }
+          ]
+        };
+      }
+
+      if (sql.includes("INSERT INTO standings")) {
+        insertedStandings.push(params ?? []);
+        return { rows: [] };
+      }
+
+      return { rows: [] };
+    });
+
+    const release = jest.fn();
+
+    (pool.connect as jest.Mock).mockResolvedValue({
+      query,
+      release
+    });
+
+    await rebuildStandings();
+
+    const secondPhase = insertedStandings.find(
+      params =>
+        params[2] === "2.ª Fase" &&
+        params[3] === "Equipa A"
+    );
+
+    expect(secondPhase?.[11]).toBe(3);
+    expect(secondPhase?.[12]).toBe(4);
+    expect(secondPhase?.[13]).toBe(1);
+
+    expect(query).toHaveBeenCalledWith("COMMIT");
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+  test("preserva pontos fracionarios sem arredondamento", async () => {
+    const insertedStandings: unknown[][] = [];
+
+    const query = jest.fn(async (sql: string, params?: unknown[]) => {
+      if (
+        sql === "BEGIN" ||
+        sql === "COMMIT" ||
+        sql === "ROLLBACK" ||
+        sql.includes("TRUNCATE TABLE standings")
+      ) {
+        return { rows: [] };
+      }
+
+      if (sql.includes("FROM matches")) {
+        return {
+          rows: [
+            {
+              competition_id: 13,
+              group_name: null,
+              phase_name: "1.ª Fase",
+              home_team: "Equipa A",
+              away_team: "Equipa B",
+              home_score: 1,
+              away_score: 1
+            },
+            {
+              competition_id: 13,
+              group_name: null,
+              phase_name: "1.ª Fase",
+              home_team: "Equipa A",
+              away_team: "Equipa C",
+              home_score: 3,
+              away_score: 0
+            },
+            {
+              competition_id: 13,
+              group_name: null,
+              phase_name: "1.ª Fase",
+              home_team: "Equipa A",
+              away_team: "Equipa D",
+              home_score: 2,
+              away_score: 0
+            },
+            {
+              competition_id: 13,
+              group_name: null,
+              phase_name: "2.ª Fase",
+              home_team: "Equipa A",
+              away_team: "Equipa B",
+              home_score: 2,
+              away_score: 0
+            }
+          ]
+        };
+      }
+      if (sql.includes("INSERT INTO standings")) {
+        insertedStandings.push(params ?? []);
+        return { rows: [] };
+      }
+
+      return { rows: [] };
+    });
+
+    const release = jest.fn();
+
+    (pool.connect as jest.Mock).mockResolvedValue({
+      query,
+      release
+    });
+    await rebuildStandings();
+
+    const secondPhase = insertedStandings.find(
+      params =>
+        params[2] === "2.ª Fase" &&
+        params[3] === "Equipa A"
+    );
+
+    expect(secondPhase?.[11]).toBe(3);
+    expect(secondPhase?.[12]).toBe(16);
+    expect(secondPhase?.[13]).toBe(3);
+
+    expect(query).toHaveBeenCalledWith("COMMIT");
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+  test("faz rollback quando faltam pontos da primeira fase", async () => {
+    const query = jest.fn(async (sql: string) => {
+      if (
+        sql === "BEGIN" ||
+        sql === "ROLLBACK" ||
+        sql.includes("TRUNCATE TABLE standings")
+      ) {
+        return { rows: [] };
+      }
+      if (sql.includes("FROM matches")) {
+        return {
+          rows: [
+            {
+              competition_id: 13,
+              group_name: null,
+              phase_name: "2.ª Fase",
+              home_team: "Equipa A",
+              away_team: "Equipa B",
+              home_score: 2,
+              away_score: 0
+            }
+          ]
+        };
+      }
+      if (sql.includes("INSERT INTO standings")) {
+        return { rows: [] };
+      }
+
+      return { rows: [] };
+    });
+
+    const release = jest.fn();
+
+    (pool.connect as jest.Mock).mockResolvedValue({
+      query,
+      release
+    });
+    await expect(
+      rebuildStandings()
+    ).rejects.toThrow(
+      "Pontos da primeira fase não encontrados"
+    );
+
+    expect(query).toHaveBeenCalledWith("ROLLBACK");
+
+    expect(query).not.toHaveBeenCalledWith("COMMIT");
+
     expect(release).toHaveBeenCalledTimes(1);
   });
 });

@@ -37,7 +37,9 @@ describe("standings.repository", () => {
     const result = await repository.getByCompetitionId(6);
 
     expect(mockQuery).toHaveBeenCalledWith(
-      expect.stringContaining("WHERE competition_id = $1"),
+      expect.stringContaining(
+        "points_numerator::numeric / NULLIF(points_denominator, 0)"
+      ),
       [6]
     );
 
@@ -57,9 +59,9 @@ describe("standings.repository", () => {
 
     await repository.getByCompetitionId(6);
 
-    expect(mockQuery).toHaveBeenCalledWith(
+        expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining(
-        "points DESC"
+        "points_numerator::numeric / NULLIF(points_denominator, 0)"
       ),
       [6]
     );
@@ -120,4 +122,76 @@ describe("standings.repository", () => {
       points: 4
     });
   });
+  it("preserva a identificacao da fase", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        {
+          id: 1,
+          competition_id: 13,
+          group_name: null,
+          phase_name: "2.ª Fase",
+          team_name: "Equipa A",
+          played: 1,
+          wins: 1,
+          draws: 0,
+          losses: 0,
+          goals_for: 2,
+          goals_against: 0,
+          goal_difference: 2,
+          points: 3
+        }
+      ]
+    });
+
+    const result =
+      await repository.getByCompetitionId(13);
+
+    expect(result).toHaveLength(1);
+
+    expect(result[0]).toMatchObject({
+      competitionId: 13,
+      groupName: null,
+      phaseName: "2.ª Fase",
+      teamName: "Equipa A",
+      points: 3
+    });
+  });
+  it("converte e preserva pontos fracionarios", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        {
+          id: 1,
+          competition_id: 13,
+          group_name: null,
+          phase_name: "2.ª Fase",
+          team_name: "CDC Montalegre",
+          played: 2,
+          wins: 2,
+          draws: 0,
+          losses: 0,
+          goals_for: 5,
+          goals_against: 1,
+          goal_difference: 4,
+          points: 6,
+          points_numerator: "25",
+          points_denominator: "3"
+        }
+      ]
+    });
+
+    const result =
+      await repository.getByCompetitionId(13);
+
+    expect(result).toHaveLength(1);
+
+    expect(result[0]).toMatchObject({
+      competitionId: 13,
+      phaseName: "2.ª Fase",
+      teamName: "CDC Montalegre",
+      points: 6,
+      pointsNumerator: 25,
+      pointsDenominator: 3
+    });
+  });
+
 });

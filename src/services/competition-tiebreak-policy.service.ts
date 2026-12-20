@@ -29,12 +29,14 @@ export interface CompetitionTiebreakPolicyResolution {
 
 export function resolveCompetitionTiebreakPolicy(
   competitionId: number,
-  groupName: string | null
+  groupName: string | null,
+  phaseName: string | null = null
 ): CompetitionTiebreakPolicyResolution {
   const phase =
     resolveCompetitionPhase(
       competitionId,
-      groupName
+      groupName,
+      phaseName
     );
 
   if (phase.phaseKey === "unknown") {

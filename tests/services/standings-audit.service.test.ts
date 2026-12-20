@@ -230,7 +230,43 @@ describe("standings-audit.service", () => {
       createStored({
         competitionId: 13,
         phaseName: "2.ª Fase",
+        points: 3,
+        pointsNumerator: 5,
+        pointsDenominator: 1
+      })
+    ];
+
+    const result =
+      compareStandings(calculated, stored);
+
+    expect(result.divergentRows).toBe(1);
+  });
+  test("deteta pontos fracionarios incorretos na segunda fase", () => {
+    const calculated = [
+      createCalculated({
+        competitionId: 13,
+        phaseName: "1.ª Fase",
+        points: 6
+      }),
+      createCalculated({
+        competitionId: 13,
+        phaseName: "2.ª Fase",
         points: 3
+      })
+    ];
+
+    const stored = [
+      createStored({
+        competitionId: 13,
+        phaseName: "1.ª Fase",
+        points: 6
+      }),
+      createStored({
+        competitionId: 13,
+        phaseName: "2.ª Fase",
+        points: 3,
+        pointsNumerator: 4,
+        pointsDenominator: 1
       })
     ];
 

@@ -1,4 +1,9 @@
 import pool from "../config/database";
+
+import {
+  calculatePhaseTotalPoints
+} from "./competition-phase-points.service";
+
 import {
   calculateStandings,
   type StandingMatch
@@ -74,11 +79,52 @@ export async function rebuildStandings(): Promise<void> {
         }
       );
     }
-
+    if (calculation.skippedMatches.length > 0) {
+      throw new Error(
+        "Reconstrução interrompida: " +
+        `${calculation.skippedMatches.length} ` +
+        "jogo(s) ignorado(s) por falta de grupo."
+      );
+    }
     const standings =
       calculation.standings;
+    const firstPhasePoints = new Map<string, number>();
 
     for (const team of standings) {
+      if (
+        team.competitionId === 13 &&
+        team.phaseName === "1.ª Fase"
+      ) {
+        firstPhasePoints.set(
+          team.teamName,
+          team.points
+        );
+      }
+    }
+
+    for (const team of standings) {
+      let fractionalPoints = null;
+
+      if (
+        team.competitionId === 13 &&
+        team.phaseName === "2.ª Fase"
+      ) {
+        const firstPoints =
+          firstPhasePoints.get(team.teamName);
+
+        if (firstPoints === undefined) {
+          throw new Error(
+            `Pontos da primeira fase não encontrados para ${team.teamName}.`
+          );
+        }
+
+        fractionalPoints =
+          calculatePhaseTotalPoints(
+            firstPoints,
+            team.points
+          );
+      }
+
       await client.query(
         `
         INSERT INTO standings (
@@ -93,10 +139,12 @@ export async function rebuildStandings(): Promise<void> {
           goals_for,
           goals_against,
           goal_difference,
-          points
+          points,
+          points_numerator,
+          points_denominator
         )
         VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
         )
         `,
         [
@@ -111,7 +159,9 @@ export async function rebuildStandings(): Promise<void> {
           team.goalsFor,
           team.goalsAgainst,
           team.goalDifference,
-          team.points
+          team.points,
+          fractionalPoints?.numerator ?? null,
+          fractionalPoints?.denominator ?? null
         ]
       );
     }

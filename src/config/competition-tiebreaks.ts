@@ -77,6 +77,7 @@ export const TIEBREAK_POLICIES: Record<
 export type CompetitionPhaseKey =
   | "single_phase"
   | "phase_1"
+  | "phase_2"
   | "gold"
   | "silver"
   | "bronze"

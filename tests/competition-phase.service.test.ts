@@ -92,4 +92,28 @@ describe("competition-phase.service", () => {
       ).phaseKey
     ).toBe("unknown");
   });
+  it("resolve a primeira fase atraves de phaseName", () => {
+    expect(
+      resolveCompetitionPhase(
+        7,
+        null,
+        "1.ª Fase"
+      )
+    ).toMatchObject({
+      phaseKey: "phase_1",
+      confidence: "explicit"
+    });
+  });
+  it("resolve a segunda fase atraves de phaseName", () => {
+    expect(
+      resolveCompetitionPhase(
+        13,
+        null,
+        "2.ª Fase"
+      )
+    ).toMatchObject({
+      phaseKey: "phase_2",
+      confidence: "explicit"
+    });
+  });
 });

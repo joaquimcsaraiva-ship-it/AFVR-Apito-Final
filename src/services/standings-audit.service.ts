@@ -3,6 +3,9 @@ import {
   type CalculatedStanding,
   type StandingMatch
 } from "./standings-calculation.service";
+import {
+  calculatePhaseTotalPoints
+} from "./competition-phase-points.service";
 
 export interface StoredStanding {
   competitionId: number;
@@ -17,6 +20,8 @@ export interface StoredStanding {
   goalsAgainst: number;
   goalDifference: number;
   points: number;
+  pointsNumerator?: number | null;
+  pointsDenominator?: number | null;
 }
 
 export interface StandingsComparisonResult {
@@ -42,7 +47,16 @@ function standingKey(
     teamName
   ]);
 }
-
+function sameFractionalPoints(
+  expectedNumerator: number,
+  expectedDenominator: number,
+  stored: StoredStanding
+): boolean {
+  return (
+    stored.pointsNumerator === expectedNumerator &&
+    stored.pointsDenominator === expectedDenominator
+  );
+}
 function sameStandingValues(
   calculated: CalculatedStanding,
   stored: StoredStanding
@@ -95,7 +109,19 @@ export function compareStandings(
       ...calculatedByKey.keys(),
       ...storedByKey.keys()
     ]);
+  const firstPhasePoints = new Map<string, number>();
 
+  for (const team of calculated) {
+    if (
+      team.competitionId === 13 &&
+      team.phaseName === "1.ª Fase"
+    ) {
+      firstPhasePoints.set(
+        team.teamName,
+        team.points
+      );
+    }
+  }
   let divergentRows = 0;
 
   for (const key of allKeys) {
@@ -104,14 +130,40 @@ export function compareStandings(
 
     const storedStanding =
       storedByKey.get(key);
+    const isFractionalPhase =
+      calculatedStanding?.competitionId === 13 &&
+      calculatedStanding?.phaseName === "2.ª Fase";
+    let fractionalPointsMatch = true;
 
+    if (isFractionalPhase && calculatedStanding) {
+      const firstPoints =
+        firstPhasePoints.get(calculatedStanding.teamName);
+
+      if (firstPoints === undefined) {
+        fractionalPointsMatch = false;
+      } else {
+        const expected = calculatePhaseTotalPoints(
+          firstPoints,
+          calculatedStanding.points
+        );
+
+        fractionalPointsMatch =
+          storedStanding !== undefined &&
+          sameFractionalPoints(
+            expected.numerator,
+            expected.denominator,
+            storedStanding
+          );
+      }
+    }
     if (
       !calculatedStanding ||
       !storedStanding ||
       !sameStandingValues(
         calculatedStanding,
         storedStanding
-      )
+      ) ||
+      !fractionalPointsMatch
     ) {
       divergentRows++;
     }
