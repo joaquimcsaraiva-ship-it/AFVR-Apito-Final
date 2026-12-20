@@ -250,6 +250,7 @@ phaseName: null,
       [
         {
           fpfMatchId: 2709319,
+          detailsUrl: "https://example.test/Match/GetMatchInformation?matchId=2709319",
           homeTeam: 'Abambres Sc "A"',
           awayTeam: "Sc Mesao Frio",
 phaseName: null,
@@ -273,7 +274,21 @@ phaseName: null,
       );
 
     expect(obsoleteScheduledDelete).toBeDefined();
-  });
+
+  const sourceInsert = mockClientQuery.mock.calls.find(
+  ([sql, params]) =>
+    typeof sql === "string" &&
+    sql.includes("INSERT INTO match_sources") &&
+    params?.[0] === 200 &&
+    params?.[1] === "fpf"
+);
+
+expect(sourceInsert).toBeDefined();
+
+expect(sourceInsert?.[1]?.[3]).toBe(
+  "https://example.test/Match/GetMatchInformation?matchId=2709319"
+);
+});
 it("preserva resultado manual jogado quando FPF regressa a scheduled", async () => {
     mockQuery.mockResolvedValue({
       rows: []
@@ -884,19 +899,15 @@ it("atualiza match_sources no ramo scheduledMatchByTeams", async () => {
         };
       }
 
-      if (
-        sql.includes("WHERE external_id = $1") &&
-        !sql.includes("id <> $2")
-      ) {
-        return {
-          rows: [
-            {
-              id: 955
-            }
-          ],
-          rowCount: 1
-        };
-      }
+if (
+  sql.includes("WHERE external_id = $1") &&
+  !sql.includes("id <> $2")
+) {
+  return {
+    rows: [],
+    rowCount: 0
+  };
+}
 
       return {
         rows: [],
@@ -918,9 +929,10 @@ it("atualiza match_sources no ramo scheduledMatchByTeams", async () => {
     [
       {
         fpfMatchId: 2586418,
+        detailsUrl: "https://example.test/Match/GetMatchInformation?matchId=2586418",
         homeTeam: "Equipa Casa",
         awayTeam: "Equipa Fora",
-phaseName: null,
+        phaseName: null,
         groupName: "Zona Norte",
         playedAt: "2026-11-28T00:00:00.000Z",
         venue: null,
@@ -941,7 +953,11 @@ phaseName: null,
         )
     );
 
-  expect(sourceWrite).toBeDefined();
+expect(sourceWrite).toBeDefined();
+expect(sourceWrite?.[1]?.[0]).toBe(955);
+expect(sourceWrite?.[1]?.[3]).toBe(
+  "https://example.test/Match/GetMatchInformation?matchId=2586418"
+);
 });
 
 it("atualiza match_sources no ramo placeholder", async () => {
@@ -1056,10 +1072,11 @@ it("atualiza match_sources no ramo placeholder", async () => {
       detailsUrl: "https://example.test/competition"
     },
     [
-      {
-        fpfMatchId: 2586418,
-        homeTeam: "Equipa Casa",
-        awayTeam: "Equipa Fora",
+{
+  fpfMatchId: 2586418,
+  detailsUrl: "https://example.test/Match/GetMatchInformation?matchId=2586418",
+  homeTeam: "Equipa Casa",
+  awayTeam: "Equipa Fora",
 phaseName: null,
         groupName: "Zona Norte",
         playedAt: "2026-11-28T00:00:00.000Z",
@@ -1082,7 +1099,11 @@ phaseName: null,
     );
 
   expect(sourceWrite).toBeDefined();
-});
+  expect(sourceWrite?.[1]?.[0]).toBe(777);
+expect(sourceWrite?.[1]?.[3]).toBe(
+  "https://example.test/Match/GetMatchInformation?matchId=2586418"
+);
+  });
 
 it("remove scheduled FPF obsoleto quando o jogo oficial atual ja existe e continua scheduled", async () => {
   mockQuery.mockResolvedValue({
@@ -1483,6 +1504,7 @@ it("persiste phaseName separadamente de groupName no upsert FPF", async () => {
     [
       {
         fpfMatchId: 9990001,
+        detailsUrl: "https://example.test/Match/GetMatchInformation?matchId=9990001",
         homeTeam: "Equipa Casa Fase",
         awayTeam: "Equipa Fora Fase",
         phaseName: "1.ª Fase",
@@ -1521,6 +1543,19 @@ it("persiste phaseName separadamente de groupName no upsert FPF", async () => {
 
 expect(params?.[4]).toBe("Zona Norte");
 expect(params?.[5]).toBe("1.ª Fase");
+const sourceInsert = mockClientQuery.mock.calls.find(
+  ([sql, params]) =>
+    typeof sql === "string" &&
+    sql.includes("INSERT INTO match_sources") &&
+    params?.[0] === 9001 &&
+    params?.[1] === "fpf"
+);
+
+expect(sourceInsert).toBeDefined();
+
+expect(sourceInsert?.[1]?.[3]).toBe(
+  "https://example.test/Match/GetMatchInformation?matchId=9990001"
+);
 });
 
 it("atualiza jogo FPF agendado com resultado manual sem criar duplicado", async () => {
@@ -1923,6 +1958,7 @@ it("atualiza jogo FPF oficial existente sem consolidar provisório", async () =>
     [
       {
         fpfMatchId: 2586441,
+        detailsUrl: "https://example.test/Match/GetMatchInformation?matchId=2586441",
         homeTeam: "Atei Fc",
         awayTeam: "Sc Régua",
         phaseName: null,
@@ -1960,6 +1996,9 @@ it("atualiza jogo FPF oficial existente sem consolidar provisório", async () =>
   expect(officialSourceInsert).toBeDefined();
   expect(officialSourceInsert?.[1]?.[4]).toBe(officialHomeScore);
   expect(officialSourceInsert?.[1]?.[5]).toBe(officialAwayScore);
+  expect(officialSourceInsert?.[1]?.[3]).toBe(
+    "https://example.test/Match/GetMatchInformation?matchId=2586441"
+  );
   const provisionalOperations =
     mockClientQuery.mock.calls.filter(
       ([sql, params]) =>
@@ -2673,6 +2712,104 @@ return {
     .toHaveBeenCalledWith("COMMIT");
 });
 
+it("guarda detailsUrl no ramo scheduledFpfMatch", async () => {
+  const matchId = 955;
+  const detailsUrl =
+    "https://example.test/Match/GetMatchInformation?matchId=2586418";
+
+  mockQuery.mockResolvedValue({
+    rows: [],
+    rowCount: 0
+  });
+
+  mockClientQuery.mockImplementation(
+    async (sql: string) => {
+      if (
+        sql === "BEGIN" ||
+        sql === "COMMIT" ||
+        sql === "ROLLBACK"
+      ) {
+        return { rows: [], rowCount: 0 };
+      }
+
+      if (
+        sql.includes("FROM competitions") &&
+        sql.includes("fpf_competition_id")
+      ) {
+        return {
+          rows: [{
+            id: 10,
+            name: "Campeonato Teste",
+            fpf_competition_id: 30614
+          }],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("WHERE external_id = $1") &&
+        sql.includes("LIMIT 1") &&
+        sql.includes("FOR UPDATE")
+      ) {
+        return { rows: [], rowCount: 0 };
+      }
+
+      if (
+        sql.includes("FROM matches") &&
+        sql.includes("status = 'scheduled'") &&
+        sql.includes("LOWER(home_team)") &&
+        sql.includes("LOWER(away_team)") &&
+        sql.includes("DATE(played_at)")
+      ) {
+        return {
+          rows: [{ id: matchId }],
+          rowCount: 1
+        };
+      }
+
+      return { rows: [], rowCount: 0 };
+    }
+  );
+
+  await repository.syncFpfResults(
+    236,
+    {
+      fpfCompetitionId: 30614,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Campeonato Teste",
+      sport: "football",
+      detailsUrl: "https://example.test/competition"
+    },
+    [{
+      fpfMatchId: 2586418,
+      detailsUrl,
+      homeTeam: "Equipa Casa",
+      awayTeam: "Equipa Fora",
+      phaseName: "1.ª Fase",
+      groupName: "Zona Norte",
+      playedAt: "2026-11-28T10:00:00.000Z",
+      venue: null,
+      homeScore: 3,
+      awayScore: 1,
+      status: "played"
+    }]
+  );
+
+  const sourceInsert = mockClientQuery.mock.calls.find(
+    ([sql, params]) =>
+      typeof sql === "string" &&
+      sql.includes("INSERT INTO match_sources") &&
+      params?.[0] === matchId &&
+      params?.[1] === "fpf"
+  );
+
+  expect(sourceInsert).toBeDefined();
+  expect(sourceInsert?.[1]?.[3]).toBe(detailsUrl);
+
+  expect(mockClientQuery)
+    .toHaveBeenCalledWith("COMMIT");
+});
 it("remove apenas placeholders FPF sem resultados", async () => {
   mockQuery.mockResolvedValue({
     rows: [],

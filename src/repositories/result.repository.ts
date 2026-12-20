@@ -819,7 +819,9 @@ for (const match of matches) {
         manualMatch!.id,
         source,
         sourcePriority,
-        null,
+        source === ResultSource.FPF
+          ? match.detailsUrl ?? null
+          : null,
         match.homeScore,
         match.awayScore
       );
@@ -1079,11 +1081,12 @@ WHERE id = $9
     scheduledMatchByTeams.rows[0].id,
     source,
     sourcePriority,
-    null,
+    source === ResultSource.FPF
+      ? match.detailsUrl ?? null
+      : null,
     match.homeScore,
     match.awayScore
   );
-
   continue;
 }
   const duplicateExternalId = await client.query(
@@ -1143,7 +1146,9 @@ WHERE id = $9
     existingByExternalId.rows[0].id,
     source,
     sourcePriority,
-    null,
+    source === ResultSource.FPF
+      ? match.detailsUrl ?? null
+      : null,
     match.homeScore,
     match.awayScore
   );
@@ -1256,7 +1261,9 @@ WHERE id = $9
     scheduledFpfMatch.rows[0].id,
     source,
     sourcePriority,
-    null,
+    source === ResultSource.FPF
+      ? match.detailsUrl ?? null
+      : null,
     match.homeScore,
     match.awayScore
   );
@@ -1356,7 +1363,9 @@ if (placeholder) {
     placeholder.id,
     source,
     sourcePriority,
-    null,
+    source === ResultSource.FPF
+      ? match.detailsUrl ?? null
+      : null,
     match.homeScore,
     match.awayScore
   );
@@ -1420,7 +1429,9 @@ await saveMatchSource(
   matchId,
   source,
   sourcePriority,
-  null,
+  source === ResultSource.FPF
+    ? match.detailsUrl ?? null
+    : null,
   match.homeScore,
   match.awayScore
 );
