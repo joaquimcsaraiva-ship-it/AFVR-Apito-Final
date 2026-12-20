@@ -170,6 +170,32 @@ describe(
         });
       }
     );
+    it(
+      "identifica ficha com jogadores mas sem acontecimentos",
+      async () => {
+        const match = createMatch();
+
+        mockFindMatchIdByFpfMatchId
+          .mockResolvedValue(322);
+
+        mockGetMatchDetailCounts
+          .mockResolvedValue({
+            players: 35,
+            events: 0
+          });
+
+        const result =
+          await checkFpfMatchDetailEligibility(match);
+
+        expect(result).toEqual({
+          eligible: false,
+          reason: "details_already_present",
+          matchId: 322,
+          players: 35,
+          events: 0
+        });
+      }
+    );
      it(
       "nao considera elegivel jogo que ainda nao existe localmente",
       async () => {
