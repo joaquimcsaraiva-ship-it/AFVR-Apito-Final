@@ -1,0 +1,242 @@
+import {
+  auditMatchReschedules
+} from "../../src/services/match-reschedule-audit.service";
+
+describe("Auditoria de reagendamentos FPF", () => {
+  test("identifica possivel reagendamento com data diferente", () => {
+    const matches = [
+      {
+        id: 259,
+        competition_id: 5,
+        external_id: "fpf:4285858506",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-22T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf"
+      },
+      {
+        id: 76401,
+        competition_id: 5,
+        external_id: "fpf:1974149999",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-21T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf"
+      }
+    ];
+
+    const result = auditMatchReschedules(matches);
+
+    expect(result.candidates).toHaveLength(1);
+
+expect(result.candidates[0]).toMatchObject({
+  competitionId: 5,
+  matchIds: [259, 76401],
+  dates: [
+    "2026-11-22T10:00:00.000Z",
+    "2026-11-21T10:00:00.000Z"
+  ],
+  sameTime: true,
+  status: "pending_review"
+
+});
+  });
+  test("ignora jogos separados por varias semanas", () => {
+    const matches = [
+      {
+        id: 100,
+        competition_id: 5,
+        external_id: "fpf:100",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-01T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf"
+      },
+      {
+        id: 200,
+        competition_id: 5,
+        external_id: "fpf:200",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2027-01-10T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf"
+      }
+    ];
+
+    const result = auditMatchReschedules(matches);
+
+    expect(result.candidates).toHaveLength(0);
+  });
+  test("ignora jogos de series diferentes", () => {
+    const matches = [
+      {
+        id: 100,
+        competition_id: 5,
+        external_id: "fpf:100",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-21T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf",
+        phase_name: "1.ª Fase",
+        group_name: "Série A"
+      },
+      {
+        id: 200,
+        competition_id: 5,
+        external_id: "fpf:200",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-22T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf",
+        phase_name: "1.ª Fase",
+        group_name: "Série B"
+      }
+    ];
+
+    const result = auditMatchReschedules(matches);
+
+    expect(result.candidates).toHaveLength(0);
+  });
+  test("ignora jogos de fases diferentes", () => {
+    const matches = [
+      {
+        id: 100,
+        competition_id: 5,
+        external_id: "fpf:100",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-21T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf",
+        phase_name: "1.ª Fase",
+        group_name: "Série B"
+      },
+      {
+        id: 200,
+        competition_id: 5,
+        external_id: "fpf:200",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-22T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf",
+        phase_name: "2.ª Fase",
+        group_name: "Série B"
+      }
+    ];
+
+    const result = auditMatchReschedules(matches);
+
+    expect(result.candidates).toHaveLength(0);
+  });
+  test("identifica reagendamento com data e hora diferentes", () => {
+    const matches = [
+      {
+        id: 100,
+        competition_id: 5,
+        external_id: "fpf:100",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-21T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf",
+        phase_name: "1.ª Fase",
+        group_name: "Série B"
+      },
+      {
+        id: 200,
+        competition_id: 5,
+        external_id: "fpf:200",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-22T11:30:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf",
+        phase_name: "1.ª Fase",
+        group_name: "Série B"
+      }
+    ];
+
+    const result = auditMatchReschedules(matches);
+
+    expect(result.candidates).toHaveLength(1);
+
+    expect(result.candidates[0]).toMatchObject({
+      competitionId: 5,
+      matchIds: [100, 200],
+      dates: [
+        "2026-11-21T10:00:00.000Z",
+        "2026-11-22T11:30:00.000Z"
+      ],
+      sameTime: false
+    });
+  });
+  test("sinaliza jogos proximos sem confirmar duplicacao", () => {
+    const matches = [
+      {
+        id: 300,
+        competition_id: 5,
+        external_id: "fpf:300",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-21T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf",
+        phase_name: "1.ª Fase",
+        group_name: "Série B"
+      },
+      {
+        id: 301,
+        competition_id: 5,
+        external_id: "fpf:301",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-22T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf",
+        phase_name: "1.ª Fase",
+        group_name: "Série B"
+      }
+    ];
+
+    const result = auditMatchReschedules(matches);
+
+    expect(result.candidates).toHaveLength(1);
+
+    expect(result.candidates[0]).toMatchObject({
+      competitionId: 5,
+      matchIds: [300, 301],
+      sameTime: true
+    });
+  });
+});
