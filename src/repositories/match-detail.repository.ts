@@ -199,7 +199,7 @@ export async function replaceMatchDetails(
 
     if (
       existingEventCount > 0 &&
-      detail.events.length === 0
+      detail.events.length < existingEventCount
     ) {
       throw new Error(
         "Ficha FPF incompleta: acontecimentos existentes seriam eliminados."
@@ -221,7 +221,7 @@ export async function replaceMatchDetails(
 
     if (
       existingPlayerCount > 0 &&
-      detail.players.length === 0
+      detail.players.length < existingPlayerCount
     ) {
       throw new Error(
         "Ficha FPF incompleta: jogadores existentes seriam eliminados."

@@ -713,6 +713,83 @@ describe("match-detail.repository", () => {
     }
   );
   it(
+    "impede reducao parcial de jogadores existentes",
+    async () => {
+      const detail: FpfMatchDetail = {
+        homeTeam: "Equipa Casa",
+        awayTeam: "Equipa Visitante",
+        homeFpfClubId: 1,
+        awayFpfClubId: 2,
+        homeScore: 1,
+        awayScore: 1,
+        playedAtText: "14-12-2026 15:00",
+        venue: "Campo de Teste",
+        players: Array.from(
+          { length: 12 },
+          (_, index) => ({
+            fpfPlayerId: index + 1,
+            team: "home" as const,
+            role: "starter" as const,
+            shirtNumber: index + 1,
+            name: `Jogador ${index + 1}`
+          })
+        ),
+        events: [
+          {
+            type: "goal",
+            period: "first_half",
+            minute: 20,
+            addedTime: null,
+            minuteLabel: "20'",
+            playerName: "Jogador Teste",
+            playerInName: null,
+            playerOutName: null,
+            homeScore: 1,
+            awayScore: 0,
+            rawEventType: "goal"
+          }
+        ]
+      };
+
+      mockQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rowCount: 1,
+          rows: [{ id: 322 }]
+        })
+        .mockResolvedValueOnce({
+          rows: [{ events: 12 }],
+          rowCount: 1
+        })
+        .mockResolvedValueOnce({
+          rows: [{ players: 35 }],
+          rowCount: 1
+        })
+        .mockResolvedValueOnce({});
+
+      await expect(
+        replaceMatchDetails(322, detail)
+      ).rejects.toThrow("Ficha FPF incompleta");
+
+      expect(
+        mockQuery.mock.calls.some(
+          ([sql]) =>
+            typeof sql === "string" &&
+            (
+              sql.includes("DELETE FROM match_events") ||
+              sql.includes("DELETE FROM match_players")
+            )
+        )
+      ).toBe(false);
+
+      expect(mockQuery)
+        .toHaveBeenCalledWith("ROLLBACK");
+
+      expect(mockQuery)
+        .not.toHaveBeenCalledWith("COMMIT");
+    }
+  );
+  it(
     "impede eliminar 10 acontecimentos existentes com ficha vazia",
     async () => {
       const detail: FpfMatchDetail = {
