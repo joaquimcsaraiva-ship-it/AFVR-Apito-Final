@@ -1409,7 +1409,13 @@ phaseName: null,
     );
 
 expect(obsoleteScheduledDelete).toBeDefined();
+const deleteSql = obsoleteScheduledDelete?.[0] as string;
 
+expect(deleteSql).toContain("external_id IS NULL");
+expect(deleteSql).toContain("NOT EXISTS");
+expect(deleteSql).toContain("match_events");
+expect(deleteSql).toContain("match_players");
+expect(deleteSql).toContain("match_sources");
 const preservedMatchPhaseUpdate =
   mockClientQuery.mock.calls.find(
     ([sql]) =>
