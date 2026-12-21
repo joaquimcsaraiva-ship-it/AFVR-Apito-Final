@@ -1491,10 +1491,13 @@ WHERE id = $1
   client.release();
 }
 }
-export async function removePlaceholderMatches(): Promise<void> {
+export async function removePlaceholderMatches(
+  localCompetitionId: number
+): Promise<void> {
   await pool.query(`
     DELETE FROM matches
-    WHERE source = 'fpf'
+    WHERE competition_id = $1
+      AND source = 'fpf'
       AND status = 'scheduled'
       AND home_score IS NULL
       AND away_score IS NULL
@@ -1502,7 +1505,22 @@ export async function removePlaceholderMatches(): Promise<void> {
         LOWER(home_team) LIKE '%iniciado%'
         OR LOWER(away_team) LIKE '%iniciado%'
       )
-  `);
+      AND NOT EXISTS (
+        SELECT 1
+        FROM match_events
+        WHERE match_events.match_id = matches.id
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM match_players
+        WHERE match_players.match_id = matches.id
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM match_sources
+        WHERE match_sources.match_id = matches.id
+      )
+  `, [localCompetitionId]);
 }
 export async function syncAfvrResults(
   associationId: number,
@@ -1518,7 +1536,7 @@ export async function syncAfvrResults(
     SOURCE_PRIORITY.afvr
   );
 
-  await removePlaceholderMatches();
+  await removePlaceholderMatches(result.localCompetitionId);
 // await removeDuplicateMatches();
 
   return result;
@@ -1538,7 +1556,7 @@ export async function syncFpfResults(
     SOURCE_PRIORITY.fpf
   );
 
-  await removePlaceholderMatches();
+  await removePlaceholderMatches(result.localCompetitionId);
 // await removeDuplicateMatches();
 
   return result;

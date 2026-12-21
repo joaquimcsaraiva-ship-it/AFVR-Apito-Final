@@ -2816,7 +2816,7 @@ it("remove apenas placeholders FPF sem resultados", async () => {
     rowCount: 0
   });
 
-  await repository.removePlaceholderMatches();
+ await repository.removePlaceholderMatches(5);
 
   expect(mockQuery).toHaveBeenCalledTimes(1);
 
@@ -2829,4 +2829,24 @@ it("remove apenas placeholders FPF sem resultados", async () => {
   expect(sql).toContain("away_score IS NULL");
   expect(sql).toContain("LOWER(home_team) LIKE '%iniciado%'");
   expect(sql).toContain("LOWER(away_team) LIKE '%iniciado%'");
+  });
+
+it("protege placeholders com dados associados", async () => {
+  mockQuery.mockResolvedValue({
+    rows: [],
+    rowCount: 0
+  });
+
+  await repository.removePlaceholderMatches(5);
+
+  expect(mockQuery).toHaveBeenCalledTimes(1);
+
+  const sql = mockQuery.mock.calls[0][0] as string;
+
+  expect(sql).toContain("competition_id = $1");
+  expect(mockQuery.mock.calls[0][1]).toEqual([5]);
+  expect(sql).toContain("NOT EXISTS");
+  expect(sql).toContain("match_events");
+  expect(sql).toContain("match_players");
+  expect(sql).toContain("match_sources");
 });
