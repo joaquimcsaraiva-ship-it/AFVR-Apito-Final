@@ -178,14 +178,42 @@ export async function patch(
 export async function remove(
   id: number
 ): Promise<boolean> {
-  const result =
-    await pool.query(
-      `
-      DELETE FROM competitions
-      WHERE id = $1
-      `,
-      [id]
-    );
+  const dependencies = await pool.query(
+    `
+    SELECT EXISTS (
+      SELECT 1
+      FROM matches
+      WHERE competition_id = $1
+    ) OR EXISTS (
+      SELECT 1
+      FROM standings
+      WHERE competition_id = $1
+    ) AS has_dependencies
+    `,
+    [id]
+  );
+
+  if (dependencies.rows[0]?.has_dependencies) {
+    return false;
+  }
+
+  const result = await pool.query(
+    `
+    DELETE FROM competitions
+    WHERE id = $1
+      AND NOT EXISTS (
+        SELECT 1
+        FROM matches
+        WHERE competition_id = $1
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM standings
+        WHERE competition_id = $1
+      )
+    `,
+    [id]
+  );
 
   return result.rowCount === 1;
 }

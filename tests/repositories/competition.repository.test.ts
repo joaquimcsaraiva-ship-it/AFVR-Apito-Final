@@ -100,24 +100,50 @@ describe("competition.repository", () => {
 
     expect(result).toBeNull();
   });
-
-  it("remove devolve true", async () => {
-    mockQuery.mockResolvedValue({
-      rowCount: 1
+  it("nao elimina competicao com jogos associados", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ has_dependencies: true }],
+     rowCount: 1
     });
+
+    await expect(
+      repository.remove(1)
+    ).resolves.toBe(false);
+
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+
+    const sql = mockQuery.mock.calls[0][0] as string;
+
+    expect(sql).toContain("matches");
+    expect(sql).not.toContain("DELETE FROM competitions");
+  });
+    it("remove devolve true", async () => {
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [{ has_dependencies: false }]
+      })
+      .mockResolvedValueOnce({
+        rowCount: 1
+      });
 
     const result = await repository.remove(1);
 
     expect(result).toBe(true);
+    expect(mockQuery).toHaveBeenCalledTimes(2);
   });
 
-  it("remove devolve false", async () => {
-    mockQuery.mockResolvedValue({
-      rowCount: 0
-    });
+    it("remove devolve false", async () => {
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [{ has_dependencies: false }]
+      })
+      .mockResolvedValueOnce({
+        rowCount: 0
+      });
 
     const result = await repository.remove(999);
 
     expect(result).toBe(false);
+    expect(mockQuery).toHaveBeenCalledTimes(2);
   });
 });
