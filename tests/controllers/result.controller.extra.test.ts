@@ -37,7 +37,11 @@ jest.mock(
       completed: 0,
       competitionsSynced: 0,
       matchesSaved: 0,
-      failed: 0,
+            failed: 0,
+      matchDetailsFailed: 1,
+      matchDetailErrors: [
+        "2586317: Ficha FPF incompleta"
+      ],
       errors: []
     })),
     runFpfBulkSync: jest.fn().mockResolvedValue({
@@ -73,7 +77,16 @@ describe("result.controller extra coverage", () => {
       res
     );
 
-    expect(json).toHaveBeenCalled();
+    expect(json).toHaveBeenCalledWith(
+  expect.objectContaining({
+    state: "idle",
+    failed: 0,
+    matchDetailsFailed: 1,
+    matchDetailErrors: [
+      "2586317: Ficha FPF incompleta"
+    ]
+  })
+);
   });
   test("getPublicSyncStatus devolve a ultima sincronizacao FPF", async () => {
     const lastSuccessAt =
