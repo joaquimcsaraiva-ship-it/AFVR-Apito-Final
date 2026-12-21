@@ -43,8 +43,8 @@ expect(result.candidates[0]).toMatchObject({
     "2026-11-21T10:00:00.000Z"
   ],
   sameTime: true,
-  status: "pending_review"
-
+  status: "pending_review",
+  priority: "high"
 });
   });
   test("ignora jogos separados por varias semanas", () => {
@@ -194,7 +194,9 @@ expect(result.candidates[0]).toMatchObject({
         "2026-11-21T10:00:00.000Z",
         "2026-11-22T11:30:00.000Z"
       ],
-      sameTime: false
+      sameTime: false,
+      status: "pending_review",
+      priority: "normal"
     });
   });
   test("sinaliza jogos proximos sem confirmar duplicacao", () => {

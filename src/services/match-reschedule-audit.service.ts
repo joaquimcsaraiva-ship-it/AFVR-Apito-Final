@@ -19,6 +19,7 @@ export interface RescheduleCandidate {
   dates: [string, string];
   sameTime: boolean;
   status: "pending_review";
+  priority: "high" | "normal";
 }
 
 export interface RescheduleAuditResult {
@@ -108,6 +109,12 @@ export function auditMatchReschedules(
 
       const firstTime = firstDate.toISOString().slice(11, 19);
       const secondTime = secondDate.toISOString().slice(11, 19);
+      const sameTime = firstTime === secondTime;
+
+      const priority: "high" | "normal" =
+        differenceDays <= 1 && sameTime
+          ? "high"
+          : "normal";
 
       candidates.push({
         competitionId: first.competition_id,
@@ -116,8 +123,9 @@ export function auditMatchReschedules(
           firstDate.toISOString(),
           secondDate.toISOString()
         ],
-        sameTime: firstTime === secondTime,
-        status: "pending_review"
+        sameTime,
+        status: "pending_review",
+        priority
       });
     }
   }
