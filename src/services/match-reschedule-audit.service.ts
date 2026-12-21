@@ -70,7 +70,14 @@ export function auditMatchReschedules(
       ) {
         continue;
       }
-
+      // Ignorar registos com o mesmo identificador FPF.
+      if (
+        first.external_id !== null &&
+        second.external_id !== null &&
+        first.external_id === second.external_id
+      ) {
+        continue;
+      }
       const firstDate = new Date(first.played_at);
       const secondDate = new Date(second.played_at);
 

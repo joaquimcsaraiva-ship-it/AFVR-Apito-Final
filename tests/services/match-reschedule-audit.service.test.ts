@@ -349,4 +349,36 @@ expect(result.candidates[0]).toMatchObject({
 
     expect(result.candidates).toHaveLength(0);
   });
+  test("ignora jogos com o mesmo identificador FPF", () => {
+    const matches = [
+      {
+        id: 100,
+        competition_id: 5,
+        external_id: "fpf:123456",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-21T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf"
+      },
+      {
+        id: 200,
+        competition_id: 5,
+        external_id: "fpf:123456",
+        home_team: "ASM Vila Marim",
+        away_team: "Club de Vila Real",
+        played_at: "2026-11-22T10:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf"
+      }
+    ];
+
+    const result = auditMatchReschedules(matches);
+
+    expect(result.candidates).toHaveLength(0);
+  });
 });
