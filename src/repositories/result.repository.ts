@@ -868,12 +868,28 @@ for (const match of matches) {
           WHERE competition_id = $1
             AND id <> $2
             AND source = 'fpf'
+            AND external_id IS NULL
             AND status = 'scheduled'
             AND home_score IS NULL
             AND away_score IS NULL
             AND LOWER(home_team) = LOWER($3)
             AND LOWER(away_team) = LOWER($4)
             AND DATE(played_at) = DATE($5::timestamptz)
+AND NOT EXISTS (
+  SELECT 1
+  FROM match_events
+  WHERE match_events.match_id = matches.id
+)
+AND NOT EXISTS (
+  SELECT 1
+  FROM match_players
+  WHERE match_players.match_id = matches.id
+)
+AND NOT EXISTS (
+  SELECT 1
+  FROM match_sources
+  WHERE match_sources.match_id = matches.id
+)
         `,
         [
           localCompetitionId,

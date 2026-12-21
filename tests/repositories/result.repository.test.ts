@@ -274,6 +274,15 @@ phaseName: null,
       );
 
     expect(obsoleteScheduledDelete).toBeDefined();
+// A limpeza nao deve eliminar indiscriminadamente
+// jogos FPF com identificadores oficiais diferentes.
+const deleteSql = obsoleteScheduledDelete?.[0] as string;
+
+expect(deleteSql).toContain("external_id");
+expect(deleteSql).toContain("NOT EXISTS");
+expect(deleteSql).toContain("match_events");
+expect(deleteSql).toContain("match_players");
+expect(deleteSql).toContain("match_sources");
 
   const sourceInsert = mockClientQuery.mock.calls.find(
   ([sql, params]) =>
