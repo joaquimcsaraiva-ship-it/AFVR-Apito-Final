@@ -438,6 +438,55 @@ expect(mockMarkSuccessfulSync)
       consoleLogSpy.mockRestore();
     }
   });
+  it("regista falhas parciais das fichas FPF sem falhar a sincronizacao geral", async () => {
+    const competition = {
+      fpfCompetitionId: 30614,
+      seasonId: 106,
+      season: "2026/2027",
+      name: "Competicao Teste",
+      sport: "football",
+      detailsUrl: "https://example.test/competition"
+    };
+
+    mockListFpfCompetitions.mockResolvedValue([competition]);
+
+    mockFetchFpfMatchesForCompetition.mockResolvedValue({
+      competition,
+      matches: [],
+      skipped: 0
+    });
+
+    mockSyncFpfResults.mockResolvedValue({
+      localCompetitionId: 10,
+      saved: 0
+    });
+
+    mockSyncFpfMatchDetailsBulk.mockResolvedValue({
+      total: 1,
+      persisted: 0,
+      skipped: 0,
+      skippedIneligible: 0,
+      skippedByBudget: 0,
+      skippedBySync: 0,
+      failed: 1,
+      failures: [
+        {
+          fpfMatchId: 2586317,
+          message: "Ficha FPF incompleta"
+        }
+      ]
+    });
+
+    const result = await runFpfBulkSync(236, 106);
+
+    expect(result.state).toBe("completed");
+    expect(result.failed).toBe(0);
+
+    expect(result.matchDetailsFailed).toBe(1);
+    expect(result.matchDetailErrors).toEqual([
+      "2586317: Ficha FPF incompleta"
+    ]);
+  });
 
   it("impede duas sincronizacoes FPF em simultaneo", async () => {
     const competition = {

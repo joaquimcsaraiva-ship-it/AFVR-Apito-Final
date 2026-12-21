@@ -31,6 +31,8 @@ export interface FpfBulkSyncStatus {
   competitionsSynced: number;
   matchesSaved: number;
   failed: number;
+  matchDetailsFailed: number;
+  matchDetailErrors: string[];
   currentCompetition?: string;
   errors: string[];
 }
@@ -42,6 +44,8 @@ let fpfBulkSync: FpfBulkSyncStatus = {
   competitionsSynced: 0,
   matchesSaved: 0,
   failed: 0,
+  matchDetailsFailed: 0,
+  matchDetailErrors: [],
   errors: []
 };
 
@@ -92,8 +96,11 @@ export async function runFpfBulkSync(
     competitionsSynced: 0,
     matchesSaved: 0,
     failed: 0,
+    matchDetailsFailed: 0,
+    matchDetailErrors: [],
     errors: []
   };
+
   const matchDetailBudget = {
     remaining: 10
   };
@@ -121,6 +128,13 @@ export async function runFpfBulkSync(
               result.matches,
               matchDetailBudget
             );
+          fpfBulkSync.matchDetailsFailed += detailSummary.failed;
+
+          for (const failure of detailSummary.failures) {
+            fpfBulkSync.matchDetailErrors.push(
+              `${failure.fpfMatchId}: ${failure.message}`
+            );
+          }
 
           console.log(
             "FPF_MATCH_DETAILS_SYNC_SUMMARY",
@@ -281,6 +295,8 @@ export async function runFpfBulkSync(
       competitionsSynced: 0,
       matchesSaved: 0,
       failed: 1,
+      matchDetailsFailed: 0,
+      matchDetailErrors: [],
       errors: [message]
     };
 
