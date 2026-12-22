@@ -540,6 +540,48 @@ async function main(): Promise<void> {
         "ACONTECIMENTOS_TEMPORARIOS_INSERIDOS",
         testEventsData.length
       );
+      // Verificar os acontecimentos dentro da transacao.
+      const eventsVerification = await transactionClient.query<{
+        event_type: string;
+        player_name: string | null;
+        minute: number | null;
+      }>(
+        `
+          SELECT
+            event_type,
+            player_name,
+            minute
+          FROM match_events
+          WHERE match_id = $1
+          ORDER BY event_type, player_name
+        `,
+        [insertedMatchId]
+      );
+
+      const actualEvents = eventsVerification.rows.map(
+        (event) => ({
+          eventType: event.event_type,
+          playerName: event.player_name,
+          minute: Number(event.minute)
+        })
+      );
+
+      const expectedEvents = [...testEventsData].sort(
+        (a, b) => a.eventType.localeCompare(b.eventType)
+      );
+
+      if (
+        JSON.stringify(actualEvents) !==
+        JSON.stringify(expectedEvents)
+      ) {
+        throw new Error(
+          "TESTE FALHOU: acontecimentos temporarios inesperados."
+        );
+      }
+
+      console.log(
+        "ACONTECIMENTOS_TEMPORARIOS_VERIFICADOS"
+      );
       console.log(
         "TRANSACAO_POSTGRESQL_COM_INSERCAO_TEMPORARIA"
       );
