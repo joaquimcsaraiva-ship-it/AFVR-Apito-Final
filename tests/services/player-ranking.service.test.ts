@@ -156,4 +156,38 @@ describe("player-ranking.service", () => {
     expect(result.rankings).toEqual([]);
     expect(result.unresolvedEvents).toBe(0);
   });
+  test("nao contabiliza duas vezes a mesma ficha", () => {
+    const detail = createDetail([
+      createEvent({
+        type: "goal",
+        playerName: "Jogador A",
+        minute: 15,
+        minuteLabel: "15"
+      }),
+      createEvent({
+        type: "yellow_card",
+        playerName: "Jogador A",
+        minute: 30,
+        minuteLabel: "30"
+      })
+    ]);
+
+    const result = calculatePlayerRanking([
+      { matchId: 100, detail },
+      { matchId: 100, detail }
+    ]);
+
+    expect(result.matchesAnalyzed).toBe(1);
+
+    const player = result.rankings.find(
+      (entry) => entry.playerId === 101
+    );
+
+    expect(player).toMatchObject({
+      goals: 1,
+      yellowCards: 1,
+      matchesAnalyzed: 1,
+      goalMinutes: ["15"]
+    });
+  });
 });

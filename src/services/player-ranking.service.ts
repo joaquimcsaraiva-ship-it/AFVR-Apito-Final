@@ -36,7 +36,14 @@ export function calculatePlayerRanking(
 
   let unresolvedEvents = 0;
 
+  const processedMatchIds = new Set<number>();
+
   for (const match of matches) {
+    if (processedMatchIds.has(match.matchId)) {
+      continue;
+    }
+
+    processedMatchIds.add(match.matchId);
     const statistics =
       calculatePlayerStatistics(match.detail);
 
@@ -90,7 +97,7 @@ export function calculatePlayerRanking(
   }
 
   return {
-    matchesAnalyzed: matches.length,
+    matchesAnalyzed: processedMatchIds.size,
     unresolvedEvents,
     rankings: [...rankings.values()]
       .sort((a, b) =>
