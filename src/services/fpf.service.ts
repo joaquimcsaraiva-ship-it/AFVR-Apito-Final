@@ -814,7 +814,21 @@ export async function fetchFpfMatchesForCompetition(
   if (!matches.length) {
     throw new Error("A página da FPF abriu, mas o formato dos jogos não pôde ser interpretado. Use a importação CSV ou o registo manual.");
   }
-  return { competition, matches, skipped: Math.max(0, fixtures.length - matches.length) };
+  const uniqueFixtureIds = new Set(
+    fixtures
+      .map((fixture) => queryUrl(fixture.href)?.searchParams.get("matchId"))
+      .filter((id): id is string => Boolean(id))
+  );
+
+  const parsedFixtureIds = new Set(
+    matches.map((match) => String(match.fpfMatchId))
+  );
+
+  const skipped = [...uniqueFixtureIds].filter(
+    (id) => !parsedFixtureIds.has(id)
+  ).length;
+
+  return { competition, matches, skipped };
 }
 
 export async function fetchFpfCompetitionMatches(

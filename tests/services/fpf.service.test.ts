@@ -4,6 +4,7 @@ import {
   extractFpfPhaseNames,
   extractFpfSeriesBlocks,
   fetchFpfMatchDetail,
+  fetchFpfMatchesForCompetition,
   listFpfCompetitions,
   parseStaticFixtures,
 type FpfCompetition
@@ -540,5 +541,43 @@ describe("FPF - identidade dos jogos", () => {
     expect(matches[0]?.fpfMatchId).not.toBe(
       matches[1]?.fpfMatchId
     );
+  });
+});
+
+describe("FPF - contagem de jogos ignorados", () => {
+  it("nao contabiliza referencias duplicadas como jogos ignorados", async () => {
+    const html = `
+      <div>
+        <a href="/Match/GetMatchInformation?matchId=12345">
+          <span class="home">Equipa Casa</span>
+          <span class="date">15 NOV</span>
+          <span class="away">Equipa Fora</span>
+        </a>
+
+        <a href="/Match/GetMatchInformation?matchId=12345">
+          <span class="home">Equipa Casa</span>
+          <span class="date">15 NOV</span>
+          <span class="away">Equipa Fora</span>
+        </a>
+      </div>
+    `;
+
+    const fetchSpy = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () => html
+      } as Response);
+
+    try {
+      const result = await fetchFpfMatchesForCompetition(competition);
+
+      expect(result.matches).toHaveLength(1);
+      expect(result.matches[0]?.fpfMatchId).toBe(12345);
+      expect(result.skipped).toBe(0);
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
