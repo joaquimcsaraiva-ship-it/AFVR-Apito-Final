@@ -215,6 +215,16 @@
         O relatório será apresentado depois
         de comparar as equipas.
       </div>
+<div id="playerHighlights" class="section">
+  <h3>Jogadores em Destaque</h3>
+
+  <p id="playerCoverage">
+    A informação dos jogadores será apresentada
+    depois de selecionar o adversário.
+  </p>
+
+  <div id="playerRanking"></div>
+</div>
     </div>
   </section>
 
@@ -346,7 +356,9 @@
         message.textContent =
           "Não existem equipas disponíveis nesta competição.";
       } else {
-        message.textContent = "";
+
+
+message.textContent = "";
       }
 
     } catch (error) {
@@ -377,7 +389,37 @@
       createCard("Pontos", stats.points)
     ].join("");
   }
+   let comparisonRequestId = 0;
+  function invalidateComparison() {
+    comparisonRequestId++;
+
+    document.getElementById("comparisonCards")
+      .replaceChildren();
+
+    document.getElementById("playerRanking")
+      .replaceChildren();
+
+    document.getElementById("playerCoverage").textContent =
+      "Selecione duas equipas e clique em Comparar equipas.";
+
+    document.getElementById("reportTitle").textContent =
+      "Selecione duas equipas no comparador";
+
+    document.getElementById("opponentReport").textContent =
+      "O relatório será apresentado depois de comparar as equipas.";
+
+    document.getElementById("comparisonMessage").textContent = "";
+  }
+
+  ["competitionId", "comparisonTeamA", "comparisonTeamB"]
+    .forEach((id) => {
+      document.getElementById(id)
+        .addEventListener("change", invalidateComparison);
+    });
+
   async function loadComparison() {
+    const requestId = ++comparisonRequestId;
+
     const competitionId =
       document.getElementById("competitionId").value;
 
@@ -425,6 +467,9 @@
       }
 
       const data = await response.json();
+      if (requestId !== comparisonRequestId) {
+        return;
+      }
       const escapeHtml = (value) =>
         String(value).replace(/[&<>"']/g, (char) => ({
           "&": "&amp;",
@@ -514,9 +559,89 @@
         <h4>Forma recente</h4>
         <p>${opponent.recentForm.results.join(" ")}</p>
       `;
+            const playerCoverage =
+        document.getElementById("playerCoverage");
+
+      const playerRanking =
+        document.getElementById("playerRanking");
+
+      playerCoverage.textContent =
+        "A carregar estatísticas dos jogadores...";
+
+      playerRanking.replaceChildren();
+
+      try {
+        const rankingResponse = await fetch(
+          `/api/statistics/players?competitionId=${encodeURIComponent(competitionId)}`
+        );
+
+        if (!rankingResponse.ok) {
+          throw new Error("Erro ao consultar jogadores.");
+        }
+
+        const rankingData = await rankingResponse.json();
+
+	if (requestId !== comparisonRequestId) {
+          return;
+        }
+
+        const coverage = rankingData.coverage;
+
+        playerCoverage.textContent =
+          `Dados experimentais: ${coverage.matchesAnalyzed} de ` +
+          `${coverage.playedMatches} jogos analisados ` +
+          `(${coverage.percentage}% de cobertura).`;
+
+        const players = rankingData.rankings.filter(
+          (player) =>
+            player.teamName === opponent.name &&
+            (
+              player.goals > 0 ||
+              player.yellowCards > 0 ||
+              player.redCards > 0
+            )
+        );
+
+        if (players.length === 0) {
+          playerRanking.textContent =
+            "Dados individuais ainda não disponíveis para esta equipa. " +
+"A cobertura das fichas FPF é atualmente insuficiente " +
+"para apresentar estatísticas individuais representativas.";
+        } else {
+          const list = document.createElement("ul");
+
+          players.forEach((player) => {
+            const item = document.createElement("li");
+
+            item.textContent =
+              `${player.playerName}: ` +
+              `${player.goals} golos, ` +
+              `${player.yellowCards} amarelos, ` +
+              `${player.redCards} vermelhos`;
+
+            list.appendChild(item);
+          });
+
+          playerRanking.appendChild(list);
+        }
+
+      } catch (error) {
+        if (requestId !== comparisonRequestId) {
+          return;
+        }
+
+        playerCoverage.textContent =
+          "Não foi possível consultar os dados dos jogadores.";
+
+        playerRanking.replaceChildren();
+      }
       message.textContent = "";
 
     } catch (error) {
+      if (requestId !== comparisonRequestId) {
+        return;
+      }
+
       message.textContent =
         "Não foi possível carregar a comparação.";
     }

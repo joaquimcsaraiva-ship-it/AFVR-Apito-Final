@@ -20,6 +20,7 @@ import {
   findMatchIdByFpfMatchId,
   getMatchDetailCounts,
   getMatchDetails,
+  listMatchIdsWithDetailsByCompetition,
   replaceMatchDetails
 } from "../../src/repositories/match-detail.repository";
 
@@ -845,4 +846,47 @@ describe("match-detail.repository", () => {
         .toHaveBeenCalledTimes(1);
     }
   );
+  describe("listMatchIdsWithDetailsByCompetition", () => {
+    it("devolve os identificadores dos jogos com detalhes", async () => {
+      mockQuery.mockResolvedValueOnce({
+        rowCount: 2,
+        rows: [
+          { id: "322" },
+          { id: "433" }
+        ]
+      });
+
+      const result =
+        await listMatchIdsWithDetailsByCompetition(6);
+
+      expect(result).toEqual([322, 433]);
+
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining("SELECT m.id"),
+        [6]
+      );
+    });
+
+    it("rejeita identificadores de competicao invalidos", async () => {
+      await expect(
+        listMatchIdsWithDetailsByCompetition(0)
+      ).rejects.toThrow(
+        "Identificador de competição inválido."
+      );
+
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it("devolve lista vazia quando nao existem detalhes", async () => {
+      mockQuery.mockResolvedValueOnce({
+        rowCount: 0,
+        rows: []
+      });
+
+      const result =
+        await listMatchIdsWithDetailsByCompetition(6);
+
+      expect(result).toEqual([]);
+    });
+  });
 });

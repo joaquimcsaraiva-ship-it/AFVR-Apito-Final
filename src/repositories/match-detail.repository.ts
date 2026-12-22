@@ -319,3 +319,39 @@ export async function replaceMatchDetails(
     client.release();
   }
 }
+
+export async function listMatchIdsWithDetailsByCompetition(
+  competitionId: number
+): Promise<number[]> {
+  if (
+    !Number.isSafeInteger(competitionId) ||
+    competitionId <= 0
+  ) {
+    throw new Error("Identificador de competição inválido.");
+  }
+
+  const result = await pool.query<{ id: string | number }>(
+    `
+      SELECT m.id
+      FROM matches m
+      WHERE m.competition_id = $1
+        AND m.status = 'played'
+        AND (
+          EXISTS (
+            SELECT 1
+            FROM match_players p
+            WHERE p.match_id = m.id
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM match_events e
+            WHERE e.match_id = m.id
+          )
+        )
+      ORDER BY m.id
+    `,
+    [competitionId]
+  );
+
+  return result.rows.map((row) => Number(row.id));
+}

@@ -2,7 +2,8 @@ import { Router } from "express";
 
 import {
   getTeamStatistics,
-  getTeamComparison
+  getTeamComparison,
+  getPlayerRankings
 } from "../controllers/statistics.controller";
 
 const router = Router();
@@ -15,6 +16,11 @@ router.get(
 router.get(
   "/compare",
   getTeamComparison
+);
+
+router.get(
+  "/players",
+  getPlayerRankings
 );
 
 export default router;
