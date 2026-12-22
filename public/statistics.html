@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Estatísticas | AFVR Apito Final</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f5f7;
+      color: #1f2937;
+    }
+
+    header {
+      background: #123b2a;
+      color: white;
+      padding: 24px;
+      text-align: center;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 24px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    input, select, button {
+      padding: 12px;
+      font-size: 15px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #15803d;
+      color: white;
+      cursor: pointer;
+      border: none;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns:
+        repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .value {
+      font-size: 30px;
+      font-weight: bold;
+      color: #166534;
+    }
+
+    .section {
+      margin-top: 32px;
+    }
+
+    .form-results {
+      display: flex;
+      gap: 10px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>⚽ AFVR Apito Final</h1>
+  <p>Estatísticas e Análise Desportiva</p>
+</header>
+
+<main>
+
+  <section class="filters">
+    <select id="competitionId" aria-label="Selecionar competição">
+  <option value="">Selecione uma competição</option>
+</select>
+
+    <select id="teamName" aria-label="Selecionar equipa" disabled>
+  <option value="">Selecione primeiro uma competição</option>
+</select>
+
+    <button onclick="loadStatistics()">
+      Consultar estatísticas
+    </button>
+  </section>
+
+  <section id="message"></section>
+
+  <section class="cards" id="generalCards"></section>
+
+  <section class="section">
+    <h2>Desempenho em casa</h2>
+    <div class="cards" id="homeCards"></div>
+  </section>
+
+  <section class="section">
+    <h2>Desempenho fora</h2>
+    <div class="cards" id="awayCards"></div>
+  </section>
+
+  <section class="section">
+    <h2>Forma recente</h2>
+    <div class="form-results" id="recentForm"></div>
+  </section>
+
+</main>
+
+<script>
+  async function loadCompetitions() {
+    const select = document.getElementById("competitionId");
+    const message = document.getElementById("message");
+
+    try {
+      const response = await fetch("/api/competitions");
+
+      if (!response.ok) {
+        throw new Error("Erro ao carregar competições.");
+      }
+
+      const competitions = await response.json();
+
+      if (!Array.isArray(competitions)) {
+        throw new Error("Resposta inválida da API.");
+      }
+
+      competitions
+        .filter((competition) => competition.active)
+        .sort((a, b) =>
+          a.name.localeCompare(b.name, "pt")
+        )
+        .forEach((competition) => {
+          const option = document.createElement("option");
+
+          option.value = String(competition.id);
+          option.textContent =
+            `${competition.name} (${competition.season})`;
+
+          select.appendChild(option);
+        });
+
+    } catch (error) {
+      message.textContent =
+        "Não foi possível carregar as competições.";
+    }
+  }
+
+  document.addEventListener(
+    "DOMContentLoaded",
+    loadCompetitions
+  );
+  async function loadTeams() {
+    const competitionId =
+      document.getElementById("competitionId").value;
+
+    const teamSelect =
+      document.getElementById("teamName");
+
+    const message =
+      document.getElementById("message");
+
+    teamSelect.disabled = true;
+    teamSelect.innerHTML =
+      '<option value="">Selecione uma equipa</option>';
+
+    if (!competitionId) {
+      teamSelect.innerHTML =
+        '<option value="">Selecione primeiro uma competição</option>';
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `/api/results?competitionId=${encodeURIComponent(competitionId)}`
+      );
+
+      if (!response.ok) {
+        throw new Error("Erro ao carregar equipas.");
+      }
+
+      const matches = await response.json();
+
+      if (!Array.isArray(matches)) {
+        throw new Error("Resposta inválida da API.");
+      }
+
+      const teams = new Set();
+
+      matches.forEach((match) => {
+        if (match.homeTeam) teams.add(match.homeTeam);
+        if (match.awayTeam) teams.add(match.awayTeam);
+      });
+
+      [...teams]
+        .sort((a, b) => a.localeCompare(b, "pt"))
+        .forEach((team) => {
+          const option = document.createElement("option");
+          option.value = team;
+          option.textContent = team;
+          teamSelect.appendChild(option);
+        });
+
+      teamSelect.disabled = teams.size === 0;
+
+      if (teams.size === 0) {
+        message.textContent =
+          "Não existem equipas disponíveis nesta competição.";
+      } else {
+        message.textContent = "";
+      }
+
+    } catch (error) {
+      message.textContent =
+        "Não foi possível carregar as equipas.";
+    }
+  }
+
+  document.getElementById("competitionId")
+    .addEventListener("change", loadTeams);
+  function createCard(label, value) {
+    return `
+      <div class="card">
+        <div>${label}</div>
+        <div class="value">${value}</div>
+      </div>
+    `;
+  }
+
+  function renderCards(containerId, stats) {
+    document.getElementById(containerId).innerHTML = [
+      createCard("Jogos", stats.played),
+      createCard("Vitórias", stats.wins),
+      createCard("Empates", stats.draws),
+      createCard("Derrotas", stats.losses),
+      createCard("Golos marcados", stats.goalsFor),
+      createCard("Golos sofridos", stats.goalsAgainst),
+      createCard("Pontos", stats.points)
+    ].join("");
+  }
+
+  async function loadStatistics() {
+    const competitionId =
+      document.getElementById("competitionId").value;
+
+    const teamName =
+      document.getElementById("teamName").value.trim();
+
+    const message =
+      document.getElementById("message");
+
+    if (!competitionId || !teamName) {
+      message.textContent =
+        "Indique a competição e a equipa.";
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `/api/statistics/teams?competitionId=${competitionId}&teamName=${encodeURIComponent(teamName)}`
+      );
+
+      if (!response.ok) {
+        throw new Error("Erro ao consultar estatísticas.");
+      }
+
+      const data = await response.json();
+
+      renderCards("generalCards", data.general);
+      renderCards("homeCards", data.homeAway.home);
+      renderCards("awayCards", data.homeAway.away);
+
+      document.getElementById("recentForm").textContent =
+        data.recentForm.results.join("  ");
+
+      message.textContent = "";
+    } catch (error) {
+      message.textContent =
+        "Não foi possível carregar as estatísticas.";
+    }
+  }
+</script>
+
+</body>
+</html>

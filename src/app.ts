@@ -6,6 +6,7 @@ import authRoutes from "./routes/auth.routes";
 import competitionRoutes from "./routes/competition.routes";
 import resultRoutes from "./routes/result.routes";
 import standingsRoutes from "./routes/standings.routes";
+import statisticsRoutes from "./routes/statistics.routes";
 
 const app = express();
 
@@ -79,4 +80,5 @@ app.use("/api/auth", authRoutes);
 app.use("/api/competitions", competitionRoutes);
 app.use("/api/results", resultRoutes);
 app.use("/api/standings", standingsRoutes);
+app.use("/api/statistics", statisticsRoutes);
 export default app;
