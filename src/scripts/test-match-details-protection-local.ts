@@ -313,6 +313,37 @@ async function main(): Promise<void> {
 
     try {
       await transactionClient.query("BEGIN");
+      // Confirmar a identidade da ligacao transacional.
+      const connectionCheck = await transactionClient.query<{
+        database_name: string;
+        server_address: string | null;
+        server_port: number | null;
+      }>(`
+        SELECT
+          current_database() AS database_name,
+          inet_server_addr()::text AS server_address,
+          inet_server_port() AS server_port
+      `);
+
+      const connection = connectionCheck.rows[0];
+
+      if (
+        !connection ||
+        connection.database_name !==
+          "afvr_resultados_fpf_integration" ||
+        !["::1", "::1/128", "127.0.0.1", "127.0.0.1/32"].includes(
+          String(connection.server_address)
+        ) ||
+        Number(connection.server_port) !== 5432
+      ) {
+        throw new Error(
+          "TESTE BLOQUEADO: ligacao PostgreSQL nao autorizada."
+        );
+      }
+
+      console.log(
+        "LIGACAO_TRANSACIONAL_AUTORIZADA"
+      );
       // Preparacao da competicao ficticia.
       // A insercao permanece desativada.
       const testCompetitionData = {
