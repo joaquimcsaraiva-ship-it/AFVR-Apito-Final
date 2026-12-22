@@ -468,6 +468,33 @@ async function main(): Promise<void> {
         "JOGADORES_FICTICIOS_PREPARADOS",
         testPlayersData
       );
+      // Insercao temporaria dos jogadores na mesma transacao.
+      for (const player of testPlayersData) {
+        await transactionClient.query(
+          `
+            INSERT INTO match_players (
+              match_id,
+              team,
+              role,
+              shirt_number,
+              name
+            )
+            VALUES ($1, $2, $3, $4, $5)
+          `,
+          [
+            insertedMatchId,
+            player.team,
+            player.role,
+            player.shirtNumber,
+            player.name
+          ]
+        );
+      }
+
+      console.log(
+        "JOGADORES_TEMPORARIOS_INSERIDOS",
+        testPlayersData.length
+      );
       // Preparacao dos acontecimentos ficticios.
       // Nenhuma insercao e executada.
       const testEventsData = [
