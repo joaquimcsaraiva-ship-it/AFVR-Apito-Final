@@ -210,7 +210,7 @@ async function cleanupTestData(
     }
 
     console.log("JOGADORES_TEMPORARIOS_VALIDADOS");
-         const eventsCheck = await client.query(
+    const eventsCheck = await client.query(
       `
         SELECT
           event_type,
@@ -226,11 +226,13 @@ async function cleanupTestData(
     const expectedEvents = [
       {
         event_type: "goal",
-        player_name: "Jogador Teste A"
+        player_name: "Jogador Teste A",
+        minute: 25
       },
       {
         event_type: "yellow_card",
-        player_name: "Jogador Teste B"
+        player_name: "Jogador Teste B",
+        minute: 40
       }
     ];
 
@@ -249,8 +251,7 @@ async function cleanupTestData(
           event.event_type !== expectedEvents[index].event_type ||
           event.player_name !== expectedEvents[index].player_name ||
           !Number.isSafeInteger(event.minute) ||
-          event.minute < 0 ||
-          event.minute > 130
+          event.minute !== expectedEvents[index].minute
       )
     ) {
       throw new Error(
