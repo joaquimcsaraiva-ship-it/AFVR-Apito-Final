@@ -297,9 +297,37 @@ async function main(): Promise<void> {
     "BASE_DE_INTEGRACAO_CONFIRMADA"
   );
   try {
+    // Preparacao do teste transacional PostgreSQL.
+    // Nenhuma operacao de escrita esta ativada.
+
     console.log(
       "TESTE_TRANSACIONAL_AINDA_NAO_ATIVADO"
     );
+
+    console.log(
+      "PROTECOES_TRANSACIONAIS_EM_PREPARACAO"
+    );
+    // Estrutura transacional preparada.
+    // Nenhuma insercao ou eliminacao e executada.
+    const transactionClient = await pool.connect();
+
+    try {
+      await transactionClient.query("BEGIN");
+
+      console.log(
+        "TRANSACAO_POSTGRESQL_INICIADA_SEM_ESCRITA"
+      );
+    } finally {
+      try {
+        await transactionClient.query("ROLLBACK");
+
+        console.log(
+          "TRANSACAO_POSTGRESQL_REVERTIDA"
+        );
+      } finally {
+        transactionClient.release();
+      }
+    }
   } finally {
     await cleanupTestData(
       testCompetitionId,
