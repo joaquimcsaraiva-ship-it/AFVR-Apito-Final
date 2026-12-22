@@ -313,7 +313,71 @@ async function main(): Promise<void> {
 
     try {
       await transactionClient.query("BEGIN");
+      // Preparacao da competicao ficticia.
+      // A insercao permanece desativada.
+      const testCompetitionData = {
+        name: "AFVR_TESTE_MATCH_DETAILS",
+        season: "2026/2027",
+        sport: "football"
+      };
 
+      console.log(
+        "COMPETICAO_FICTICIA_PREPARADA",
+        testCompetitionData
+      );
+      // Preparacao do jogo ficticio.
+      // Nenhuma insercao e executada.
+      const testMatchData = {
+        homeTeam: "Equipa Teste A",
+        awayTeam: "Equipa Teste B",
+        status: "scheduled",
+        source: "fpf"
+      };
+
+      console.log(
+        "JOGO_FICTICIO_PREPARADO",
+        testMatchData
+      );
+      // Preparacao dos jogadores ficticios.
+      // Nenhuma insercao e executada.
+      const testPlayersData = [
+        {
+          name: "Jogador Teste A",
+          team: "home",
+          role: "starter",
+          shirtNumber: 9
+        },
+        {
+          name: "Jogador Teste B",
+          team: "away",
+          role: "starter",
+          shirtNumber: 10
+        }
+      ];
+
+      console.log(
+        "JOGADORES_FICTICIOS_PREPARADOS",
+        testPlayersData
+      );
+      // Preparacao dos acontecimentos ficticios.
+      // Nenhuma insercao e executada.
+      const testEventsData = [
+        {
+          eventType: "goal",
+          playerName: "Jogador Teste A",
+          minute: 25
+        },
+        {
+          eventType: "yellow_card",
+          playerName: "Jogador Teste B",
+          minute: 40
+        }
+      ];
+
+      console.log(
+        "ACONTECIMENTOS_FICTICIOS_PREPARADOS",
+        testEventsData
+      );
       console.log(
         "TRANSACAO_POSTGRESQL_INICIADA_SEM_ESCRITA"
       );
