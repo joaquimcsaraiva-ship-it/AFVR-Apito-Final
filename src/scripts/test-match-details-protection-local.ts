@@ -301,7 +301,7 @@ async function main(): Promise<void> {
     // Nenhuma operacao de escrita esta ativada.
 
     console.log(
-      "TESTE_TRANSACIONAL_AINDA_NAO_ATIVADO"
+      "TESTE_TRANSACIONAL_COM_ROLLBACK_ATIVADO"
     );
 
     console.log(
@@ -345,7 +345,7 @@ async function main(): Promise<void> {
         "LIGACAO_TRANSACIONAL_AUTORIZADA"
       );
       // Preparacao da competicao ficticia.
-      // A insercao permanece desativada.
+      // Insercao temporaria protegida por ROLLBACK.
       const testCompetitionData = {
         name: "AFVR_TESTE_MATCH_DETAILS",
         season: "2026/2027",
@@ -355,6 +355,43 @@ async function main(): Promise<void> {
       console.log(
         "COMPETICAO_FICTICIA_PREPARADA",
         testCompetitionData
+      );
+      // Insercao temporaria na transacao de integracao.
+      const competitionInsert = await transactionClient.query<{
+        id: number;
+      }>(
+        `
+          INSERT INTO competitions (
+            name,
+            season,
+            sport
+          )
+          VALUES ($1, $2, $3)
+          RETURNING id
+        `,
+        [
+          testCompetitionData.name,
+          testCompetitionData.season,
+          testCompetitionData.sport
+        ]
+      );
+
+      const insertedCompetitionId = Number(
+        competitionInsert.rows[0]?.id
+      );
+
+      if (
+        !Number.isSafeInteger(insertedCompetitionId) ||
+        insertedCompetitionId <= 0
+      ) {
+        throw new Error(
+          "TESTE BLOQUEADO: identificador da competicao invalido."
+        );
+      }
+
+      console.log(
+        "COMPETICAO_TEMPORARIA_INSERIDA",
+        insertedCompetitionId
       );
       // Preparacao do jogo ficticio.
       // Nenhuma insercao e executada.
@@ -410,7 +447,7 @@ async function main(): Promise<void> {
         testEventsData
       );
       console.log(
-        "TRANSACAO_POSTGRESQL_INICIADA_SEM_ESCRITA"
+        "TRANSACAO_POSTGRESQL_COM_INSERCAO_TEMPORARIA"
       );
     } finally {
       try {
@@ -448,7 +485,7 @@ async function main(): Promise<void> {
     }
   }
   console.log(
-    "MODO READ-ONLY: nenhuma alteração efetuada."
+    "TESTE_CONCLUIDO: alteracoes transacionais revertidas."
   );
 }
 
