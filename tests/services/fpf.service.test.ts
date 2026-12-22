@@ -581,3 +581,52 @@ describe("FPF - contagem de jogos ignorados", () => {
     }
   });
 });
+describe("FPF - validacao de identificadores", () => {
+  it("rejeita identificadores FPF invalidos", async () => {
+    const html = `
+      <div>
+        <a href="/Match/GetMatchInformation">
+          <span class="home">Equipa A</span>
+          <span class="away">Equipa B</span>
+        </a>
+
+        <a href="/Match/GetMatchInformation?matchId=0">
+          <span class="home">Equipa C</span>
+          <span class="away">Equipa D</span>
+        </a>
+
+        <a href="/Match/GetMatchInformation?matchId=-5">
+          <span class="home">Equipa E</span>
+          <span class="away">Equipa F</span>
+        </a>
+
+        <a href="/Match/GetMatchInformation?matchId=abc">
+          <span class="home">Equipa G</span>
+          <span class="away">Equipa H</span>
+        </a>
+
+        <a href="/Match/GetMatchInformation?matchId=12345">
+          <span class="home">Equipa Valida Casa</span>
+          <span class="away">Equipa Valida Fora</span>
+        </a>
+      </div>
+    `;
+
+    const fetchSpy = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () => html
+      } as Response);
+
+    try {
+      const result = await fetchFpfMatchesForCompetition(competition);
+
+      expect(result.matches).toHaveLength(1);
+      expect(result.matches[0]?.fpfMatchId).toBe(12345);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+});

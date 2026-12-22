@@ -529,8 +529,17 @@ function parseFixture(
 ): FpfMatch | null {
   const url = queryUrl(anchor.href);
   if (!url) return null;
-  const fpfMatchId = Number(url.searchParams.get("matchId"));
-  if (!Number.isInteger(fpfMatchId)) return null;
+    const matchIdParam = url.searchParams.get("matchId");
+
+  if (!matchIdParam || !/^[1-9]\d*$/.test(matchIdParam)) {
+    return null;
+  }
+
+  const fpfMatchId = Number(matchIdParam);
+
+  if (!Number.isSafeInteger(fpfMatchId)) {
+    return null;
+  }
 
   const leaves = leafTexts(anchor.markup);
   const homeByClass = leaves.find((leaf) => /home|local|mandante|team1|club1/.test(leaf.className));
