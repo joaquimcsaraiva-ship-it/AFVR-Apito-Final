@@ -514,6 +514,32 @@ async function main(): Promise<void> {
         "ACONTECIMENTOS_FICTICIOS_PREPARADOS",
         testEventsData
       );
+      // Insercao temporaria dos acontecimentos.
+      // Todos os registos serao revertidos por ROLLBACK.
+      for (const event of testEventsData) {
+        await transactionClient.query(
+          `
+            INSERT INTO match_events (
+              match_id,
+              event_type,
+              minute,
+              player_name
+            )
+            VALUES ($1, $2, $3, $4)
+          `,
+          [
+            insertedMatchId,
+            event.eventType,
+            event.minute,
+            event.playerName
+          ]
+        );
+      }
+
+      console.log(
+        "ACONTECIMENTOS_TEMPORARIOS_INSERIDOS",
+        testEventsData.length
+      );
       console.log(
         "TRANSACAO_POSTGRESQL_COM_INSERCAO_TEMPORARIA"
       );
