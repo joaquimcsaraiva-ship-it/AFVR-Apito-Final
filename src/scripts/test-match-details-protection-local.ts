@@ -406,6 +406,47 @@ async function main(): Promise<void> {
         "JOGO_FICTICIO_PREPARADO",
         testMatchData
       );
+      // Insercao temporaria do jogo na mesma transacao.
+      const matchInsert = await transactionClient.query<{
+        id: number;
+      }>(
+        `
+          INSERT INTO matches (
+            competition_id,
+            home_team,
+            away_team,
+            status,
+            source
+          )
+          VALUES ($1, $2, $3, $4, $5)
+          RETURNING id
+        `,
+        [
+          insertedCompetitionId,
+          testMatchData.homeTeam,
+          testMatchData.awayTeam,
+          testMatchData.status,
+          testMatchData.source
+        ]
+      );
+
+      const insertedMatchId = Number(
+        matchInsert.rows[0]?.id
+      );
+
+      if (
+        !Number.isSafeInteger(insertedMatchId) ||
+        insertedMatchId <= 0
+      ) {
+        throw new Error(
+          "TESTE BLOQUEADO: identificador do jogo invalido."
+        );
+      }
+
+      console.log(
+        "JOGO_TEMPORARIO_INSERIDO",
+        insertedMatchId
+      );
       // Preparacao dos jogadores ficticios.
       // Nenhuma insercao e executada.
       const testPlayersData = [
