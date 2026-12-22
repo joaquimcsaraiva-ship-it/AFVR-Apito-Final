@@ -10,6 +10,10 @@ import {
   calculateRecentForm
 } from "../services/team-statistics.service";
 
+import {
+  compareTeams
+} from "../services/team-comparison.service";
+
 export async function getTeamStatistics(
   req: Request,
   res: Response
@@ -63,6 +67,60 @@ export async function getTeamStatistics(
     res.status(500).json({
       error:
         "Nao foi possivel obter as estatisticas da equipa."
+    });
+  }
+}
+export async function getTeamComparison(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const competitionId =
+    Number(req.query.competitionId);
+
+  const teamA =
+    typeof req.query.teamA === "string"
+      ? req.query.teamA.trim()
+      : "";
+
+  const teamB =
+    typeof req.query.teamB === "string"
+      ? req.query.teamB.trim()
+      : "";
+
+  if (
+    !Number.isSafeInteger(competitionId) ||
+    competitionId <= 0 ||
+    !teamA ||
+    !teamB ||
+    teamA === teamB
+  ) {
+    res.status(400).json({
+      error: "Indique uma competição válida e duas equipas diferentes."
+    });
+    return;
+  }
+
+  try {
+    const matches =
+      await listByCompetition(competitionId);
+
+    const comparison =
+      compareTeams(
+        matches,
+        competitionId,
+        teamA,
+        teamB
+      );
+
+    res.json(comparison);
+  } catch (error) {
+    console.error(
+      "TEAM_COMPARISON_ERROR",
+      error
+    );
+
+    res.status(500).json({
+      error: "Não foi possível comparar as equipas."
     });
   }
 }

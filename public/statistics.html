@@ -78,7 +78,51 @@
       font-size: 22px;
       font-weight: bold;
     }
-  </style>
+    @media print {
+      body {
+        background: white;
+        color: black;
+      }
+
+      header,
+      .filters,
+      #message,
+      #generalCards,
+      #homeCards,
+      #awayCards,
+      #recentForm,
+      #comparisonCards,
+      #comparisonMessage,
+      button {
+        display: none !important;
+      }
+
+      main {
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+
+      .section {
+        display: none;
+      }
+
+      .section:last-of-type {
+        display: block;
+        margin: 0;
+      }
+
+      .card {
+        box-shadow: none;
+        border: none;
+        padding: 0;
+      }
+
+      h2, h3, h4 {
+        color: black;
+      }
+    }
+</style>
 </head>
 
 <body>
@@ -122,6 +166,58 @@
     <h2>Forma recente</h2>
     <div class="form-results" id="recentForm"></div>
   </section>
+
+  <section class="section">
+    <h2>Comparação de Equipas</h2>
+
+    <p>
+      Compare o desempenho de duas equipas
+      da mesma competição.
+    </p>
+
+    <div class="filters">
+      <select id="comparisonTeamA">
+        <option value="">Selecione a primeira equipa</option>
+      </select>
+
+      <select id="comparisonTeamB">
+        <option value="">Selecione a segunda equipa</option>
+      </select>
+
+      <button type="button" onclick="loadComparison()">
+        Comparar equipas
+      </button>
+    </div>
+
+    <div id="comparisonMessage"></div>
+
+    <div class="cards" id="comparisonCards"></div>
+  </section>
+  <section class="section">
+    <h2>Relatório de Preparação de Adversários</h2>
+
+    <p>
+      Consulte um resumo estatístico para apoiar
+      a preparação dos próximos jogos.
+    </p>
+    <button
+      type="button"
+      onclick="window.print()"
+    >
+      Imprimir / Guardar em PDF
+    </button>
+    <div class="card">
+      <h3 id="reportTitle">
+        Selecione duas equipas no comparador
+      </h3>
+
+      <div id="opponentReport">
+        O relatório será apresentado depois
+        de comparar as equipas.
+      </div>
+    </div>
+  </section>
+
 
 </main>
 
@@ -218,7 +314,32 @@
           option.textContent = team;
           teamSelect.appendChild(option);
         });
+      const comparisonTeamA =
+        document.getElementById("comparisonTeamA");
 
+      const comparisonTeamB =
+        document.getElementById("comparisonTeamB");
+
+      comparisonTeamA.innerHTML =
+        '<option value="">Selecione a primeira equipa</option>';
+
+      comparisonTeamB.innerHTML =
+        '<option value="">Selecione a segunda equipa</option>';
+
+      [...teams]
+        .sort((a, b) => a.localeCompare(b, "pt"))
+        .forEach((team) => {
+          const optionA = document.createElement("option");
+          optionA.value = team;
+          optionA.textContent = team;
+
+          const optionB = document.createElement("option");
+          optionB.value = team;
+          optionB.textContent = team;
+
+          comparisonTeamA.appendChild(optionA);
+          comparisonTeamB.appendChild(optionB);
+        });
       teamSelect.disabled = teams.size === 0;
 
       if (teams.size === 0) {
@@ -256,7 +377,150 @@
       createCard("Pontos", stats.points)
     ].join("");
   }
+  async function loadComparison() {
+    const competitionId =
+      document.getElementById("competitionId").value;
 
+    const teamA =
+      document.getElementById("comparisonTeamA").value;
+
+    const teamB =
+      document.getElementById("comparisonTeamB").value;
+
+    const message =
+      document.getElementById("comparisonMessage");
+
+    const container =
+      document.getElementById("comparisonCards");
+
+    container.innerHTML = "";
+
+    if (!competitionId || !teamA || !teamB) {
+      message.textContent =
+        "Selecione a competição e duas equipas.";
+      return;
+    }
+
+    if (teamA === teamB) {
+      message.textContent =
+        "Selecione duas equipas diferentes.";
+      return;
+    }
+
+    message.textContent = "A carregar comparação...";
+
+    try {
+      const params = new URLSearchParams({
+        competitionId,
+        teamA,
+        teamB
+      });
+
+      const response = await fetch(
+        `/api/statistics/compare?${params.toString()}`
+      );
+
+      if (!response.ok) {
+        throw new Error("Erro ao comparar equipas.");
+      }
+
+      const data = await response.json();
+      const escapeHtml = (value) =>
+        String(value).replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        })[char]);
+      const renderTeam = (team) => `
+        <div class="card">
+          <h3>${escapeHtml(team.name)}</h3>
+          <p>Jogos: ${team.general.played}</p>
+          <p>Vitórias: ${team.general.wins}</p>
+          <p>Empates: ${team.general.draws}</p>
+          <p>Derrotas: ${team.general.losses}</p>
+          <p>Golos marcados: ${team.general.goalsFor}</p>
+          <p>Golos sofridos: ${team.general.goalsAgainst}</p>
+          <p>Média de golos marcados:
+            ${team.general.averageGoalsFor.toFixed(2)}
+          </p>
+          <p>Média de golos sofridos:
+            ${team.general.averageGoalsAgainst.toFixed(2)}
+          </p>
+          <p>Pontos: ${team.general.points}</p>
+          <h4>Desempenho em casa</h4>
+          <p>Jogos: ${team.homeAway.home.played}</p>
+          <p>Vitórias: ${team.homeAway.home.wins}</p>
+          <p>Empates: ${team.homeAway.home.draws}</p>
+          <p>Derrotas: ${team.homeAway.home.losses}</p>
+          <p>Golos marcados: ${team.homeAway.home.goalsFor}</p>
+          <p>Golos sofridos: ${team.homeAway.home.goalsAgainst}</p>
+          <p>Pontos: ${team.homeAway.home.points}</p>
+
+          <h4>Desempenho fora</h4>
+          <p>Jogos: ${team.homeAway.away.played}</p>
+          <p>Vitórias: ${team.homeAway.away.wins}</p>
+          <p>Empates: ${team.homeAway.away.draws}</p>
+          <p>Derrotas: ${team.homeAway.away.losses}</p>
+          <p>Golos marcados: ${team.homeAway.away.goalsFor}</p>
+          <p>Golos sofridos: ${team.homeAway.away.goalsAgainst}</p>
+          <p>Pontos: ${team.homeAway.away.points}</p>
+          <p>Forma recente:
+            ${team.recentForm.results.join(" ")}
+          </p>
+        </div>
+      `;
+
+      container.innerHTML =
+        renderTeam(data.teamA) +
+        renderTeam(data.teamB);
+      const opponent = data.teamB;
+
+      document.getElementById("reportTitle").textContent =
+        `Análise estatística: ${opponent.name}`;
+
+      const report = document.getElementById("opponentReport");
+
+      report.innerHTML = `
+        <h4>Resumo da época</h4>
+        <p>Jogos realizados: ${opponent.general.played}</p>
+        <p>Vitórias: ${opponent.general.wins}</p>
+        <p>Empates: ${opponent.general.draws}</p>
+        <p>Derrotas: ${opponent.general.losses}</p>
+
+        <h4>Desempenho ofensivo</h4>
+        <p>Golos marcados: ${opponent.general.goalsFor}</p>
+        <p>Média por jogo:
+          ${opponent.general.averageGoalsFor.toFixed(2)}
+        </p>
+
+        <h4>Desempenho defensivo</h4>
+        <p>Golos sofridos: ${opponent.general.goalsAgainst}</p>
+        <p>Média por jogo:
+          ${opponent.general.averageGoalsAgainst.toFixed(2)}
+        </p>
+
+        <h4>Desempenho em casa</h4>
+        <p>Vitórias: ${opponent.homeAway.home.wins}</p>
+        <p>Empates: ${opponent.homeAway.home.draws}</p>
+        <p>Derrotas: ${opponent.homeAway.home.losses}</p>
+
+        <h4>Desempenho fora</h4>
+        <p>Vitórias: ${opponent.homeAway.away.wins}</p>
+        <p>Empates: ${opponent.homeAway.away.draws}</p>
+        <p>Derrotas: ${opponent.homeAway.away.losses}</p>
+
+        <h4>Forma recente</h4>
+        <p>${opponent.recentForm.results.join(" ")}</p>
+      `;
+      message.textContent = "";
+
+    } catch (error) {
+      message.textContent =
+        "Não foi possível carregar a comparação.";
+    }
+  }
   async function loadStatistics() {
     const competitionId =
       document.getElementById("competitionId").value;
