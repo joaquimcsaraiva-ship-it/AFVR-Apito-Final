@@ -161,16 +161,118 @@ export async function getMatchDetails(
 }
 export async function replaceMatchDetails(
   matchId: number,
-  detail: FpfMatchDetail
+  detail: FpfMatchDetail,
+    options: {
+    onlyIfEmpty?: boolean;
+    expectedExternalId?: string;
+    expectedHomeScore?: number;
+    expectedAwayScore?: number;
+    expectedStatus?: string;
+    expectedHomeTeam?: string;
+    expectedAwayTeam?: string;
+    requireLocalDatabase?: boolean;
+    requireIntegrationDatabase?: boolean;
+  } = {}
 ): Promise<ReplaceMatchDetailsResult> {
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
+    if (
+      options.requireLocalDatabase &&
+      options.requireIntegrationDatabase
+    ) {
+      throw new Error(
+        "Operação recusada: selecione apenas uma base de dados autorizada."
+      );
+    }
+    if (options.requireLocalDatabase) {
+      const localCheck = await client.query<{
+        database_name: string;
+        server_address: string | null;
+        server_port: number;
+      }>(`
+        SELECT
+          current_database() AS database_name,
+          inet_server_addr()::text AS server_address,
+          inet_server_port() AS server_port
+      `);
 
-    const existingMatch = await client.query<{ id: number }>(
+      const connection = localCheck.rows[0];
+
+      const localAddresses = [
+        "::1",
+        "::1/128",
+        "127.0.0.1",
+        "127.0.0.1/32"
+      ];
+
+      if (
+        !connection ||
+        connection.database_name !== "afvr_resultados" ||
+        !localAddresses.includes(
+          String(connection.server_address)
+        ) ||
+        Number(connection.server_port) !== 5432
+      ) {
+        throw new Error(
+          "Importação recusada: ligação não corresponde à base PostgreSQL local."
+        );
+      }
+    }
+    if (options.requireIntegrationDatabase) {
+      const integrationCheck = await client.query<{
+        database_name: string;
+        server_address: string | null;
+        server_port: number;
+      }>(`
+        SELECT
+          current_database() AS database_name,
+          inet_server_addr()::text AS server_address,
+          inet_server_port() AS server_port
+      `);
+
+      const connection = integrationCheck.rows[0];
+
+      const localAddresses = [
+        "::1",
+        "::1/128",
+        "127.0.0.1",
+        "127.0.0.1/32"
+      ];
+
+      if (
+        !connection ||
+        connection.database_name !==
+          "afvr_resultados_fpf_integration" ||
+        !localAddresses.includes(
+          String(connection.server_address)
+        ) ||
+        Number(connection.server_port) !== 5432
+      ) {
+        throw new Error(
+          "Teste recusado: ligação não corresponde à base de integração."
+        );
+      }
+    }
+    const existingMatch = await client.query<{
+      id: number;
+      external_id: string | null;
+      home_score: number | null;
+      away_score: number | null;
+      status: string;
+      home_team: string;
+      away_team: string;
+    }>(
       `
-        SELECT id
+                SELECT
+          id,
+          external_id,
+          home_score,
+          away_score,
+          status,
+          home_team,
+          away_team
         FROM matches
         WHERE id = $1
         FOR UPDATE
@@ -181,6 +283,66 @@ export async function replaceMatchDetails(
     if (!existingMatch.rowCount) {
       throw new Error(
         `O jogo ${matchId} não existe.`
+      );
+    }
+    const lockedMatch = existingMatch.rows[0]!;
+
+    if (
+      options.expectedStatus !== undefined &&
+      lockedMatch.status !== options.expectedStatus
+    ) {
+      throw new Error(
+        "Importação recusada: estado do jogo diferente."
+      );
+    }
+
+    if (
+      options.expectedHomeTeam !== undefined &&
+      lockedMatch.home_team !== options.expectedHomeTeam
+    ) {
+      throw new Error(
+        "Importação recusada: equipa da casa diferente."
+      );
+    }
+
+    if (
+      options.expectedAwayTeam !== undefined &&
+      lockedMatch.away_team !== options.expectedAwayTeam
+    ) {
+      throw new Error(
+        "Importação recusada: equipa visitante diferente."
+      );
+    }
+    if (
+      options.expectedExternalId !== undefined &&
+      lockedMatch.external_id !== options.expectedExternalId
+    ) {
+      throw new Error(
+        "Importação recusada: identificador FPF diferente."
+      );
+    }
+
+    if (
+      options.expectedHomeScore !== undefined &&
+      (
+        lockedMatch.home_score === null ||
+        Number(lockedMatch.home_score) !== options.expectedHomeScore
+      )
+    ) {
+      throw new Error(
+        "Importação recusada: resultado da equipa da casa diferente."
+      );
+    }
+
+    if (
+      options.expectedAwayScore !== undefined &&
+      (
+        lockedMatch.away_score === null ||
+        Number(lockedMatch.away_score) !== options.expectedAwayScore
+      )
+    ) {
+      throw new Error(
+        "Importação recusada: resultado da equipa visitante diferente."
       );
     }
     const existingEvents = await client.query<{
@@ -218,6 +380,17 @@ export async function replaceMatchDetails(
 
     const existingPlayerCount =
       Number(existingPlayers.rows[0]?.players ?? 0);
+    if (
+      options.onlyIfEmpty &&
+      (
+        existingEventCount > 0 ||
+        existingPlayerCount > 0
+      )
+    ) {
+      throw new Error(
+        "Importação recusada: o jogo já possui detalhes."
+      );
+    }
 
     if (
       existingPlayerCount > 0 &&

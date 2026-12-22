@@ -889,4 +889,476 @@ describe("match-detail.repository", () => {
       expect(result).toEqual([]);
     });
   });
+  describe("replaceMatchDetails - onlyIfEmpty", () => {
+    const createDetail = (): FpfMatchDetail => ({
+      homeTeam: "Equipa A",
+      awayTeam: "Equipa B",
+      homeFpfClubId: null,
+      awayFpfClubId: null,
+      homeScore: 1,
+      awayScore: 0,
+      playedAtText: null,
+      venue: null,
+      players: [],
+      events: []
+    });
+
+    it.each([
+      [1, 0],
+      [0, 1],
+      [2, 3]
+    ])(
+      "recusa substituir detalhes existentes (%i jogadores, %i eventos)",
+      async (players, events) => {
+        mockQuery
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({
+            rowCount: 1,
+            rows: [{ id: 433 }]
+          })
+          .mockResolvedValueOnce({
+            rows: [{ events: String(events) }]
+          })
+          .mockResolvedValueOnce({
+            rows: [{ players: String(players) }]
+          })
+          .mockResolvedValueOnce({});
+
+        await expect(
+          replaceMatchDetails(
+            433,
+            createDetail(),
+            { onlyIfEmpty: true }
+          )
+        ).rejects.toThrow();
+
+        const queries = mockQuery.mock.calls.map(
+          (call) => String(call[0])
+        );
+
+        expect(queries).toContain("ROLLBACK");
+
+        expect(
+          queries.some((query) =>
+            /\bDELETE\s+FROM\b|\bINSERT\s+INTO\b/i.test(query)
+          )
+        ).toBe(false);
+
+        expect(mockRelease).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it("permite importar quando nao existem detalhes", async () => {
+      mockQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rowCount: 1,
+          rows: [{ id: 433 }]
+        })
+        .mockResolvedValueOnce({
+          rows: [{ events: "0" }]
+        })
+        .mockResolvedValueOnce({
+          rows: [{ players: "0" }]
+        });
+
+      const result = await replaceMatchDetails(
+        433,
+        createDetail(),
+        { onlyIfEmpty: true }
+      );
+
+      expect(result).toEqual({
+        matchId: 433,
+        playersSaved: 0,
+        eventsSaved: 0
+      });
+
+      expect(mockQuery).toHaveBeenCalledWith("COMMIT");
+      expect(mockRelease).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("replaceMatchDetails - validacao de identidade", () => {
+    const createDetail = (): FpfMatchDetail => ({
+      homeTeam: "Sc Mesão Frio",
+      awayTeam: "Mondinense Fc",
+      homeFpfClubId: null,
+      awayFpfClubId: null,
+      homeScore: 1,
+      awayScore: 2,
+      playedAtText: null,
+      venue: null,
+      players: [],
+      events: []
+    });
+
+    it.each([
+      [
+        "identificador FPF diferente",
+        {
+          external_id: "fpf:9999999",
+          home_score: 1,
+          away_score: 2
+        }
+      ],
+      [
+        "resultado da equipa da casa diferente",
+        {
+          external_id: "fpf:2586440",
+          home_score: 3,
+          away_score: 2
+        }
+      ],
+      [
+        "resultado da equipa visitante diferente",
+        {
+          external_id: "fpf:2586440",
+          home_score: 1,
+          away_score: 4
+        }
+      ]
+    ])(
+      "recusa importacao com %s",
+      async (_description, matchData) => {
+        mockQuery
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({
+            rowCount: 1,
+            rows: [{
+              id: 433,
+              ...matchData
+            }]
+          })
+          .mockResolvedValueOnce({});
+
+        await expect(
+          replaceMatchDetails(
+            433,
+            createDetail(),
+            {
+              onlyIfEmpty: true,
+              expectedExternalId: "fpf:2586440",
+              expectedHomeScore: 1,
+              expectedAwayScore: 2
+            }
+          )
+        ).rejects.toThrow("Importação recusada");
+
+        const queries = mockQuery.mock.calls.map(
+          (call) => String(call[0])
+        );
+
+        expect(queries).toContain("ROLLBACK");
+
+        expect(
+          queries.some((query) =>
+            /\bDELETE\s+FROM\b|\bINSERT\s+INTO\b/i.test(query)
+          )
+        ).toBe(false);
+
+        expect(mockRelease).toHaveBeenCalledTimes(1);
+      }
+    );
+  });
+  describe("replaceMatchDetails - estado e equipas", () => {
+    const createDetail = (): FpfMatchDetail => ({
+      homeTeam: "Sc Mesão Frio",
+      awayTeam: "Mondinense Fc",
+      homeFpfClubId: null,
+      awayFpfClubId: null,
+      homeScore: 1,
+      awayScore: 2,
+      playedAtText: null,
+      venue: null,
+      players: [],
+      events: []
+    });
+
+    it.each([
+      [
+        "estado diferente",
+        {
+          status: "scheduled",
+          home_team: "Sc Mesão Frio",
+          away_team: "Mondinense Fc"
+        }
+      ],
+      [
+        "equipa da casa diferente",
+        {
+          status: "played",
+          home_team: "Outra Equipa",
+          away_team: "Mondinense Fc"
+        }
+      ],
+      [
+        "equipa visitante diferente",
+        {
+          status: "played",
+          home_team: "Sc Mesão Frio",
+          away_team: "Outra Equipa"
+        }
+      ]
+    ])(
+      "recusa importacao com %s",
+      async (_description, matchData) => {
+        mockQuery
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({
+            rowCount: 1,
+            rows: [{
+              id: 433,
+              external_id: "fpf:2586440",
+              home_score: 1,
+              away_score: 2,
+              ...matchData
+            }]
+          })
+          .mockResolvedValueOnce({});
+
+        await expect(
+          replaceMatchDetails(
+            433,
+            createDetail(),
+            {
+              onlyIfEmpty: true,
+              expectedExternalId: "fpf:2586440",
+              expectedHomeScore: 1,
+              expectedAwayScore: 2,
+              expectedStatus: "played",
+              expectedHomeTeam: "Sc Mesão Frio",
+              expectedAwayTeam: "Mondinense Fc"
+            }
+          )
+        ).rejects.toThrow("Importação recusada");
+
+        const queries = mockQuery.mock.calls.map(
+          (call) => String(call[0])
+        );
+
+        expect(queries).toContain("ROLLBACK");
+
+        expect(
+          queries.some((query) =>
+            /\bDELETE\s+FROM\b|\bINSERT\s+INTO\b/i.test(query)
+          )
+        ).toBe(false);
+
+        expect(mockRelease).toHaveBeenCalledTimes(1);
+      }
+    );
+  });
+  describe("replaceMatchDetails - requireLocalDatabase", () => {
+    const createDetail = (): FpfMatchDetail => ({
+      homeTeam: "Sc Mesão Frio",
+      awayTeam: "Mondinense Fc",
+      homeFpfClubId: null,
+      awayFpfClubId: null,
+      homeScore: 1,
+      awayScore: 2,
+      playedAtText: null,
+      venue: null,
+      players: [],
+      events: []
+    });
+
+    it.each([
+      ["servidor remoto", "afvr_resultados", "10.0.0.5", 5432],
+      ["base diferente", "outra_base", "::1/128", 5432],
+      ["porta diferente", "afvr_resultados", "::1/128", 5433]
+    ])(
+      "recusa %s",
+      async (_description, database, host, port) => {
+        mockQuery
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({
+            rows: [{
+              database_name: database,
+              server_address: host,
+              server_port: port
+            }]
+          })
+          .mockResolvedValueOnce({});
+
+        await expect(
+          replaceMatchDetails(
+            433,
+            createDetail(),
+            { requireLocalDatabase: true }
+          )
+        ).rejects.toThrow("Importação recusada");
+
+        const queries = mockQuery.mock.calls.map(
+          (call) => String(call[0])
+        );
+
+        expect(queries).toContain("ROLLBACK");
+
+        expect(
+          queries.some((query) =>
+            /\bDELETE\s+FROM\b|\bINSERT\s+INTO\b/i.test(query)
+          )
+        ).toBe(false);
+
+        expect(mockRelease).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it("aceita a ligacao local autorizada", async () => {
+      mockQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rows: [{
+            database_name: "afvr_resultados",
+            server_address: "::1/128",
+            server_port: 5432
+          }]
+        })
+        .mockResolvedValueOnce({
+          rowCount: 1,
+          rows: [{ id: 433 }]
+        })
+        .mockResolvedValueOnce({
+          rows: [{ events: "0" }]
+        })
+        .mockResolvedValueOnce({
+          rows: [{ players: "0" }]
+        });
+
+      const result = await replaceMatchDetails(
+        433,
+        createDetail(),
+        {
+          requireLocalDatabase: true,
+          onlyIfEmpty: true
+        }
+      );
+
+      expect(result).toEqual({
+        matchId: 433,
+        playersSaved: 0,
+        eventsSaved: 0
+      });
+
+      expect(mockQuery).toHaveBeenCalledWith("COMMIT");
+      expect(mockRelease).toHaveBeenCalledTimes(1);
+    });
+  });
+  describe("replaceMatchDetails - requireIntegrationDatabase", () => {
+    const createDetail = (): FpfMatchDetail => ({
+      homeTeam: "Equipa Teste A",
+      awayTeam: "Equipa Teste B",
+      homeFpfClubId: null,
+      awayFpfClubId: null,
+      homeScore: 1,
+      awayScore: 0,
+      playedAtText: null,
+      venue: null,
+      players: [],
+      events: []
+    });
+
+    it.each([
+      ["base principal", "afvr_resultados", "::1/128", 5432],
+      ["servidor remoto", "afvr_resultados_fpf_integration", "10.0.0.5", 5432],
+      ["porta incorreta", "afvr_resultados_fpf_integration", "::1/128", 5433]
+    ])(
+      "recusa %s",
+      async (_description, database, host, port) => {
+        mockQuery
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({
+            rows: [{
+              database_name: database,
+              server_address: host,
+              server_port: port
+            }]
+          })
+          .mockResolvedValueOnce({});
+
+        await expect(
+          replaceMatchDetails(
+            433,
+            createDetail(),
+            { requireIntegrationDatabase: true }
+          )
+        ).rejects.toThrow("Teste recusado");
+
+        const queries = mockQuery.mock.calls.map(
+          (call) => String(call[0])
+        );
+
+        expect(queries).toContain("ROLLBACK");
+
+        expect(
+          queries.some((query) =>
+            /\bDELETE\s+FROM\b|\bINSERT\s+INTO\b/i.test(query)
+          )
+        ).toBe(false);
+
+        expect(mockRelease).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it("recusa ativar as duas protecoes simultaneamente", async () => {
+      mockQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({});
+
+      await expect(
+        replaceMatchDetails(
+          433,
+          createDetail(),
+          {
+            requireLocalDatabase: true,
+            requireIntegrationDatabase: true
+          }
+        )
+      ).rejects.toThrow("Operação recusada");
+
+      expect(mockQuery).toHaveBeenCalledWith("ROLLBACK");
+      expect(mockRelease).toHaveBeenCalledTimes(1);
+    });
+
+    it("aceita a base de integracao autorizada", async () => {
+      mockQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rows: [{
+            database_name: "afvr_resultados_fpf_integration",
+            server_address: "::1/128",
+            server_port: 5432
+          }]
+        })
+        .mockResolvedValueOnce({
+          rowCount: 1,
+          rows: [{ id: 433 }]
+        })
+        .mockResolvedValueOnce({
+          rows: [{ events: "0" }]
+        })
+        .mockResolvedValueOnce({
+          rows: [{ players: "0" }]
+        });
+
+      const result = await replaceMatchDetails(
+        433,
+        createDetail(),
+        {
+          requireIntegrationDatabase: true,
+          onlyIfEmpty: true
+        }
+      );
+
+      expect(result).toEqual({
+        matchId: 433,
+        playersSaved: 0,
+        eventsSaved: 0
+      });
+
+      expect(mockQuery).toHaveBeenCalledWith("COMMIT");
+      expect(mockRelease).toHaveBeenCalledTimes(1);
+    });
+  });
 });
