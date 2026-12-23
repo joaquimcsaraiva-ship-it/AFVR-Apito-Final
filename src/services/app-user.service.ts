@@ -65,3 +65,26 @@ export function validateRegistrationData(
     password
   };
 }
+export async function registerUser(
+  data: RegisterUserData
+): Promise<AppUser> {
+  const validated = validateRegistrationData(data);
+
+  const passwordHash = createPasswordHash(
+    validated.password
+  );
+
+  const user = await createPendingUser({
+    name: validated.name,
+    email: validated.email,
+    passwordHash
+  });
+
+  if (user.status !== "pending") {
+    throw new Error(
+      "REGISTO_BLOQUEADO: estado inicial inesperado."
+    );
+  }
+
+  return user;
+}
