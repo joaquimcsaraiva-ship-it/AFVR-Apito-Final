@@ -496,4 +496,123 @@ describe("app-user.repository", () => {
       ).rejects.toThrow("database unavailable");
     });
   });
-});
+  describe("suspendApprovedUser", () => {
+    const suspendedRow = {
+      id: 10,
+      name: "Utilizador Teste",
+      email: "teste@exemplo.invalid",
+      status: "suspended",
+      created_at: new Date("2026-01-01"),
+      updated_at: new Date("2026-01-03"),
+      approved_at: new Date("2026-01-02"),
+      approved_by: "admin-principal"
+    };
+
+    it("suspende apenas utilizadores aprovados", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [suspendedRow]
+      });
+
+      const result = await repository.suspendApprovedUser(
+        10,
+        "admin-principal"
+      );
+
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "AND status = 'approved'"
+        ),
+        [10]
+      );
+
+      expect(result?.status).toBe("suspended");
+    });
+
+    it("preserva os dados da aprovacao original", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [suspendedRow]
+      });
+
+      const result = await repository.suspendApprovedUser(
+        10,
+        "admin-principal"
+      );
+
+      expect(result?.approvedBy).toBe("admin-principal");
+      expect(result?.approvedAt).toEqual(
+        new Date("2026-01-02")
+      );
+    });
+
+    it("rejeita identificadores invalidos", async () => {
+      await expect(
+        repository.suspendApprovedUser(
+          0,
+          "admin-principal"
+        )
+      ).rejects.toThrow(
+        "SUSPENSAO_BLOQUEADA: identificador invalido."
+      );
+
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it("rejeita administrador vazio", async () => {
+      await expect(
+        repository.suspendApprovedUser(
+          10,
+          "   "
+        )
+      ).rejects.toThrow(
+        "SUSPENSAO_BLOQUEADA: administrador invalido."
+      );
+
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it("devolve null quando nao existe conta aprovada", async () => {
+      mockQuery.mockResolvedValue({
+        rows: []
+      });
+
+      const result = await repository.suspendApprovedUser(
+        10,
+        "admin-principal"
+      );
+
+      expect(result).toBeNull();
+    });
+
+    it("nao devolve hashes de palavras-passe", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [
+          {
+            ...suspendedRow,
+            password_hash: "hash-confidencial"
+          }
+        ]
+      });
+
+      const result = await repository.suspendApprovedUser(
+        10,
+        "admin-principal"
+      );
+
+      expect(result).not.toHaveProperty("password_hash");
+      expect(result).not.toHaveProperty("passwordHash");
+    });
+
+    it("propaga erros do PostgreSQL", async () => {
+      mockQuery.mockRejectedValue(
+        new Error("database unavailable")
+      );
+
+      await expect(
+        repository.suspendApprovedUser(
+          10,
+          "admin-principal"
+        )
+      ).rejects.toThrow("database unavailable");
+    });
+  });
+  });

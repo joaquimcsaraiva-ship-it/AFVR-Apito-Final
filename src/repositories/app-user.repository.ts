@@ -241,3 +241,52 @@ export async function rejectPendingUser(
 
   return row ? mapRow(row) : null;
 }
+export async function suspendApprovedUser(
+  userId: number,
+  suspendedBy: string
+): Promise<AppUser | null> {
+  if (
+    !Number.isSafeInteger(userId) ||
+    userId <= 0
+  ) {
+    throw new Error(
+      "SUSPENSAO_BLOQUEADA: identificador invalido."
+    );
+  }
+
+  const administrator = suspendedBy.trim();
+
+  if (
+    administrator.length < 1 ||
+    administrator.length > 180
+  ) {
+    throw new Error(
+      "SUSPENSAO_BLOQUEADA: administrador invalido."
+    );
+  }
+
+  const result = await pool.query<AppUserRow>(
+    `
+      UPDATE app_users
+      SET
+        status = 'suspended',
+        updated_at = NOW()
+      WHERE id = $1
+        AND status = 'approved'
+      RETURNING
+        id,
+        name,
+        email,
+        status,
+        created_at,
+        updated_at,
+        approved_at,
+        approved_by
+    `,
+    [userId]
+  );
+
+  const row = result.rows[0];
+
+  return row ? mapRow(row) : null;
+}
