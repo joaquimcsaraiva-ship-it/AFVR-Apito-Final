@@ -139,3 +139,54 @@ export async function findPendingUsers(): Promise<AppUser[]> {
 
   return result.rows.map(mapRow);
 }
+export async function approvePendingUser(
+  userId: number,
+  approvedBy: string
+): Promise<AppUser | null> {
+  if (
+    !Number.isSafeInteger(userId) ||
+    userId <= 0
+  ) {
+    throw new Error(
+      "APROVACAO_BLOQUEADA: identificador invalido."
+    );
+  }
+
+  const administrator = approvedBy.trim();
+
+  if (
+    administrator.length < 1 ||
+    administrator.length > 180
+  ) {
+    throw new Error(
+      "APROVACAO_BLOQUEADA: administrador invalido."
+    );
+  }
+
+  const result = await pool.query<AppUserRow>(
+    `
+      UPDATE app_users
+      SET
+        status = 'approved',
+        approved_at = NOW(),
+        approved_by = $2,
+        updated_at = NOW()
+      WHERE id = $1
+        AND status = 'pending'
+      RETURNING
+        id,
+        name,
+        email,
+        status,
+        created_at,
+        updated_at,
+        approved_at,
+        approved_by
+    `,
+    [userId, administrator]
+  );
+
+  const row = result.rows[0];
+
+  return row ? mapRow(row) : null;
+}

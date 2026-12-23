@@ -250,4 +250,128 @@ describe("app-user.repository", () => {
       ).rejects.toThrow("database unavailable");
     });
   });
+  describe("approvePendingUser", () => {
+    const approvedRow = {
+      id: 10,
+      name: "Utilizador Teste",
+      email: "teste@exemplo.invalid",
+      status: "approved",
+      created_at: new Date("2026-01-01"),
+      updated_at: new Date("2026-01-02"),
+      approved_at: new Date("2026-01-02"),
+      approved_by: "admin-principal"
+    };
+
+    it("aprova apenas utilizadores pendentes", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [approvedRow]
+      });
+
+      const result = await repository.approvePendingUser(
+        10,
+        "admin-principal"
+      );
+
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "AND status = 'pending'"
+        ),
+        [10, "admin-principal"]
+      );
+
+      expect(result?.status).toBe("approved");
+    });
+
+    it("regista a data e o administrador responsavel", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [approvedRow]
+      });
+
+      const result = await repository.approvePendingUser(
+        10,
+        " admin-principal "
+      );
+
+      expect(result?.approvedBy).toBe("admin-principal");
+      expect(result?.approvedAt).toEqual(
+        new Date("2026-01-02")
+      );
+
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining("approved_at = NOW()"),
+        [10, "admin-principal"]
+      );
+    });
+
+    it("rejeita identificadores invalidos", async () => {
+      await expect(
+        repository.approvePendingUser(
+          0,
+          "admin-principal"
+        )
+      ).rejects.toThrow(
+        "APROVACAO_BLOQUEADA: identificador invalido."
+      );
+
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it("rejeita administrador vazio", async () => {
+      await expect(
+        repository.approvePendingUser(
+          10,
+          "   "
+        )
+      ).rejects.toThrow(
+        "APROVACAO_BLOQUEADA: administrador invalido."
+      );
+
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it("devolve null quando nao existe conta pendente", async () => {
+      mockQuery.mockResolvedValue({
+        rows: []
+      });
+
+      const result = await repository.approvePendingUser(
+        10,
+        "admin-principal"
+      );
+
+      expect(result).toBeNull();
+    });
+
+    it("nao devolve hashes de palavras-passe", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [
+          {
+            ...approvedRow,
+            password_hash: "hash-confidencial"
+          }
+        ]
+      });
+
+      const result = await repository.approvePendingUser(
+        10,
+        "admin-principal"
+      );
+
+      expect(result).not.toHaveProperty("password_hash");
+      expect(result).not.toHaveProperty("passwordHash");
+    });
+
+    it("propaga erros do PostgreSQL", async () => {
+      mockQuery.mockRejectedValue(
+        new Error("database unavailable")
+      );
+
+      await expect(
+        repository.approvePendingUser(
+          10,
+          "admin-principal"
+        )
+      ).rejects.toThrow("database unavailable");
+    });
+  });
 });
