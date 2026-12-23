@@ -288,32 +288,106 @@ export async function rejectPendingUser(
     );
   }
 
-  const result = await pool.query<AppUserRow>(
-    `
-      UPDATE app_users
-      SET
-        status = 'rejected',
-        approved_at = NULL,
-        approved_by = $2,
-        updated_at = NOW()
-      WHERE id = $1
-        AND status = 'pending'
-      RETURNING
-        id,
-        name,
-        email,
-        status,
-        created_at,
-        updated_at,
-        approved_at,
-        approved_by
-    `,
-    [userId, administrator]
-  );
+  const client = await pool.connect();
+  let rollbackAttempted = false;
+  let discardClient = false;
 
-  const row = result.rows[0];
+  try {
+    await client.query("BEGIN");
 
-  return row ? mapRow(row) : null;
+    const result = await client.query<AppUserRow>(
+      `
+        UPDATE app_users
+        SET
+          status = 'rejected',
+          approved_at = NULL,
+          approved_by = $2,
+          updated_at = NOW()
+        WHERE id = $1
+          AND status = 'pending'
+        RETURNING
+          id,
+          name,
+          email,
+          status,
+          created_at,
+          updated_at,
+          approved_at,
+          approved_by
+      `,
+      [userId, administrator]
+    );
+
+    const row = result.rows[0];
+
+    if (!row) {
+      rollbackAttempted = true;
+
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        discardClient = true;
+        throw rollbackError;
+      }
+
+      return null;
+    }
+
+    await client.query(
+      `
+        INSERT INTO app_user_audit (
+          user_id,
+          action,
+          previous_status,
+          new_status,
+          performed_by
+        )
+        VALUES ($1, $2, $3, $4, $5)
+      `,
+      [
+        userId,
+        "rejected",
+        "pending",
+        "rejected",
+        administrator
+      ]
+    );
+
+    try {
+      await client.query("COMMIT");
+    } catch (commitError) {
+      discardClient = true;
+      rollbackAttempted = true;
+
+      console.error(
+        "REJEICAO_COMMIT_FALHOU",
+        commitError
+      );
+
+      throw commitError;
+    }
+
+    return mapRow(row);
+  } catch (error) {
+    if (!rollbackAttempted) {
+      rollbackAttempted = true;
+
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        discardClient = true;
+
+        console.error(
+          "REJEICAO_ROLLBACK_FALHOU",
+          rollbackError
+        );
+      }
+    }
+
+    throw error;
+  } finally {
+    client.release(discardClient);
+  }
 }
 export async function suspendApprovedUser(
   userId: number,

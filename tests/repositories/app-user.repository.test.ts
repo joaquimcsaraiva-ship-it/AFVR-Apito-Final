@@ -519,93 +519,158 @@ describe("app-user.repository", () => {
       approved_by: "admin-principal"
     };
 
-    it("rejeita apenas utilizadores pendentes", async () => {
-      mockQuery.mockResolvedValue({
-        rows: [rejectedRow]
-      });
+    it("rejeita e regista auditoria na mesma transacao", async () => {
+      mockClientQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [rejectedRow] })
+        .mockResolvedValueOnce({ rowCount: 1 })
+        .mockResolvedValueOnce({});
 
       const result = await repository.rejectPendingUser(
         10,
         "admin-principal"
       );
 
-      expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining(
-          "AND status = 'pending'"
-        ),
-        [10, "admin-principal"]
-      );
-
       expect(result?.status).toBe("rejected");
+      expect(mockClientQuery.mock.calls[0][0]).toBe("BEGIN");
+      expect(mockClientQuery.mock.calls[1][0]).toContain(
+        "AND status = 'pending'"
+      );
+      expect(mockClientQuery.mock.calls[2][0]).toContain(
+        "INSERT INTO app_user_audit"
+      );
+      expect(mockClientQuery.mock.calls[2][1]).toEqual([
+        10, "rejected", "pending", "rejected", "admin-principal"
+      ]);
+      expect(mockClientQuery.mock.calls[3][0]).toBe("COMMIT");
+      expect(mockClientRelease).toHaveBeenCalledWith(false);
     });
 
-    it("regista o administrador responsavel", async () => {
-      mockQuery.mockResolvedValue({
-        rows: [rejectedRow]
-      });
+    it("normaliza o administrador responsavel", async () => {
+      mockClientQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [rejectedRow] })
+        .mockResolvedValueOnce({ rowCount: 1 })
+        .mockResolvedValueOnce({});
 
-      const result = await repository.rejectPendingUser(
+      await repository.rejectPendingUser(
         10,
         " admin-principal "
       );
 
-      expect(result?.approvedBy).toBe("admin-principal");
-      expect(result?.approvedAt).toBeNull();
-
-      expect(mockQuery).toHaveBeenCalledWith(
-        expect.stringContaining("approved_by = $2"),
-        [10, "admin-principal"]
+      expect(mockClientQuery.mock.calls[2][1][4]).toBe(
+        "admin-principal"
       );
     });
 
-    it("rejeita identificadores invalidos", async () => {
+    it("bloqueia identificadores invalidos", async () => {
       await expect(
-        repository.rejectPendingUser(
-          0,
-          "admin-principal"
-        )
+        repository.rejectPendingUser(0, "admin-principal")
       ).rejects.toThrow(
         "REJEICAO_BLOQUEADA: identificador invalido."
       );
 
-      expect(mockQuery).not.toHaveBeenCalled();
+      expect(mockConnect).not.toHaveBeenCalled();
     });
 
-    it("rejeita administrador vazio", async () => {
+    it("bloqueia administrador vazio", async () => {
       await expect(
-        repository.rejectPendingUser(
-          10,
-          "   "
-        )
+        repository.rejectPendingUser(10, "   ")
       ).rejects.toThrow(
         "REJEICAO_BLOQUEADA: administrador invalido."
       );
 
-      expect(mockQuery).not.toHaveBeenCalled();
+      expect(mockConnect).not.toHaveBeenCalled();
     });
 
-    it("devolve null quando nao existe conta pendente", async () => {
-      mockQuery.mockResolvedValue({
-        rows: []
-      });
+    it("reverte quando nao existe conta pendente", async () => {
+      mockClientQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({});
 
-      const result = await repository.rejectPendingUser(
-        10,
-        "admin-principal"
-      );
+      await expect(
+        repository.rejectPendingUser(10, "admin-principal")
+      ).resolves.toBeNull();
 
-      expect(result).toBeNull();
+      expect(mockClientQuery.mock.calls[2][0]).toBe("ROLLBACK");
+      expect(mockClientQuery).not.toHaveBeenCalledWith("COMMIT");
+      expect(mockClientRelease).toHaveBeenCalledWith(false);
+    });
+
+    it("reverte quando a auditoria falha", async () => {
+      mockClientQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [rejectedRow] })
+        .mockRejectedValueOnce(new Error("audit unavailable"))
+        .mockResolvedValueOnce({});
+
+      await expect(
+        repository.rejectPendingUser(10, "admin-principal")
+      ).rejects.toThrow("audit unavailable");
+
+      expect(mockClientQuery.mock.calls[3][0]).toBe("ROLLBACK");
+      expect(mockClientQuery).not.toHaveBeenCalledWith("COMMIT");
+      expect(mockClientRelease).toHaveBeenCalledWith(false);
+    });
+
+    it("descarta a ligacao quando COMMIT falha", async () => {
+      const consoleError = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+
+      try {
+        mockClientQuery
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({ rows: [rejectedRow] })
+          .mockResolvedValueOnce({ rowCount: 1 })
+          .mockRejectedValueOnce(new Error("commit unavailable"));
+
+        await expect(
+          repository.rejectPendingUser(10, "admin-principal")
+        ).rejects.toThrow("commit unavailable");
+
+        expect(mockClientQuery).toHaveBeenCalledTimes(4);
+        expect(mockClientQuery.mock.calls[3][0]).toBe("COMMIT");
+        expect(mockClientQuery).not.toHaveBeenCalledWith("ROLLBACK");
+        expect(mockClientRelease).toHaveBeenCalledWith(true);
+      } finally {
+        consoleError.mockRestore();
+      }
+    });
+
+    it("preserva o erro original quando ROLLBACK falha", async () => {
+      const consoleError = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+
+      try {
+        mockClientQuery
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({ rows: [rejectedRow] })
+          .mockRejectedValueOnce(new Error("audit unavailable"))
+          .mockRejectedValueOnce(new Error("rollback unavailable"));
+
+        await expect(
+          repository.rejectPendingUser(10, "admin-principal")
+        ).rejects.toThrow("audit unavailable");
+
+        expect(mockClientQuery).toHaveBeenCalledTimes(4);
+        expect(mockClientQuery.mock.calls[3][0]).toBe("ROLLBACK");
+        expect(mockClientRelease).toHaveBeenCalledWith(true);
+      } finally {
+        consoleError.mockRestore();
+      }
     });
 
     it("nao devolve hashes de palavras-passe", async () => {
-      mockQuery.mockResolvedValue({
-        rows: [
-          {
-            ...rejectedRow,
-            password_hash: "hash-confidencial"
-          }
-        ]
-      });
+      mockClientQuery
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rows: [{ ...rejectedRow, password_hash: "hash-confidencial" }]
+        })
+        .mockResolvedValueOnce({ rowCount: 1 })
+        .mockResolvedValueOnce({});
 
       const result = await repository.rejectPendingUser(
         10,
@@ -616,20 +681,21 @@ describe("app-user.repository", () => {
       expect(result).not.toHaveProperty("passwordHash");
     });
 
-    it("propaga erros do PostgreSQL", async () => {
-      mockQuery.mockRejectedValue(
-        new Error("database unavailable")
-      );
+    it("propaga erros PostgreSQL e liberta a ligacao", async () => {
+      mockClientQuery
+        .mockResolvedValueOnce({})
+        .mockRejectedValueOnce(new Error("database unavailable"))
+        .mockResolvedValueOnce({});
 
       await expect(
-        repository.rejectPendingUser(
-          10,
-          "admin-principal"
-        )
+        repository.rejectPendingUser(10, "admin-principal")
       ).rejects.toThrow("database unavailable");
+
+      expect(mockClientQuery.mock.calls[2][0]).toBe("ROLLBACK");
+      expect(mockClientRelease).toHaveBeenCalledWith(false);
     });
   });
-  describe("suspendApprovedUser", () => {
+   describe("suspendApprovedUser", () => {
     const suspendedRow = {
       id: 10,
       name: "Utilizador Teste",
