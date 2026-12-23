@@ -1,17 +1,22 @@
 const mockCreatePendingUser = jest.fn();
+const mockFindUserByEmail = jest.fn();
 const mockCreatePasswordHash = jest.fn();
+const mockVerifyPassword = jest.fn();
 
 jest.mock("../../src/repositories/app-user.repository", () => ({
   __esModule: true,
-  createPendingUser: mockCreatePendingUser
+  createPendingUser: mockCreatePendingUser,
+  findUserByEmail: mockFindUserByEmail
 }));
 
 jest.mock("../../src/services/auth.service", () => ({
   __esModule: true,
-  createPasswordHash: mockCreatePasswordHash
+  createPasswordHash: mockCreatePasswordHash,
+  verifyPassword: mockVerifyPassword
 }));
 
 import {
+  loginUser,
   registerUser,
   validateRegistrationData,
   UserRegistrationError
@@ -181,6 +186,107 @@ describe("app-user.service - validacao do registo", () => {
           password: "PalavraPasseSegura123!"
         })
       ).rejects.toThrow("database unavailable");
+    });
+  });
+  describe("loginUser", () => {
+    const approvedUser = {
+      id: 1,
+      name: "Utilizador Teste",
+      email: "teste@exemplo.invalid",
+      status: "approved" as const,
+      createdAt: new Date("2026-01-01"),
+      updatedAt: new Date("2026-01-01"),
+      approvedAt: new Date("2026-01-02"),
+      approvedBy: "admin-test"
+    };
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+
+      mockFindUserByEmail.mockResolvedValue({
+        user: approvedUser,
+        passwordHash: "hash-ficticio"
+      });
+
+      mockVerifyPassword.mockReturnValue(true);
+    });
+
+    it("permite login de contas aprovadas", async () => {
+      const result = await loginUser({
+        email: " TESTE@EXEMPLO.INVALID ",
+        password: "PalavraPasseSegura123!"
+      });
+
+      expect(result).toEqual(approvedUser);
+
+      expect(mockFindUserByEmail).toHaveBeenCalledWith(
+        "teste@exemplo.invalid"
+      );
+
+      expect(mockVerifyPassword).toHaveBeenCalledWith(
+        "PalavraPasseSegura123!",
+        "hash-ficticio"
+      );
+    });
+
+    it.each([
+      "pending",
+      "rejected",
+      "suspended"
+    ])("bloqueia contas com estado %s", async (status) => {
+      mockFindUserByEmail.mockResolvedValue({
+        user: { ...approvedUser, status },
+        passwordHash: "hash-ficticio"
+      });
+
+      const result = await loginUser({
+        email: "teste@exemplo.invalid",
+        password: "PalavraPasseSegura123!"
+      });
+
+      expect(result).toBeNull();
+    });
+
+    it("rejeita palavras-passe incorretas", async () => {
+      mockVerifyPassword.mockReturnValue(false);
+
+      const result = await loginUser({
+        email: "teste@exemplo.invalid",
+        password: "PalavraPasseErrada123!"
+      });
+
+      expect(result).toBeNull();
+    });
+
+    it("rejeita utilizadores inexistentes", async () => {
+      mockFindUserByEmail.mockResolvedValue(null);
+
+      const result = await loginUser({
+        email: "inexistente@exemplo.invalid",
+        password: "PalavraPasseSegura123!"
+      });
+
+      expect(result).toBeNull();
+    });
+
+    it("rejeita credenciais vazias", async () => {
+      const result = await loginUser({
+        email: "",
+        password: ""
+      });
+
+      expect(result).toBeNull();
+      expect(mockFindUserByEmail).not.toHaveBeenCalled();
+    });
+
+    it("nao devolve o hash da palavra-passe", async () => {
+      const result = await loginUser({
+        email: "teste@exemplo.invalid",
+        password: "PalavraPasseSegura123!"
+      });
+
+      expect(result).not.toHaveProperty("passwordHash");
+      expect(result).not.toHaveProperty("password_hash");
     });
   });
 });

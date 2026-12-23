@@ -1,7 +1,11 @@
-import { createPasswordHash } from "./auth.service";
+import {
+  createPasswordHash,
+  verifyPassword
+} from "./auth.service";
 
 import {
   createPendingUser,
+  findUserByEmail,
   type AppUser
 } from "../repositories/app-user.repository";
 
@@ -87,4 +91,52 @@ export async function registerUser(
   }
 
   return user;
+}
+export interface LoginUserData {
+  email: string;
+  password: string;
+}
+
+export async function loginUser(
+  data: LoginUserData
+): Promise<AppUser | null> {
+  const email =
+    typeof data?.email === "string"
+      ? data.email.trim().toLowerCase()
+      : "";
+
+  const password =
+    typeof data?.password === "string"
+      ? data.password
+      : "";
+
+  if (
+    !email ||
+    email.length > 254 ||
+    !password ||
+    password.length > 200
+  ) {
+    return null;
+  }
+
+  const credentials = await findUserByEmail(email);
+
+  if (!credentials) {
+    return null;
+  }
+
+  const validPassword = verifyPassword(
+    password,
+    credentials.passwordHash
+  );
+
+  if (!validPassword) {
+    return null;
+  }
+
+  if (credentials.user.status !== "approved") {
+    return null;
+  }
+
+  return credentials.user;
 }
