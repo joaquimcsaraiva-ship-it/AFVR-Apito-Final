@@ -1,0 +1,67 @@
+import { createPasswordHash } from "./auth.service";
+
+import {
+  createPendingUser,
+  type AppUser
+} from "../repositories/app-user.repository";
+
+export interface RegisterUserData {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export class UserRegistrationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UserRegistrationError";
+  }
+}
+export function validateRegistrationData(
+  data: RegisterUserData
+): RegisterUserData {
+  const name =
+    typeof data?.name === "string"
+      ? data.name.trim()
+      : "";
+
+  const email =
+    typeof data?.email === "string"
+      ? data.email.trim().toLowerCase()
+      : "";
+
+  const password =
+    typeof data?.password === "string"
+      ? data.password
+      : "";
+
+  if (name.length < 2 || name.length > 180) {
+    throw new UserRegistrationError(
+      "O nome deve ter entre 2 e 180 caracteres."
+    );
+  }
+
+  if (
+    email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) {
+    throw new UserRegistrationError(
+      "Indique um endereço de email válido."
+    );
+  }
+
+  if (
+    password.length < 12 ||
+    password.length > 200
+  ) {
+    throw new UserRegistrationError(
+      "A palavra-passe deve ter entre 12 e 200 caracteres."
+    );
+  }
+
+  return {
+    name,
+    email,
+    password
+  };
+}
