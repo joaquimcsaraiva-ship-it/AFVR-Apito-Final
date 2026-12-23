@@ -92,4 +92,77 @@ describe("app-user.repository", () => {
       })
     ).rejects.toThrow("duplicate key value");
   });
+  describe("findUserByEmail", () => {
+    const userRow = {
+      id: 1,
+      name: "Utilizador Teste",
+      email: "teste@exemplo.invalid",
+      password_hash: "hash-ficticio",
+      status: "pending",
+      created_at: new Date("2026-01-01"),
+      updated_at: new Date("2026-01-01"),
+      approved_at: null,
+      approved_by: null
+    };
+
+    it("normaliza o email antes da consulta", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [userRow]
+      });
+
+      await repository.findUserByEmail(
+        " TESTE@EXEMPLO.INVALID "
+      );
+
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining("FROM app_users"),
+        ["teste@exemplo.invalid"]
+      );
+    });
+
+    it("devolve o utilizador e o hash separadamente", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [userRow]
+      });
+
+      const result = await repository.findUserByEmail(
+        "teste@exemplo.invalid"
+      );
+
+      expect(result?.user.status).toBe("pending");
+      expect(result?.passwordHash).toBe("hash-ficticio");
+
+      expect(result?.user).not.toHaveProperty(
+        "password_hash"
+      );
+
+      expect(result?.user).not.toHaveProperty(
+        "passwordHash"
+      );
+    });
+
+    it("devolve null quando o utilizador nao existe", async () => {
+      mockQuery.mockResolvedValue({
+        rows: []
+      });
+
+      const result = await repository.findUserByEmail(
+        "inexistente@exemplo.invalid"
+      );
+
+      expect(result).toBeNull();
+    });
+
+    it("propaga erros do PostgreSQL", async () => {
+      mockQuery.mockRejectedValue(
+        new Error("database unavailable")
+      );
+
+      await expect(
+        repository.findUserByEmail(
+          "teste@exemplo.invalid"
+        )
+      ).rejects.toThrow("database unavailable");
+    });
+  });
 });

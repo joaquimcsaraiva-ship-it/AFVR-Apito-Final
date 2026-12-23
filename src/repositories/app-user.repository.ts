@@ -76,3 +76,45 @@ export async function createPendingUser(
 
   return mapRow(result.rows[0]!);
 }
+export interface AppUserCredentials {
+  user: AppUser;
+  passwordHash: string;
+}
+
+export async function findUserByEmail(
+  email: string
+): Promise<AppUserCredentials | null> {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const result = await pool.query<
+    AppUserRow & { password_hash: string }
+  >(
+    `
+      SELECT
+        id,
+        name,
+        email,
+        password_hash,
+        status,
+        created_at,
+        updated_at,
+        approved_at,
+        approved_by
+      FROM app_users
+      WHERE LOWER(email) = $1
+      LIMIT 1
+    `,
+    [normalizedEmail]
+  );
+
+  const row = result.rows[0];
+
+  if (!row) {
+    return null;
+  }
+
+  return {
+    user: mapRow(row),
+    passwordHash: row.password_hash
+  };
+}
