@@ -11,7 +11,47 @@ export function createPasswordHash(password: string, salt = randomBytes(16).toSt
   const hash = scryptSync(password, Buffer.from(salt, "hex"), 64).toString("hex");
   return `scrypt:${salt}:${hash}`;
 }
+export function verifyPassword(
+  password: string,
+  storedHash: string
+): boolean {
+  if (
+    typeof password !== "string" ||
+    typeof storedHash !== "string"
+  ) {
+    return false;
+  }
 
+  const parts = storedHash.split(":");
+
+  if (parts.length !== 3) {
+    return false;
+  }
+
+  const [algorithm, salt, expectedHex] = parts;
+
+  if (
+    algorithm !== "scrypt" ||
+    !/^[0-9a-f]{32}$/i.test(salt) ||
+    !/^[0-9a-f]{128}$/i.test(expectedHex)
+  ) {
+    return false;
+  }
+
+  try {
+    const expected = Buffer.from(expectedHex, "hex");
+
+    const supplied = scryptSync(
+      password,
+      Buffer.from(salt, "hex"),
+      expected.length
+    );
+
+    return timingSafeEqual(supplied, expected);
+  } catch {
+    return false;
+  }
+}
 function verifyCredential(
   username: string,
   password: string,

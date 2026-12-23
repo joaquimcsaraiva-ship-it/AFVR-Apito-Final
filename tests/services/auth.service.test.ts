@@ -2,7 +2,8 @@ import {
   createAdminToken,
   createPasswordHash,
   isValidAdminToken,
-  verifyAdminCredentials
+  verifyAdminCredentials,
+  verifyPassword
 } from "../../src/services/auth.service";
 
 describe("admin authentication", () => {
@@ -99,4 +100,46 @@ it("issues a valid token for the review account", () => {
 
   expect(isValidAdminToken(token)).toBe(true);
 });
+  describe("verifyPassword", () => {
+    const password = "PalavraPasseSegura123!";
+
+    it("aceita a palavra-passe correta", () => {
+      const hash = createPasswordHash(password);
+
+      expect(verifyPassword(password, hash)).toBe(true);
+    });
+
+    it("rejeita uma palavra-passe incorreta", () => {
+      const hash = createPasswordHash(password);
+
+      expect(
+        verifyPassword("PalavraPasseErrada123!", hash)
+      ).toBe(false);
+    });
+
+    it("rejeita hashes com formato invalido", () => {
+      expect(verifyPassword(password, "")).toBe(false);
+      expect(verifyPassword(password, "hash-invalido")).toBe(false);
+      expect(verifyPassword(password, "sha256:salt:hash")).toBe(false);
+    });
+
+    it("rejeita salt e hash invalidos", () => {
+      expect(
+        verifyPassword(password, "scrypt:salt-invalido:hash")
+      ).toBe(false);
+
+      expect(
+        verifyPassword(password, "scrypt:" + "00".repeat(16) + ":xyz")
+      ).toBe(false);
+    });
+
+    it("aceita hashes gerados com salt conhecido", () => {
+      const hash = createPasswordHash(
+        password,
+        "00112233445566778899aabbccddeeff"
+      );
+
+      expect(verifyPassword(password, hash)).toBe(true);
+    });
+  });
 });
