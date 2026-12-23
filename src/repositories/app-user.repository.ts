@@ -118,3 +118,24 @@ export async function findUserByEmail(
     passwordHash: row.password_hash
   };
 }
+export async function findPendingUsers(): Promise<AppUser[]> {
+  const result = await pool.query<AppUserRow>(
+    `
+      SELECT
+        id,
+        name,
+        email,
+        status,
+        created_at,
+        updated_at,
+        approved_at,
+        approved_by
+      FROM app_users
+      WHERE status = $1
+      ORDER BY created_at ASC, id ASC
+    `,
+    ["pending"]
+  );
+
+  return result.rows.map(mapRow);
+}

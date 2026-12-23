@@ -165,4 +165,89 @@ describe("app-user.repository", () => {
       ).rejects.toThrow("database unavailable");
     });
   });
+  describe("findPendingUsers", () => {
+    const pendingRow = {
+      id: 10,
+      name: "Utilizador Pendente",
+      email: "pendente@exemplo.invalid",
+      status: "pending",
+      created_at: new Date("2026-01-01"),
+      updated_at: new Date("2026-01-01"),
+      approved_at: null,
+      approved_by: null
+    };
+
+    it("consulta apenas utilizadores pendentes", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [pendingRow]
+      });
+
+      await repository.findPendingUsers();
+
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining("WHERE status = $1"),
+        ["pending"]
+      );
+    });
+
+    it("ordena os pedidos por data e identificador", async () => {
+      mockQuery.mockResolvedValue({
+        rows: []
+      });
+
+      await repository.findPendingUsers();
+
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "ORDER BY created_at ASC, id ASC"
+        ),
+        ["pending"]
+      );
+    });
+
+    it("devolve os dados sem hashes de palavras-passe", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [
+          {
+            ...pendingRow,
+            password_hash: "hash-nao-devolver"
+          }
+        ]
+      });
+
+      const users = await repository.findPendingUsers();
+
+      expect(users).toHaveLength(1);
+      expect(users[0].status).toBe("pending");
+      expect(users[0].email).toBe(
+        "pendente@exemplo.invalid"
+      );
+      expect(users[0]).not.toHaveProperty(
+        "password_hash"
+      );
+      expect(users[0]).not.toHaveProperty(
+        "passwordHash"
+      );
+    });
+
+    it("devolve lista vazia sem pedidos pendentes", async () => {
+      mockQuery.mockResolvedValue({
+        rows: []
+      });
+
+      await expect(
+        repository.findPendingUsers()
+      ).resolves.toEqual([]);
+    });
+
+    it("propaga erros do PostgreSQL", async () => {
+      mockQuery.mockRejectedValue(
+        new Error("database unavailable")
+      );
+
+      await expect(
+        repository.findPendingUsers()
+      ).rejects.toThrow("database unavailable");
+    });
+  });
 });
