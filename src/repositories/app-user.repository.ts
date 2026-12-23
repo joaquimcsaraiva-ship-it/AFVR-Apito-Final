@@ -1,0 +1,78 @@
+import pool from "../config/database";
+
+export type AppUserStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "suspended";
+
+export interface AppUser {
+  id: number;
+  name: string;
+  email: string;
+  status: AppUserStatus;
+  createdAt: Date;
+  updatedAt: Date;
+  approvedAt: Date | null;
+  approvedBy: string | null;
+}
+
+interface AppUserRow {
+  id: number;
+  name: string;
+  email: string;
+  status: AppUserStatus;
+  created_at: Date;
+  updated_at: Date;
+  approved_at: Date | null;
+  approved_by: string | null;
+}
+
+function mapRow(row: AppUserRow): AppUser {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    approvedAt: row.approved_at,
+    approvedBy: row.approved_by
+  };
+}
+export interface CreatePendingUserData {
+  name: string;
+  email: string;
+  passwordHash: string;
+}
+
+export async function createPendingUser(
+  data: CreatePendingUserData
+): Promise<AppUser> {
+  const result = await pool.query<AppUserRow>(
+    `
+      INSERT INTO app_users (
+        name,
+        email,
+        password_hash
+      )
+      VALUES ($1, $2, $3)
+      RETURNING
+        id,
+        name,
+        email,
+        status,
+        created_at,
+        updated_at,
+        approved_at,
+        approved_by
+    `,
+    [
+      data.name.trim(),
+      data.email.trim().toLowerCase(),
+      data.passwordHash
+    ]
+  );
+
+  return mapRow(result.rows[0]!);
+}
