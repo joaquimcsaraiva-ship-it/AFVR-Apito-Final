@@ -118,6 +118,38 @@ export async function findUserByEmail(
     passwordHash: row.password_hash
   };
 }
+export async function findUserById(
+  userId: number
+): Promise<AppUser | null> {
+  if (
+    !Number.isSafeInteger(userId) ||
+    userId <= 0
+  ) {
+    return null;
+  }
+
+  const result = await pool.query<AppUserRow>(
+    `
+      SELECT
+        id,
+        name,
+        email,
+        status,
+        created_at,
+        updated_at,
+        approved_at,
+        approved_by
+      FROM app_users
+      WHERE id = $1
+      LIMIT 1
+    `,
+    [userId]
+  );
+
+  const row = result.rows[0];
+
+  return row ? mapRow(row) : null;
+}
 export async function findPendingUsers(): Promise<AppUser[]> {
   const result = await pool.query<AppUserRow>(
     `

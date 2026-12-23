@@ -886,4 +886,66 @@ describe("app-user.repository", () => {
       expect(mockClientRelease).toHaveBeenCalledWith(false);
     });
   });
+  it("consulta um utilizador pelo ID", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        {
+          ...row,
+          status: "approved",
+          password_hash: "hash-confidencial"
+        }
+      ]
+    });
+
+    const result = await repository.findUserById(1);
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining("FROM app_users"),
+      [1]
+    );
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        id: 1,
+        name: "Utilizador Teste",
+        email: "teste@exemplo.invalid",
+        status: "approved"
+      })
+    );
+
+    expect(result).not.toHaveProperty("passwordHash");
+    expect(result).not.toHaveProperty("password_hash");
+  });
+  it("rejeita identificadores invalidos sem consultar a base de dados", async () => {
+    const invalidIds = [
+      0,
+      -1,
+      1.5,
+      NaN,
+      Infinity,
+      Number.MAX_SAFE_INTEGER + 1
+    ];
+
+    for (const userId of invalidIds) {
+      const result = await repository.findUserById(userId);
+
+      expect(result).toBeNull();
+    }
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+  it("devolve null quando o utilizador nao existe", async () => {
+    mockQuery.mockResolvedValue({
+      rows: []
+    });
+
+    const result = await repository.findUserById(999);
+
+    expect(result).toBeNull();
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining("WHERE id = $1"),
+      [999]
+    );
+  });
   });
