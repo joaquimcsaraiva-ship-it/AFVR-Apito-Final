@@ -187,6 +187,64 @@ describe("app-user.service - validacao do registo", () => {
         })
       ).rejects.toThrow("database unavailable");
     });
+    it("identifica emails duplicados pelo indice correto", async () => {
+      const duplicateError = Object.assign(
+        new Error("duplicate key value"),
+        {
+          code: "23505",
+          constraint: "idx_app_users_email_unique"
+        }
+      );
+
+      mockCreatePendingUser.mockRejectedValue(duplicateError);
+
+      await expect(
+        registerUser({
+          name: "Utilizador Teste",
+          email: "teste@exemplo.invalid",
+          password: "PalavraPasseSegura123!"
+        })
+      ).rejects.toThrow(
+        "Este endereço de email já está registado."
+      );
+    });
+    it("propaga erros de outras restricoes de unicidade", async () => {
+      const databaseError = Object.assign(
+        new Error("duplicate key value"),
+        {
+          code: "23505",
+          constraint: "outra_restricao_unique"
+        }
+      );
+
+      mockCreatePendingUser.mockRejectedValue(databaseError);
+
+      await expect(
+        registerUser({
+          name: "Utilizador Teste",
+          email: "teste@exemplo.invalid",
+          password: "PalavraPasseSegura123!"
+        })
+      ).rejects.toBe(databaseError);
+    });
+    it("propaga erros PostgreSQL diferentes de 23505", async () => {
+      const databaseError = Object.assign(
+        new Error("database connection failed"),
+        {
+          code: "08006"
+        }
+      );
+
+      mockCreatePendingUser.mockRejectedValue(databaseError);
+
+      await expect(
+        registerUser({
+          name: "Utilizador Teste",
+          email: "teste@exemplo.invalid",
+          password: "PalavraPasseSegura123!"
+        })
+      ).rejects.toBe(databaseError);
+    });
   });
   describe("loginUser", () => {
     const approvedUser = {

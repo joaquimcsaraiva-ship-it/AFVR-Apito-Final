@@ -78,11 +78,29 @@ export async function registerUser(
     validated.password
   );
 
-  const user = await createPendingUser({
-    name: validated.name,
-    email: validated.email,
-    passwordHash
-  });
+  let user: AppUser;
+
+  try {
+    user = await createPendingUser({
+      name: validated.name,
+      email: validated.email,
+      passwordHash
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "23505" &&
+      "constraint" in error &&
+      error.constraint === "idx_app_users_email_unique"
+    ) {
+      throw new UserRegistrationError(
+        "Este endereço de email já está registado."
+      );
+    }
+
+    throw error;
+  }
 
   if (user.status !== "pending") {
     throw new Error(
