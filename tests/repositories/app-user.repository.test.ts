@@ -374,4 +374,126 @@ describe("app-user.repository", () => {
       ).rejects.toThrow("database unavailable");
     });
   });
+  describe("rejectPendingUser", () => {
+    const rejectedRow = {
+      id: 10,
+      name: "Utilizador Teste",
+      email: "teste@exemplo.invalid",
+      status: "rejected",
+      created_at: new Date("2026-01-01"),
+      updated_at: new Date("2026-01-02"),
+      approved_at: null,
+      approved_by: "admin-principal"
+    };
+
+    it("rejeita apenas utilizadores pendentes", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [rejectedRow]
+      });
+
+      const result = await repository.rejectPendingUser(
+        10,
+        "admin-principal"
+      );
+
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "AND status = 'pending'"
+        ),
+        [10, "admin-principal"]
+      );
+
+      expect(result?.status).toBe("rejected");
+    });
+
+    it("regista o administrador responsavel", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [rejectedRow]
+      });
+
+      const result = await repository.rejectPendingUser(
+        10,
+        " admin-principal "
+      );
+
+      expect(result?.approvedBy).toBe("admin-principal");
+      expect(result?.approvedAt).toBeNull();
+
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining("approved_by = $2"),
+        [10, "admin-principal"]
+      );
+    });
+
+    it("rejeita identificadores invalidos", async () => {
+      await expect(
+        repository.rejectPendingUser(
+          0,
+          "admin-principal"
+        )
+      ).rejects.toThrow(
+        "REJEICAO_BLOQUEADA: identificador invalido."
+      );
+
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it("rejeita administrador vazio", async () => {
+      await expect(
+        repository.rejectPendingUser(
+          10,
+          "   "
+        )
+      ).rejects.toThrow(
+        "REJEICAO_BLOQUEADA: administrador invalido."
+      );
+
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it("devolve null quando nao existe conta pendente", async () => {
+      mockQuery.mockResolvedValue({
+        rows: []
+      });
+
+      const result = await repository.rejectPendingUser(
+        10,
+        "admin-principal"
+      );
+
+      expect(result).toBeNull();
+    });
+
+    it("nao devolve hashes de palavras-passe", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [
+          {
+            ...rejectedRow,
+            password_hash: "hash-confidencial"
+          }
+        ]
+      });
+
+      const result = await repository.rejectPendingUser(
+        10,
+        "admin-principal"
+      );
+
+      expect(result).not.toHaveProperty("password_hash");
+      expect(result).not.toHaveProperty("passwordHash");
+    });
+
+    it("propaga erros do PostgreSQL", async () => {
+      mockQuery.mockRejectedValue(
+        new Error("database unavailable")
+      );
+
+      await expect(
+        repository.rejectPendingUser(
+          10,
+          "admin-principal"
+        )
+      ).rejects.toThrow("database unavailable");
+    });
+  });
 });

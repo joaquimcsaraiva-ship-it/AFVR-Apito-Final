@@ -190,3 +190,54 @@ export async function approvePendingUser(
 
   return row ? mapRow(row) : null;
 }
+export async function rejectPendingUser(
+  userId: number,
+  rejectedBy: string
+): Promise<AppUser | null> {
+  if (
+    !Number.isSafeInteger(userId) ||
+    userId <= 0
+  ) {
+    throw new Error(
+      "REJEICAO_BLOQUEADA: identificador invalido."
+    );
+  }
+
+  const administrator = rejectedBy.trim();
+
+  if (
+    administrator.length < 1 ||
+    administrator.length > 180
+  ) {
+    throw new Error(
+      "REJEICAO_BLOQUEADA: administrador invalido."
+    );
+  }
+
+  const result = await pool.query<AppUserRow>(
+    `
+      UPDATE app_users
+      SET
+        status = 'rejected',
+        approved_at = NULL,
+        approved_by = $2,
+        updated_at = NOW()
+      WHERE id = $1
+        AND status = 'pending'
+      RETURNING
+        id,
+        name,
+        email,
+        status,
+        created_at,
+        updated_at,
+        approved_at,
+        approved_by
+    `,
+    [userId, administrator]
+  );
+
+  const row = result.rows[0];
+
+  return row ? mapRow(row) : null;
+}
