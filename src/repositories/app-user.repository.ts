@@ -413,28 +413,102 @@ export async function suspendApprovedUser(
     );
   }
 
-  const result = await pool.query<AppUserRow>(
-    `
-      UPDATE app_users
-      SET
-        status = 'suspended',
-        updated_at = NOW()
-      WHERE id = $1
-        AND status = 'approved'
-      RETURNING
-        id,
-        name,
-        email,
-        status,
-        created_at,
-        updated_at,
-        approved_at,
-        approved_by
-    `,
-    [userId]
-  );
+  const client = await pool.connect();
+  let rollbackAttempted = false;
+  let discardClient = false;
 
-  const row = result.rows[0];
+  try {
+    await client.query("BEGIN");
 
-  return row ? mapRow(row) : null;
+    const result = await client.query<AppUserRow>(
+      `
+        UPDATE app_users
+        SET
+          status = 'suspended',
+          updated_at = NOW()
+        WHERE id = $1
+          AND status = 'approved'
+        RETURNING
+          id,
+          name,
+          email,
+          status,
+          created_at,
+          updated_at,
+          approved_at,
+          approved_by
+      `,
+      [userId]
+    );
+
+    const row = result.rows[0];
+
+    if (!row) {
+      rollbackAttempted = true;
+
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        discardClient = true;
+        throw rollbackError;
+      }
+
+      return null;
+    }
+
+    await client.query(
+      `
+        INSERT INTO app_user_audit (
+          user_id,
+          action,
+          previous_status,
+          new_status,
+          performed_by
+        )
+        VALUES ($1, $2, $3, $4, $5)
+      `,
+      [
+        userId,
+        "suspended",
+        "approved",
+        "suspended",
+        administrator
+      ]
+    );
+
+    try {
+      await client.query("COMMIT");
+    } catch (commitError) {
+      discardClient = true;
+      rollbackAttempted = true;
+
+      console.error(
+        "SUSPENSAO_COMMIT_FALHOU",
+        commitError
+      );
+
+      throw commitError;
+    }
+
+    return mapRow(row);
+  } catch (error) {
+    if (!rollbackAttempted) {
+      rollbackAttempted = true;
+
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        discardClient = true;
+
+        console.error(
+          "SUSPENSAO_ROLLBACK_FALHOU",
+          rollbackError
+        );
+      }
+    }
+
+    throw error;
+  } finally {
+    client.release(discardClient);
+  }
 }
