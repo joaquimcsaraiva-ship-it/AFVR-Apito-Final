@@ -8,11 +8,52 @@ import competitionRoutes from "./routes/competition.routes";
 import resultRoutes from "./routes/result.routes";
 import standingsRoutes from "./routes/standings.routes";
 import statisticsRoutes from "./routes/statistics.routes";
+import {
+  requireStatisticsAccess
+} from "./middleware/require-statistics-access";
 
 const app = express();
 
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "5mb" }));
+app.get(
+  "/statistics.html",
+  requireStatisticsAccess,
+  (_req, res) => {
+    res.sendFile(
+      path.join(process.cwd(), "public", "statistics.html")
+    );
+  }
+);
+app.use((req, res, next) => {
+  let pathname: string;
+
+  try {
+    pathname = decodeURIComponent(
+      req.path
+    );
+  } catch {
+    res.status(400).json({
+      message: "Caminho invalido."
+    });
+    return;
+  }
+
+  const normalizedPath = path.posix.normalize(
+    pathname.replace(/\/+/g, "/")
+  );
+
+  if (
+    normalizedPath.toLowerCase() === "/statistics.html"
+  ) {
+    res.status(403).json({
+      message: "Acesso direto nao autorizado."
+    });
+    return;
+  }
+
+  next();
+});
 app.use(express.static(path.join(process.cwd(), "public")));
 
 app.get("/health", (_req, res) => {
