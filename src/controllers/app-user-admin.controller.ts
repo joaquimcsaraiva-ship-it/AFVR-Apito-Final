@@ -5,7 +5,8 @@ import type {
 
 import {
   findPendingUsers,
-  approvePendingUser
+  approvePendingUser,
+  rejectPendingUser
 } from "../repositories/app-user.repository";
 
 export async function getPendingUsers(
@@ -85,6 +86,69 @@ export async function approveUser(
 
     res.status(503).json({
       message: "Nao foi possivel aprovar o utilizador."
+    });
+  }
+}
+
+export async function rejectUser(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const rawId = req.params.id;
+
+  if (
+    typeof rawId !== "string" ||
+    !/^[1-9]\d*$/.test(rawId)
+  ) {
+    res.status(400).json({
+      message: "Identificador de utilizador invalido."
+    });
+    return;
+  }
+
+  const userId = Number(rawId);
+
+  if (!Number.isSafeInteger(userId)) {
+    res.status(400).json({
+      message: "Identificador de utilizador invalido."
+    });
+    return;
+  }
+
+  const mainAdmin = process.env.ADMIN_USERNAME;
+  if (
+    typeof mainAdmin !== "string" ||
+    mainAdmin.trim().length === 0 ||
+    mainAdmin.length > 180 ||
+    mainAdmin === process.env.PLAY_REVIEW_USERNAME
+  ) {
+    res.status(403).json({
+      message: "Administrador principal nao configurado."
+    });
+    return;
+  }
+  try {
+    const user = await rejectPendingUser(
+      userId,
+      mainAdmin
+    );
+
+    if (!user) {
+      res.status(409).json({
+        message: "Pedido inexistente ou ja decidido."
+      });
+      return;
+    }
+
+    res.status(200).json({
+      message: "Pedido de registo rejeitado com sucesso.",
+      user
+    });
+  } catch (error) {
+    console.error("APP_USER_REJECTION_ERROR", error);
+
+    res.status(503).json({
+      message: "Nao foi possivel rejeitar o pedido."
     });
   }
 }

@@ -5,18 +5,22 @@ import type {
 
 const mockFindPendingUsers = jest.fn();
 const mockApprovePendingUser = jest.fn();
+const mockRejectPendingUser = jest.fn();
+
 
 jest.mock(
   "../../src/repositories/app-user.repository",
   () => ({
     findPendingUsers: mockFindPendingUsers,
-    approvePendingUser: mockApprovePendingUser
+    approvePendingUser: mockApprovePendingUser,
+    rejectPendingUser: mockRejectPendingUser
   })
 );
 
 import {
   getPendingUsers,
-  approveUser
+  approveUser,
+  rejectUser
 } from "../../src/controllers/app-user-admin.controller";
 
 describe("app-user-admin.controller", () => {
@@ -262,6 +266,163 @@ describe("app-user-admin.controller", () => {
 
       expect(res.json).toHaveBeenCalledWith({
         message: "Nao foi possivel aprovar o utilizador."
+      });
+
+      expect(res.json).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "database unavailable"
+        })
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+  it.each([
+    "0",
+    "-1",
+    "abc",
+    "1.5",
+    "999999999999999999999"
+  ])("rejeita pedido de rejeicao com ID invalido: %s", async (id) => {
+    const req = {
+      params: { id }
+    } as unknown as Request;
+
+    const res = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn()
+    } as unknown as Response;
+
+    await rejectUser(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Identificador de utilizador invalido."
+    });
+
+    expect(mockRejectPendingUser).not.toHaveBeenCalled();
+  });
+  it("bloqueia rejeicao sem administrador configurado", async () => {
+    const originalAdmin = process.env.ADMIN_USERNAME;
+
+    try {
+      delete process.env.ADMIN_USERNAME;
+
+      const req = {
+        params: { id: "123" }
+      } as unknown as Request;
+
+      const res = {
+        status: jest.fn().mockReturnThis(),
+        json: jest.fn()
+      } as unknown as Response;
+
+      await rejectUser(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(403);
+
+      expect(res.json).toHaveBeenCalledWith({
+        message: "Administrador principal nao configurado."
+      });
+
+      expect(mockRejectPendingUser).not.toHaveBeenCalled();
+    } finally {
+      if (originalAdmin === undefined) {
+        delete process.env.ADMIN_USERNAME;
+      } else {
+        process.env.ADMIN_USERNAME = originalAdmin;
+      }
+    }
+  });
+  it("rejeita um utilizador pendente", async () => {
+    const rejectedUser = {
+      id: 123,
+      name: "Utilizador Teste",
+      email: "teste@exemplo.invalid",
+      status: "rejected"
+    };
+
+    mockRejectPendingUser.mockResolvedValue(rejectedUser);
+
+    const req = {
+      params: { id: "123" }
+    } as unknown as Request;
+
+    const res = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn()
+    } as unknown as Response;
+
+    await rejectUser(req, res);
+
+    expect(mockRejectPendingUser).toHaveBeenCalledWith(
+      123,
+      "admin-test"
+    );
+
+    expect(res.status).toHaveBeenCalledWith(200);
+
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Pedido de registo rejeitado com sucesso.",
+      user: rejectedUser
+    });
+  });
+  it("devolve 409 quando o pedido de rejeicao nao esta pendente", async () => {
+    mockRejectPendingUser.mockResolvedValue(null);
+
+    const req = {
+      params: { id: "123" }
+    } as unknown as Request;
+
+    const res = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn()
+    } as unknown as Response;
+
+    await rejectUser(req, res);
+
+    expect(mockRejectPendingUser).toHaveBeenCalledWith(
+      123,
+      "admin-test"
+    );
+
+    expect(res.status).toHaveBeenCalledWith(409);
+
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Pedido inexistente ou ja decidido."
+    });
+  });
+  it("devolve 503 quando a rejeicao falha", async () => {
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    try {
+      mockRejectPendingUser.mockRejectedValue(
+        new Error("database unavailable")
+      );
+
+      const req = {
+        params: { id: "123" }
+      } as unknown as Request;
+
+      const res = {
+        status: jest.fn().mockReturnThis(),
+        json: jest.fn()
+      } as unknown as Response;
+
+      await rejectUser(req, res);
+
+      expect(mockRejectPendingUser).toHaveBeenCalledWith(
+        123,
+        "admin-test"
+      );
+
+      expect(res.status).toHaveBeenCalledWith(503);
+
+      expect(res.json).toHaveBeenCalledWith({
+        message: "Nao foi possivel rejeitar o pedido."
       });
 
       expect(res.json).not.toHaveBeenCalledWith(

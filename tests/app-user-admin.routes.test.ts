@@ -6,6 +6,7 @@ import {
 
 const mockGetPendingUsers = jest.fn();
 const mockApproveUser = jest.fn();
+const mockRejectUser = jest.fn();
 jest.mock("../src/controllers/app-user-admin.controller", () => ({
   getPendingUsers: (
     req: unknown,
@@ -15,7 +16,12 @@ jest.mock("../src/controllers/app-user-admin.controller", () => ({
   approveUser: (
     req: unknown,
     res: unknown
-  ) => mockApproveUser(req, res)
+  ) => mockApproveUser(req, res),
+
+  rejectUser: (
+    req: unknown,
+    res: unknown
+  ) => mockRejectUser(req, res)
 }));
 
 import appUserAdminRoutes from "../src/routes/app-user-admin.routes";
@@ -183,5 +189,63 @@ describe("app-user-admin.routes", () => {
     expect(response.body.user.status).toBe("approved");
 
     expect(mockApproveUser).toHaveBeenCalledTimes(1);
+  });
+  it("bloqueia rejeicao sem autenticacao", async () => {
+    const response = await request(app)
+      .post("/api/admin/users/123/reject");
+
+    expect(response.status).toBe(401);
+
+    expect(response.body).toEqual({
+      message: "Autenticacao administrativa necessaria."
+    });
+
+    expect(mockRejectUser).not.toHaveBeenCalled();
+  });
+  it("bloqueia rejeicao pela conta de revisao", async () => {
+    const token = createAdminToken("googleplayreview");
+
+    const response = await request(app)
+      .post("/api/admin/users/123/reject")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(403);
+
+    expect(response.body).toEqual({
+      message: "Acesso exclusivo ao administrador principal."
+    });
+
+    expect(mockRejectUser).not.toHaveBeenCalled();
+  });
+  it("permite rejeicao pelo administrador principal", async () => {
+    const token = createAdminToken("admin-test");
+
+    mockRejectUser.mockImplementation((_req, res) => {
+      res.status(200).json({
+        message: "Pedido de registo rejeitado com sucesso.",
+        user: {
+          id: 123,
+          name: "Utilizador Teste",
+          email: "teste@exemplo.invalid",
+          status: "rejected"
+        }
+      });
+    });
+
+    const response = await request(app)
+      .post("/api/admin/users/123/reject")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.user.status).toBe("rejected");
+
+    expect(mockRejectUser).toHaveBeenCalledTimes(1);
   });
 });
