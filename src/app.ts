@@ -12,11 +12,23 @@ import statisticsRoutes from "./routes/statistics.routes";
 import {
   requireStatisticsAccess
 } from "./middleware/require-statistics-access";
+import {
+  requireMainAdmin
+} from "./middleware/require-main-admin";
 
 const app = express();
 
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "5mb" }));
+app.get(
+  "/admin-users.html",
+  requireMainAdmin,
+  (_req, res) => {
+    res.sendFile(
+      path.join(process.cwd(), "public", "admin-users.html")
+    );
+  }
+);
 app.get(
   "/statistics.html",
   requireStatisticsAccess,
@@ -45,7 +57,8 @@ app.use((req, res, next) => {
   );
 
   if (
-    normalizedPath.toLowerCase() === "/statistics.html"
+    normalizedPath.toLowerCase() === "/statistics.html" ||
+    normalizedPath.toLowerCase() === "/admin-users.html"
   ) {
     res.status(403).json({
       message: "Acesso direto nao autorizado."
