@@ -2,10 +2,13 @@ import express from "express";
 import request from "supertest";
 
 const mockRegister = jest.fn();
-
+const mockLogin = jest.fn();
 jest.mock("../src/controllers/app-user.controller", () => ({
   register: (req: unknown, res: unknown) =>
-    mockRegister(req, res)
+    mockRegister(req, res),
+
+  login: (req: unknown, res: unknown) =>
+    mockLogin(req, res)
 }));
 
 import appUserRoutes from "../src/routes/app-user.routes";
