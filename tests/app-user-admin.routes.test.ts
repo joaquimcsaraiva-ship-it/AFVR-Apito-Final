@@ -7,6 +7,8 @@ import {
 const mockGetPendingUsers = jest.fn();
 const mockApproveUser = jest.fn();
 const mockRejectUser = jest.fn();
+const mockSuspendUser = jest.fn();
+
 jest.mock("../src/controllers/app-user-admin.controller", () => ({
   getPendingUsers: (
     req: unknown,
@@ -21,7 +23,12 @@ jest.mock("../src/controllers/app-user-admin.controller", () => ({
   rejectUser: (
     req: unknown,
     res: unknown
-  ) => mockRejectUser(req, res)
+  ) => mockRejectUser(req, res),
+
+  suspendUser: (
+    req: unknown,
+    res: unknown
+  ) => mockSuspendUser(req, res)
 }));
 
 import appUserAdminRoutes from "../src/routes/app-user-admin.routes";
@@ -247,5 +254,63 @@ describe("app-user-admin.routes", () => {
     expect(response.body.user.status).toBe("rejected");
 
     expect(mockRejectUser).toHaveBeenCalledTimes(1);
+  });
+  it("bloqueia suspensao sem autenticacao", async () => {
+    const response = await request(app)
+      .post("/api/admin/users/123/suspend");
+
+    expect(response.status).toBe(401);
+
+    expect(response.body).toEqual({
+      message: "Autenticacao administrativa necessaria."
+    });
+
+    expect(mockSuspendUser).not.toHaveBeenCalled();
+  });
+  it("bloqueia suspensao pela conta de revisao", async () => {
+    const token = createAdminToken("googleplayreview");
+
+    const response = await request(app)
+      .post("/api/admin/users/123/suspend")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(403);
+
+    expect(response.body).toEqual({
+      message: "Acesso exclusivo ao administrador principal."
+    });
+
+    expect(mockSuspendUser).not.toHaveBeenCalled();
+  });
+  it("permite suspensao pelo administrador principal", async () => {
+    const token = createAdminToken("admin-test");
+
+    mockSuspendUser.mockImplementation((_req, res) => {
+      res.status(200).json({
+        message: "Utilizador suspenso com sucesso.",
+        user: {
+          id: 123,
+          name: "Utilizador Teste",
+          email: "teste@exemplo.invalid",
+          status: "suspended"
+        }
+      });
+    });
+
+    const response = await request(app)
+      .post("/api/admin/users/123/suspend")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.user.status).toBe("suspended");
+
+    expect(mockSuspendUser).toHaveBeenCalledTimes(1);
   });
 });

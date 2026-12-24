@@ -6,21 +6,23 @@ import type {
 const mockFindPendingUsers = jest.fn();
 const mockApprovePendingUser = jest.fn();
 const mockRejectPendingUser = jest.fn();
-
+const mockSuspendApprovedUser = jest.fn();
 
 jest.mock(
   "../../src/repositories/app-user.repository",
   () => ({
     findPendingUsers: mockFindPendingUsers,
     approvePendingUser: mockApprovePendingUser,
-    rejectPendingUser: mockRejectPendingUser
+    rejectPendingUser: mockRejectPendingUser,
+    suspendApprovedUser: mockSuspendApprovedUser
   })
 );
 
 import {
   getPendingUsers,
   approveUser,
-  rejectUser
+  rejectUser,
+  suspendUser
 } from "../../src/controllers/app-user-admin.controller";
 
 describe("app-user-admin.controller", () => {
@@ -423,6 +425,163 @@ describe("app-user-admin.controller", () => {
 
       expect(res.json).toHaveBeenCalledWith({
         message: "Nao foi possivel rejeitar o pedido."
+      });
+
+      expect(res.json).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "database unavailable"
+        })
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+  it.each([
+    "0",
+    "-1",
+    "abc",
+    "1.5",
+    "999999999999999999999"
+  ])("bloqueia suspensao com ID invalido: %s", async (id) => {
+    const req = {
+      params: { id }
+    } as unknown as Request;
+
+    const res = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn()
+    } as unknown as Response;
+
+    await suspendUser(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Identificador de utilizador invalido."
+    });
+
+    expect(mockSuspendApprovedUser).not.toHaveBeenCalled();
+  });
+  it("bloqueia suspensao sem administrador configurado", async () => {
+    const originalAdmin = process.env.ADMIN_USERNAME;
+
+    try {
+      delete process.env.ADMIN_USERNAME;
+
+      const req = {
+        params: { id: "123" }
+      } as unknown as Request;
+
+      const res = {
+        status: jest.fn().mockReturnThis(),
+        json: jest.fn()
+      } as unknown as Response;
+
+      await suspendUser(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(403);
+
+      expect(res.json).toHaveBeenCalledWith({
+        message: "Administrador principal nao configurado."
+      });
+
+      expect(mockSuspendApprovedUser).not.toHaveBeenCalled();
+    } finally {
+      if (originalAdmin === undefined) {
+        delete process.env.ADMIN_USERNAME;
+      } else {
+        process.env.ADMIN_USERNAME = originalAdmin;
+      }
+    }
+  });
+  it("suspende um utilizador aprovado", async () => {
+    const suspendedUser = {
+      id: 123,
+      name: "Utilizador Teste",
+      email: "teste@exemplo.invalid",
+      status: "suspended"
+    };
+
+    mockSuspendApprovedUser.mockResolvedValue(suspendedUser);
+
+    const req = {
+      params: { id: "123" }
+    } as unknown as Request;
+
+    const res = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn()
+    } as unknown as Response;
+
+    await suspendUser(req, res);
+
+    expect(mockSuspendApprovedUser).toHaveBeenCalledWith(
+      123,
+      "admin-test"
+    );
+
+    expect(res.status).toHaveBeenCalledWith(200);
+
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Utilizador suspenso com sucesso.",
+      user: suspendedUser
+    });
+  });
+  it("devolve 409 quando o utilizador nao esta aprovado", async () => {
+    mockSuspendApprovedUser.mockResolvedValue(null);
+
+    const req = {
+      params: { id: "123" }
+    } as unknown as Request;
+
+    const res = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn()
+    } as unknown as Response;
+
+    await suspendUser(req, res);
+
+    expect(mockSuspendApprovedUser).toHaveBeenCalledWith(
+      123,
+      "admin-test"
+    );
+
+    expect(res.status).toHaveBeenCalledWith(409);
+
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Utilizador inexistente ou nao aprovado."
+    });
+  });
+  it("devolve 503 quando a suspensao falha", async () => {
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    try {
+      mockSuspendApprovedUser.mockRejectedValue(
+        new Error("database unavailable")
+      );
+
+      const req = {
+        params: { id: "123" }
+      } as unknown as Request;
+
+      const res = {
+        status: jest.fn().mockReturnThis(),
+        json: jest.fn()
+      } as unknown as Response;
+
+      await suspendUser(req, res);
+
+      expect(mockSuspendApprovedUser).toHaveBeenCalledWith(
+        123,
+        "admin-test"
+      );
+
+      expect(res.status).toHaveBeenCalledWith(503);
+
+      expect(res.json).toHaveBeenCalledWith({
+        message: "Nao foi possivel suspender o utilizador."
       });
 
       expect(res.json).not.toHaveBeenCalledWith(
