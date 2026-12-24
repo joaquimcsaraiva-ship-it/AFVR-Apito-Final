@@ -1,7 +1,8 @@
 import { Router } from "express";
 
 import {
-  register
+  register,
+  login
 } from "../controllers/app-user.controller";
 
 import {
@@ -12,5 +13,6 @@ import {
 const router = Router();
 
 router.post("/register", registerRateLimit, register);
+router.post("/user/login", login);
 
 export default router;
