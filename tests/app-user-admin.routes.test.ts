@@ -1,0 +1,124 @@
+import express from "express";
+import request from "supertest";
+import {
+  createAdminToken
+} from "../src/services/auth.service";
+
+const mockGetPendingUsers = jest.fn();
+
+jest.mock("../src/controllers/app-user-admin.controller", () => ({
+  getPendingUsers: (
+    req: unknown,
+    res: unknown
+  ) => mockGetPendingUsers(req, res)
+}));
+
+import appUserAdminRoutes from "../src/routes/app-user-admin.routes";
+
+describe("app-user-admin.routes", () => {
+  const originalAdminUsername =
+    process.env.ADMIN_USERNAME;
+
+  const originalReviewUsername =
+    process.env.PLAY_REVIEW_USERNAME;
+
+  const originalSecret =
+    process.env.AUTH_TOKEN_SECRET;
+  const app = express();
+
+  app.use(express.json());
+  app.use("/api/admin/users", appUserAdminRoutes);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+
+    process.env.ADMIN_USERNAME = "admin-test";
+
+    process.env.PLAY_REVIEW_USERNAME =
+      "googleplayreview";
+
+    process.env.AUTH_TOKEN_SECRET =
+      "test-only-signing-secret-with-sufficient-length";
+  });
+  afterAll(() => {
+    if (originalAdminUsername === undefined) {
+      delete process.env.ADMIN_USERNAME;
+    } else {
+      process.env.ADMIN_USERNAME = originalAdminUsername;
+    }
+
+    if (originalReviewUsername === undefined) {
+      delete process.env.PLAY_REVIEW_USERNAME;
+    } else {
+      process.env.PLAY_REVIEW_USERNAME =
+        originalReviewUsername;
+    }
+
+    if (originalSecret === undefined) {
+      delete process.env.AUTH_TOKEN_SECRET;
+    } else {
+      process.env.AUTH_TOKEN_SECRET = originalSecret;
+    }
+  });
+  it("bloqueia visitantes nao autenticados", async () => {
+    const response = await request(app)
+      .get("/api/admin/users/pending");
+
+    expect(response.status).toBe(401);
+
+    expect(response.body).toEqual({
+      message: "Autenticacao administrativa necessaria."
+    });
+
+    expect(mockGetPendingUsers).not.toHaveBeenCalled();
+  });
+  it("bloqueia a conta de revisao da Google Play", async () => {
+    const token = createAdminToken("googleplayreview");
+
+    const response = await request(app)
+      .get("/api/admin/users/pending")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(403);
+
+    expect(response.body).toEqual({
+      message: "Acesso exclusivo ao administrador principal."
+    });
+
+    expect(mockGetPendingUsers).not.toHaveBeenCalled();
+  });
+  it("permite ao administrador principal consultar pedidos pendentes", async () => {
+    const token = createAdminToken("admin-test");
+
+    mockGetPendingUsers.mockImplementation((_req, res) => {
+      res.status(200).json({
+        users: [
+          {
+            id: 1,
+            name: "Utilizador Teste",
+            email: "teste@exemplo.invalid",
+            status: "pending"
+          }
+        ]
+      });
+    });
+
+    const response = await request(app)
+      .get("/api/admin/users/pending")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.users).toHaveLength(1);
+
+    expect(response.body.users[0].status).toBe("pending");
+
+    expect(mockGetPendingUsers).toHaveBeenCalledTimes(1);
+  });
+});

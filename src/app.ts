@@ -4,6 +4,7 @@ import path from "node:path";
 import pool from "./config/database";
 import authRoutes from "./routes/auth.routes";
 import appUserRoutes from "./routes/app-user.routes";
+import appUserAdminRoutes from "./routes/app-user-admin.routes";
 import competitionRoutes from "./routes/competition.routes";
 import resultRoutes from "./routes/result.routes";
 import standingsRoutes from "./routes/standings.routes";
@@ -120,6 +121,7 @@ app.get("/test-search", (_req, res) => {
 });
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", appUserRoutes);
+app.use("/api/admin/users", appUserAdminRoutes);
 app.use("/api/competitions", competitionRoutes);
 app.use("/api/results", resultRoutes);
 app.use("/api/standings", standingsRoutes);
