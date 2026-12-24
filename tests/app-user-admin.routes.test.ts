@@ -5,12 +5,17 @@ import {
 } from "../src/services/auth.service";
 
 const mockGetPendingUsers = jest.fn();
-
+const mockApproveUser = jest.fn();
 jest.mock("../src/controllers/app-user-admin.controller", () => ({
   getPendingUsers: (
     req: unknown,
     res: unknown
-  ) => mockGetPendingUsers(req, res)
+  ) => mockGetPendingUsers(req, res),
+
+  approveUser: (
+    req: unknown,
+    res: unknown
+  ) => mockApproveUser(req, res)
 }));
 
 import appUserAdminRoutes from "../src/routes/app-user-admin.routes";
@@ -120,5 +125,63 @@ describe("app-user-admin.routes", () => {
     expect(response.body.users[0].status).toBe("pending");
 
     expect(mockGetPendingUsers).toHaveBeenCalledTimes(1);
+  });
+  it("bloqueia aprovacao sem autenticacao", async () => {
+    const response = await request(app)
+      .post("/api/admin/users/123/approve");
+
+    expect(response.status).toBe(401);
+
+    expect(response.body).toEqual({
+      message: "Autenticacao administrativa necessaria."
+    });
+
+    expect(mockApproveUser).not.toHaveBeenCalled();
+  });
+  it("bloqueia aprovacao pela conta de revisao", async () => {
+    const token = createAdminToken("googleplayreview");
+
+    const response = await request(app)
+      .post("/api/admin/users/123/approve")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(403);
+
+    expect(response.body).toEqual({
+      message: "Acesso exclusivo ao administrador principal."
+    });
+
+    expect(mockApproveUser).not.toHaveBeenCalled();
+  });
+  it("permite aprovacao pelo administrador principal", async () => {
+    const token = createAdminToken("admin-test");
+
+    mockApproveUser.mockImplementation((_req, res) => {
+      res.status(200).json({
+        message: "Utilizador aprovado com sucesso.",
+        user: {
+          id: 123,
+          name: "Utilizador Teste",
+          email: "teste@exemplo.invalid",
+          status: "approved"
+        }
+      });
+    });
+
+    const response = await request(app)
+      .post("/api/admin/users/123/approve")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.user.status).toBe("approved");
+
+    expect(mockApproveUser).toHaveBeenCalledTimes(1);
   });
 });

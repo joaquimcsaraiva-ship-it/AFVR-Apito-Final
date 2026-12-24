@@ -4,8 +4,10 @@ import type {
 } from "express";
 
 import {
-  findPendingUsers
+  findPendingUsers,
+  approvePendingUser
 } from "../repositories/app-user.repository";
+
 export async function getPendingUsers(
   _req: Request,
   res: Response
@@ -21,6 +23,68 @@ export async function getPendingUsers(
 
     res.status(503).json({
       message: "Nao foi possivel consultar os pedidos pendentes."
+    });
+  }
+}
+export async function approveUser(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const rawId = req.params.id;
+
+  if (
+    typeof rawId !== "string" ||
+    !/^[1-9]\d*$/.test(rawId)
+  ) {
+    res.status(400).json({
+      message: "Identificador de utilizador invalido."
+    });
+    return;
+  }
+
+  const userId = Number(rawId);
+
+  if (!Number.isSafeInteger(userId)) {
+    res.status(400).json({
+      message: "Identificador de utilizador invalido."
+    });
+    return;
+  }
+  const mainAdmin = process.env.ADMIN_USERNAME;
+
+  if (
+    typeof mainAdmin !== "string" ||
+    mainAdmin.trim().length === 0 ||
+    mainAdmin.length > 180 ||
+    mainAdmin === process.env.PLAY_REVIEW_USERNAME
+  ) {
+    res.status(403).json({
+      message: "Administrador principal nao configurado."
+    });
+    return;
+  }
+  try {
+    const user = await approvePendingUser(
+      userId,
+      mainAdmin
+    );
+
+    if (!user) {
+      res.status(409).json({
+        message: "Pedido inexistente ou ja decidido."
+      });
+      return;
+    }
+
+    res.status(200).json({
+      message: "Utilizador aprovado com sucesso.",
+      user
+    });
+  } catch (error) {
+    console.error("APP_USER_APPROVAL_ERROR", error);
+
+    res.status(503).json({
+      message: "Nao foi possivel aprovar o utilizador."
     });
   }
 }
