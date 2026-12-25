@@ -845,7 +845,7 @@ message.textContent = "";
 
       newsRegion.textContent =
         `A carregar notícias de ${teamName}...`;
-
+      let newsData = null;
       try {
         const newsResponse = await fetch(
           `/api/statistics/club-news?clubName=${encodeURIComponent(teamName)}`
@@ -855,7 +855,7 @@ message.textContent = "";
           throw new Error("Erro ao consultar notícias.");
         }
 
-        const newsData = await newsResponse.json();
+        newsData = await newsResponse.json();
 
         newsRegion.replaceChildren();
 
@@ -864,7 +864,21 @@ message.textContent = "";
           newsRegion.textContent =
             `Ainda não existem notícias disponíveis para ${teamName}.`;
         } else {
-          for (const article of newsData.articles) {
+          const generalNews = newsData.articles.filter(
+            (article) => ![
+              "match_report",
+              "match_preview",
+              "match_result",
+              "match_analysis"
+            ].includes(article.category)
+          );
+
+          if (generalNews.length === 0) {
+            newsRegion.textContent =
+              `Ainda não existem notícias gerais para ${teamName}.`;
+          }
+          for (const article of generalNews) {
+
             const item = document.createElement("article");
             item.className = "news-item";
 
@@ -893,12 +907,99 @@ message.textContent = "";
           "Não foi possível carregar as notícias.";
       }
 
-      document.getElementById("clubMatchReports").textContent =
-        `Relatórios de jogos de ${teamName}: ainda não disponíveis.`;
+      const reportsRegion =
+        document.getElementById("clubMatchReports");
 
-      document.getElementById("clubTacticalAnalysis").textContent =
-        `Análise técnica e tática de ${teamName}: ` +
-        `a aguardar dados e relatórios adicionais.`;
+      reportsRegion.replaceChildren();
+
+      const reportCategories = [
+        "match_report",
+        "match_preview",
+        "match_result",
+        "match_analysis"
+      ];
+
+      if (
+        typeof newsData !== "undefined" &&
+        Array.isArray(newsData.articles)
+      ) {
+        const reports = newsData.articles.filter(
+          (article) =>
+            reportCategories.includes(article.category)
+        );
+
+        if (reports.length === 0) {
+          reportsRegion.textContent =
+            `Ainda não existem relatórios de jogos para ${teamName}.`;
+        } else {
+          for (const article of reports) {
+            const item = document.createElement("article");
+            item.className = "news-item";
+
+            const title = document.createElement("h4");
+            title.textContent = article.title;
+            item.appendChild(title);
+
+            const summary = document.createElement("p");
+            summary.textContent = article.summary || "";
+            item.appendChild(summary);
+
+            if (article.articleUrl) {
+              const link = document.createElement("a");
+              link.href = article.articleUrl;
+              link.textContent = "Consultar fonte";
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              item.appendChild(link);
+            }
+
+            reportsRegion.appendChild(item);
+          }
+        }
+      } else {
+        reportsRegion.textContent =
+          "Não foi possível consultar os relatórios de jogos.";
+      }
+
+      const tacticalRegion =
+        document.getElementById("clubTacticalAnalysis");
+
+      const stats = data.general;
+      const home = data.homeAway.home;
+      const away = data.homeAway.away;
+
+      if (!stats || stats.played === 0) {
+        tacticalRegion.textContent =
+          `Ainda não existem jogos suficientes para analisar ${teamName}.`;
+      } else {
+        const averageFor =
+          Number(stats.averageGoalsFor).toFixed(2);
+
+        const averageAgainst =
+          Number(stats.averageGoalsAgainst).toFixed(2);
+
+        const homePoints = home.points;
+        const awayPoints = away.points;
+
+        tacticalRegion.replaceChildren();
+
+        const analysis = [
+          `Jogos realizados: ${stats.played}`,
+          `Vitórias: ${stats.wins} | Empates: ${stats.draws} | Derrotas: ${stats.losses}`,
+          `Golos marcados: ${stats.goalsFor}`,
+          `Golos sofridos: ${stats.goalsAgainst}`,
+          `Média de golos marcados: ${averageFor} por jogo`,
+          `Média de golos sofridos: ${averageAgainst} por jogo`,
+          `Pontos em casa: ${homePoints}`,
+          `Pontos fora: ${awayPoints}`
+        ];
+
+        for (const text of analysis) {
+          const paragraph = document.createElement("p");
+          paragraph.textContent = text;
+          tacticalRegion.appendChild(paragraph);
+        }
+      }
       message.textContent = "";
     } catch (error) {
       message.textContent =
