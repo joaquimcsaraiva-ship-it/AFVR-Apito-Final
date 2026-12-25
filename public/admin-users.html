@@ -156,12 +156,97 @@
 
   const pendingUsers =
     document.getElementById("pending-users");
+  const ENABLE_LIVE_USER_ACTIONS = false;
+  function showUserActionError(error) {
+    const knownMessages = [
+      "Identificador de utilizador inválido.",
+      "Operação administrativa inválida.",
+      "Sessão expirada. Inicie sessão novamente.",
+      "Não tem autorização para executar esta operação.",
+      "Este pedido já foi decidido ou deixou de estar disponível.",
+      "Não foi possível concluir a operação administrativa.",
+      "Resposta inesperada do servidor.",
+      "A resposta do servidor não corresponde à operação solicitada."
+    ];
 
+    const message =
+      error instanceof Error &&
+      knownMessages.includes(error.message)
+        ? error.message
+        : "Ocorreu um erro de comunicação. Tente novamente.";
+
+    statusMessage.textContent = message;
+    window.alert(message);
+  }
+  async function submitUserAction(userId, action) {
+    if (
+      !Number.isSafeInteger(userId) ||
+      userId <= 0
+    ) {
+      throw new Error("Identificador de utilizador inválido.");
+    }
+
+    if (!["approve", "reject"].includes(action)) {
+      throw new Error("Operação administrativa inválida.");
+    }
+
+    const response = await fetch(
+      `/api/admin/users/${userId}/${action}`,
+      {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store"
+      }
+    );
+
+    if (response.status === 401) {
+      throw new Error(
+        "Sessão expirada. Inicie sessão novamente."
+      );
+    }
+
+    if (response.status === 403) {
+      throw new Error(
+        "Não tem autorização para executar esta operação."
+      );
+    }
+
+    if (response.status === 409) {
+      throw new Error(
+        "Este pedido já foi decidido ou deixou de estar disponível."
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        "Não foi possível concluir a operação administrativa."
+      );
+    }
+
+    const data = await response.json();
+
+    if (!data || !data.user) {
+      throw new Error(
+        "Resposta inesperada do servidor."
+      );
+    }
+    const expectedStatus =
+      action === "approve" ? "approved" : "rejected";
+
+    if (
+      data.user.id !== userId ||
+      data.user.status !== expectedStatus
+    ) {
+      throw new Error(
+        "A resposta do servidor não corresponde à operação solicitada."
+      );
+    }
+    return data;
+  }
   async function loadPendingUsers() {
     statusMessage.textContent =
       "A carregar pedidos pendentes...";
 
-    pendingUsers.replaceChildren();
 
     try {
       const response = await fetch(
@@ -199,6 +284,9 @@
 
       statusMessage.textContent =
         `${data.users.length} pedido(s) pendente(s).`;
+
+      pendingUsers.replaceChildren();
+
       for (const user of data.users) {
         const card = document.createElement("article");
 
@@ -213,42 +301,124 @@
 
         const actions = document.createElement("div");
         actions.className = "user-actions";
+        let actionInProgress = false;
+        const resetUserActions = () => {
+          actionInProgress = false;
+          approveButton.disabled = false;
+          rejectButton.disabled = false;
+        };
 
         const approveButton = document.createElement("button");
         approveButton.type = "button";
         approveButton.className = "approve-button";
         approveButton.textContent = "Aprovar";
-approveButton.addEventListener("click", () => {
-  const confirmed = window.confirm(
-    `Tem a certeza de que pretende aprovar o utilizador ${user.name} (${user.email})?`
-  );
+        approveButton.addEventListener("click", async () => {
+          if (actionInProgress) {
+            return;
+          }
 
-  if (!confirmed) {
-    return;
-  }
+          if (
+            !Number.isSafeInteger(user.id) ||
+            user.id <= 0
+          ) {
+            window.alert(
+              "Não é possível aprovar este utilizador: identificador inválido."
+            );
+            return;
+          }
 
-  window.alert(
-    "Confirmação registada apenas na interface. Nenhuma aprovação foi executada."
-  );
-});
+          actionInProgress = true;
+          approveButton.disabled = true;
+          rejectButton.disabled = true;
+
+          try {
+            const confirmed = window.confirm(
+              `Tem a certeza de que pretende aprovar o utilizador ${user.name} (${user.email})?`
+            );
+
+            if (!confirmed) {
+              return;
+            }
+
+            if (!ENABLE_LIVE_USER_ACTIONS) {
+              window.alert(
+                "Modo de demonstração ativo. Nenhuma aprovação foi executada."
+              );
+              return;
+            }
+
+            const result = await submitUserAction(
+              user.id,
+              "approve"
+            );
+
+            statusMessage.textContent =
+              result.message || "Utilizador aprovado com sucesso.";
+
+            await loadPendingUsers();
+          } catch (error) {
+            showUserActionError(error);
+          } finally {
+            resetUserActions();
+          }
+
+        });
 
         const rejectButton = document.createElement("button");
         rejectButton.type = "button";
         rejectButton.className = "reject-button";
         rejectButton.textContent = "Rejeitar";
-rejectButton.addEventListener("click", () => {
-  const confirmed = window.confirm(
-    `Tem a certeza de que pretende REJEITAR o pedido de ${user.name} (${user.email})?`
-  );
+        rejectButton.addEventListener("click", async () => {
+          if (actionInProgress) {
+            return;
+          }
 
-  if (!confirmed) {
-    return;
-  }
+          if (
+            !Number.isSafeInteger(user.id) ||
+            user.id <= 0
+          ) {
+            window.alert(
+              "Não é possível rejeitar este utilizador: identificador inválido."
+            );
+            return;
+          }
 
-  window.alert(
-    "Confirmação registada apenas na interface. Nenhuma rejeição foi executada."
-  );
-});
+          actionInProgress = true;
+          approveButton.disabled = true;
+          rejectButton.disabled = true;
+
+          try {
+            const confirmed = window.confirm(
+              `Tem a certeza de que pretende REJEITAR o pedido de ${user.name} (${user.email})?`
+            );
+
+            if (!confirmed) {
+              return;
+            }
+
+            if (!ENABLE_LIVE_USER_ACTIONS) {
+              window.alert(
+                "Modo de demonstração ativo. Nenhuma rejeição foi executada."
+              );
+              return;
+            }
+
+            const result = await submitUserAction(
+              user.id,
+              "reject"
+            );
+
+            statusMessage.textContent =
+              result.message || "Pedido rejeitado com sucesso.";
+
+            await loadPendingUsers();
+          } catch (error) {
+            showUserActionError(error);
+          } finally {
+            resetUserActions();
+          }
+
+        });
 
         actions.append(approveButton, rejectButton);
 
