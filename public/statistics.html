@@ -993,7 +993,108 @@ message.textContent = "";
           `Pontos em casa: ${homePoints}`,
           `Pontos fora: ${awayPoints}`
         ];
+        // Conclusões automáticas baseadas nos resultados
+        const conclusions = [];
 
+        const homeAverage = home.played > 0
+          ? home.goalsFor / home.played
+          : null;
+
+        const awayAverage = away.played > 0
+          ? away.goalsFor / away.played
+          : null;
+
+        if (homeAverage !== null && awayAverage !== null) {
+          if (homeAverage > awayAverage) {
+            conclusions.push(
+              `A equipa marca mais golos por jogo em casa ` +
+              `(${homeAverage.toFixed(2)}) do que fora ` +
+              `(${awayAverage.toFixed(2)}).`
+            );
+          } else if (awayAverage > homeAverage) {
+            conclusions.push(
+              `A equipa marca mais golos por jogo fora ` +
+              `(${awayAverage.toFixed(2)}) do que em casa ` +
+              `(${homeAverage.toFixed(2)}).`
+            );
+          } else {
+            conclusions.push(
+              "A média de golos marcados é igual em casa e fora."
+            );
+          }
+        }
+
+        if (stats.goalsFor > stats.goalsAgainst) {
+          conclusions.push(
+            `O saldo de golos é positivo ` +
+            `(+${stats.goalDifference}).`
+          );
+        } else if (stats.goalsFor < stats.goalsAgainst) {
+          conclusions.push(
+            `O saldo de golos é negativo ` +
+            `(${stats.goalDifference}).`
+          );
+        } else {
+          conclusions.push(
+            "A equipa apresenta um saldo de golos equilibrado."
+          );
+        }
+
+        if (home.played > 0 && away.played > 0) {
+          const homePointsPerGame = home.points / home.played;
+          const awayPointsPerGame = away.points / away.played;
+
+          if (homePointsPerGame > awayPointsPerGame) {
+            conclusions.push(
+              "A equipa conquista mais pontos por jogo em casa."
+            );
+          } else if (awayPointsPerGame > homePointsPerGame) {
+            conclusions.push(
+              "A equipa conquista mais pontos por jogo fora."
+            );
+          } else {
+            conclusions.push(
+              "O rendimento em pontos por jogo é igual em casa e fora."
+            );
+          }
+        }
+        // Análise automática da forma recente
+        const recentResults = data.recentForm.results;
+
+        if (Array.isArray(recentResults) && recentResults.length > 0) {
+          const recentWins =
+            recentResults.filter((result) => result === "V").length;
+
+          const recentDraws =
+            recentResults.filter((result) => result === "E").length;
+
+          const recentLosses =
+            recentResults.filter((result) => result === "D").length;
+
+          conclusions.push(
+            `Nos últimos ${recentResults.length} jogos: ` +
+            `${recentWins} vitórias, ${recentDraws} empates e ` +
+            `${recentLosses} derrotas.`
+          );
+
+          if (recentResults[0] === "V") {
+            conclusions.push(
+              "A equipa venceu o jogo mais recente."
+            );
+          } else if (recentResults[0] === "E") {
+            conclusions.push(
+              "A equipa empatou o jogo mais recente."
+            );
+          } else {
+            conclusions.push(
+              "A equipa perdeu o jogo mais recente."
+            );
+          }
+        }
+        analysis.push(
+          "CONCLUSÕES AUTOMÁTICAS",
+          ...conclusions
+        );
         for (const text of analysis) {
           const paragraph = document.createElement("p");
           paragraph.textContent = text;
