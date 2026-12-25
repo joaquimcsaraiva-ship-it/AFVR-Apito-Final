@@ -1119,4 +1119,122 @@ tbody tr:hover {
   .match-lineup-team {
     padding: 0.85rem;
   }
+}
+
+/* ===== FICHA DE JOGO: RESULTADO ===== */
+
+.match-details-summary {
+  padding: 1.5rem;
+  text-align: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.match-details-summary h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  font-size: 1.4rem;
+  color: #0f172a;
+}
+
+.match-details-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.2rem;
+  background: #1e40af;
+  color: #ffffff;
+  border-radius: 12px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.match-details-summary p {
+  margin: 0.5rem 0;
+  color: #475569;
+}
+
+@media (max-width: 600px) {
+  .match-details-summary {
+    padding: 1rem;
+  }
+
+  .match-details-summary h3 {
+    flex-direction: column;
+    gap: 0.75rem;
+    font-size: 1.1rem;
+  }
+
+  .match-details-score {
+    font-size: 1.3rem;
+    padding: 0.5rem 0.9rem;
+  }
+}
+
+/* ===== FICHA DE JOGO: ACONTECIMENTOS ===== */
+
+.match-events-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.match-events-groups section {
+  min-width: 0;
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.match-events-groups h3 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  color: #0f172a;
+}
+
+.match-event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.match-event-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.match-event-list li:last-child {
+  border-bottom: none;
+}
+
+.match-event-minute {
+  flex-shrink: 0;
+  min-width: 3rem;
+  padding: 0.3rem 0.5rem;
+  background: #dbeafe;
+  color: #1e40af;
+  border-radius: 8px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.match-event-player {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .match-events-groups {
+    grid-template-columns: 1fr;
+  }
 }	
