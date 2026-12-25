@@ -212,7 +212,8 @@ ${(() => {
       </span>
 
       ${
-        match.sourceUrl
+        match.sourceUrl &&
+        (match.officialSource || match.source) === "manual"
           ? `
             <a
               class="source-link"
@@ -244,7 +245,8 @@ return `
     </span>
 
     ${
-      match.sourceUrl
+      match.sourceUrl &&
+      (match.officialSource || match.source) === "manual"
         ? `
           <a
             class="source-link"
