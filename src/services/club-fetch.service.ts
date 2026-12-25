@@ -40,20 +40,27 @@ export async function fetchWebsiteContent(
 
   const safeLookup = (
     _hostname: string,
-    _options: unknown,
+    options: { all?: boolean },
     callback: (
       error: Error | null,
-      address: string,
-      family: number
+      address: any,
+      family?: number
     ) => void
   ) => {
-    callback(
-      null,
-      validatedIp,
-      validatedIp.includes(":") ? 6 : 4
-    );
-  };
+    const family = validatedIp.includes(":") ? 6 : 4;
 
+    if (options.all) {
+      callback(null, [
+        {
+          address: validatedIp,
+          family
+        }
+      ]);
+      return;
+    }
+
+    callback(null, validatedIp, family);
+  };
   const httpAgent = new HttpAgent({
     lookup: safeLookup
   });
