@@ -13,8 +13,35 @@ import {
 import {
   saveClubArticle
 } from "../repositories/club-article.repository";
-
+import {
+  listClubSources
+} from "../repositories/club-source.repository";
 async function run() {
+  const clubSources = await listClubSources();
+
+  const matchingClubs = clubSources.filter((club) => {
+    try {
+      const hostname = new URL(club.websiteUrl)
+        .hostname.toLowerCase()
+        .replace(/^www\./, "");
+
+      return (
+        club.active &&
+        club.clubName.trim().toLowerCase() === "gd chaves" &&
+        hostname === "gdchaves.pt"
+      );
+    } catch {
+      return false;
+    }
+  });
+
+  if (matchingClubs.length !== 1) {
+    throw new Error(
+      "GD_CHAVES_SOURCE_INVALID: fonte oficial não identificada de forma única."
+    );
+  }
+
+  const clubSourceId = matchingClubs[0].id;
 
   const html =
     await fetchWebsiteContent(
@@ -36,13 +63,12 @@ async function run() {
       );
 
     await saveClubArticle(
-  1,
-  article.title,
-  article.text,
-  article.url,
-  category
-);
-
+      clubSourceId,
+      article.title,
+      article.text,
+      article.url,
+      category
+    );
 
     console.log(
       `✓ [${category}] ${article.title}`
