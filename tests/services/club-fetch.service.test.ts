@@ -168,4 +168,21 @@ mockGet.mockResolvedValue({
       fetchWebsiteContent("https://clube.example/noticias")
     ).rejects.toThrow("CLUB_FETCH_INVALID_CONTENT_TYPE");
   });
+  it("limita o tamanho das respostas a 2 MB", async () => {
+    mockGet.mockResolvedValue({
+      data: "<html>Notícia de teste</html>",
+      headers: {
+        "content-type": "text/html"
+      }
+    });
+
+    await fetchWebsiteContent(
+      "https://clube.example/noticias"
+    );
+
+    const config = mockGet.mock.calls[0][1];
+
+    expect(config.maxContentLength).toBe(2 * 1024 * 1024);
+    expect(config.maxBodyLength).toBe(2 * 1024 * 1024);
+  });
 });
