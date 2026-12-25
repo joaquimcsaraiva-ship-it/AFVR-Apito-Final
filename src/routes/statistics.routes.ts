@@ -8,7 +8,9 @@ import {
 import {
   requireStatisticsAccess
 } from "../middleware/require-statistics-access";
-
+import {
+  getClubNews
+} from "../controllers/club-news.controller";
 const router = Router();
 
 router.get(
@@ -28,5 +30,9 @@ router.get(
   requireStatisticsAccess,
   getPlayerRankings
 );
-
+router.get(
+  "/club-news",
+  requireStatisticsAccess,
+  getClubNews
+);
 export default router;

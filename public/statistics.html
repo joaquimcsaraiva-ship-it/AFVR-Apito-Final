@@ -346,7 +346,50 @@
     </div>
   </section>
 
+  <!-- Notícias e análise dos clubes -->
+  <section class="section" id="clubNewsSection">
+    <h2>Notícias e Análise dos Clubes</h2>
 
+    <p>
+      Consulte notícias, relatórios de jogos e informações
+      técnicas e táticas sobre as equipas.
+    </p>
+
+    <div class="cards">
+
+      <div class="card">
+        <h3>Notícias Recentes</h3>
+        <div id="clubNews">
+          Selecione uma equipa para consultar
+          as notícias disponíveis.
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Relatórios de Jogos</h3>
+        <div id="clubMatchReports">
+          Os relatórios serão apresentados
+          quando existirem fontes disponíveis.
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Análise Técnica e Tática</h3>
+        <div id="clubTacticalAnalysis">
+          A análise será apresentada com base
+          nos dados estatísticos disponíveis.
+        </div>
+      </div>
+
+    </div>
+
+    <p>
+      <small>
+        As informações serão acompanhadas
+        pela identificação das respetivas fontes.
+      </small>
+    </p>
+  </section>
 </main>
 
 <script>
@@ -797,7 +840,65 @@ message.textContent = "";
 
       document.getElementById("recentForm").textContent =
         data.recentForm.results.join("  ");
+      // Atualizar os painéis da equipa selecionada
+      const newsRegion = document.getElementById("clubNews");
 
+      newsRegion.textContent =
+        `A carregar notícias de ${teamName}...`;
+
+      try {
+        const newsResponse = await fetch(
+          `/api/statistics/club-news?clubName=${encodeURIComponent(teamName)}`
+        );
+
+        if (!newsResponse.ok) {
+          throw new Error("Erro ao consultar notícias.");
+        }
+
+        const newsData = await newsResponse.json();
+
+        newsRegion.replaceChildren();
+
+        if (!Array.isArray(newsData.articles) ||
+            newsData.articles.length === 0) {
+          newsRegion.textContent =
+            `Ainda não existem notícias disponíveis para ${teamName}.`;
+        } else {
+          for (const article of newsData.articles) {
+            const item = document.createElement("article");
+            item.className = "news-item";
+
+            const title = document.createElement("h4");
+            title.textContent = article.title;
+            item.appendChild(title);
+
+            const summary = document.createElement("p");
+            summary.textContent = article.summary || "";
+            item.appendChild(summary);
+
+            if (article.articleUrl) {
+              const link = document.createElement("a");
+              link.href = article.articleUrl;
+              link.textContent = "Consultar fonte";
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              item.appendChild(link);
+            }
+
+            newsRegion.appendChild(item);
+          }
+        }
+      } catch (error) {
+        newsRegion.textContent =
+          "Não foi possível carregar as notícias.";
+      }
+
+      document.getElementById("clubMatchReports").textContent =
+        `Relatórios de jogos de ${teamName}: ainda não disponíveis.`;
+
+      document.getElementById("clubTacticalAnalysis").textContent =
+        `Análise técnica e tática de ${teamName}: ` +
+        `a aguardar dados e relatórios adicionais.`;
       message.textContent = "";
     } catch (error) {
       message.textContent =
