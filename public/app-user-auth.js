@@ -225,4 +225,20 @@
       }
     });
   }
+  // Abrir automaticamente o formulário indicado no endereço
+  const authAction = new URLSearchParams(
+    window.location.search
+  ).get("auth");
+
+  if (authAction === "register") {
+    registerButton.click();
+  }
+
+  if (authAction === "login") {
+    const loginUserButton = $("#loginUserButton");
+
+    if (loginUserButton) {
+      loginUserButton.click();
+    }
+  }
 })();

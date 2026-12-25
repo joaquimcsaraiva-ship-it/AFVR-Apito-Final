@@ -31,11 +31,30 @@ app.get(
 );
 app.get(
   "/statistics.html",
-  requireStatisticsAccess,
-  (_req, res) => {
-    res.sendFile(
-      path.join(process.cwd(), "public", "statistics.html")
-    );
+  (req, res, next) => {
+    const originalJson = res.json.bind(res);
+
+    res.json = ((body: unknown) => {
+      if (res.statusCode === 401 || res.statusCode === 403) {
+        return res.status(res.statusCode).sendFile(
+          path.join(
+            process.cwd(),
+            "public",
+            "statistics-access.html"
+          )
+        );
+      }
+
+      return originalJson(body);
+    }) as typeof res.json;
+
+    Promise.resolve(
+      requireStatisticsAccess(req, res, () => {
+        res.sendFile(
+          path.join(process.cwd(), "public", "statistics.html")
+        );
+      })
+    ).catch(next);
   }
 );
 app.use((req, res, next) => {
