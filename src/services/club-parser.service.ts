@@ -7,33 +7,47 @@ export interface MatchCandidate {
 }
 
 export function extractMatchCandidates(
-  html: string
+  html: string,
+  baseUrl?: string
 ): MatchCandidate[] {
 
   const $ = cheerio.load(html);
 
   const candidates: MatchCandidate[] = [];
+  const seenUrls = new Set<string>();
 
-  $("h3 a").each((_index, element) => {
+  $("article h2 a, article h3 a, h2 a, h3 a").each((_index, element) => {
 
     const title = $(element)
       .text()
       .replace(/\s+/g, " ")
       .trim();
 
-    const url =
-      $(element).attr("href") ?? null;
+     const href = $(element).attr("href")?.trim();
 
-    if (!url) {
+    if (!href) {
       return;
     }
 
-    if (
-      url.startsWith("mailto:") ||
-      url.startsWith("tel:")
-    ) {
+    let url: string;
+
+    try {
+      const parsed = baseUrl
+        ? new URL(href, baseUrl)
+        : new URL(href);
+
+      if (
+        parsed.protocol !== "http:" &&
+        parsed.protocol !== "https:"
+      ) {
+        return;
+      }
+
+      url = parsed.href;
+    } catch {
       return;
     }
+
 
     if (title.length < 15) {
       return;
@@ -62,6 +76,12 @@ export function extractMatchCandidates(
     ) {
       return;
     }
+
+    if (seenUrls.has(url)) {
+      return;
+    }
+
+    seenUrls.add(url);
 
     candidates.push({
       title,

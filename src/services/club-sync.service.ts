@@ -37,29 +37,23 @@ export async function syncClubResults() {
           club.websiteUrl
         );
 
-      const articles =
-        extractMatchCandidates(
-          html
-        );
-
+    const articles =
+  extractMatchCandidates(
+    html,
+    club.websiteUrl
+  );
       for (const article of articles) {
 
         const category =
-  classifyArticle(
-    article.title
-  );
+          classifyArticle(article.title);
 
-if (category === "general") {
-  continue;
-}
-
-await saveClubArticle(
-  club.id,
-  article.title,
-  article.text,
-  null,
-  category
-);
+        await saveClubArticle(
+          club.id,
+          article.title,
+          article.text,
+          article.url,
+          category
+        );
         savedArticles++;
       }
 
