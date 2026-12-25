@@ -1317,7 +1317,8 @@ table {
 </div>
         <div class="user"><div class="avatar">A</div><span id="authUserText">
   Resultados em Tempo Real
-</span><button class="button button-quiet" id="loginButton" type="button">Entrar na gestão</button><button class="button button-quiet" id="logoutButton" type="button" hidden>Sair</button></div>
+</span><button class="button button-quiet" id="registerUserButton" type="button">Criar conta</button>
+<button class="button button-quiet" id="loginUserButton" type="button">Iniciar sessão</button><button class="button button-quiet" id="loginButton" type="button">Entrar na gestão</button><button class="button button-quiet" id="logoutButton" type="button" hidden>Sair</button></div>
       </header>
       <section class="content" id="dashboardPage" hidden>
         <section class="hero-results">
@@ -1898,6 +1899,120 @@ table {
       </form>
     </section>
   </div>
+<div class="modal-backdrop" id="registerUserBackdrop" hidden>
+  <section class="modal" role="dialog" aria-modal="true"
+    aria-labelledby="registerUserTitle">
+
+    <div class="modal-head">
+      <div>
+        <h2 id="registerUserTitle">Criar conta</h2>
+        <p>Registe-se para solicitar acesso às estatísticas do AFVR Apito Final.</p>
+      </div>
+      <button class="modal-close" id="closeRegisterUser"
+        type="button" aria-label="Fechar">&times;</button>
+    </div>
+
+    <form class="form" id="registerUserForm">
+
+      <div class="form-row">
+        <label for="registerName">Nome completo</label>
+        <input class="field" id="registerName" name="name"
+          autocomplete="name" minlength="2" maxlength="180" required>
+      </div>
+
+      <div class="form-row">
+        <label for="registerEmail">Email</label>
+        <input class="field" id="registerEmail" name="email"
+          type="email" autocomplete="email" maxlength="254" required>
+      </div>
+
+      <div class="form-row">
+        <label for="registerPassword">Palavra-passe</label>
+        <input class="field" id="registerPassword" name="password"
+          type="password" autocomplete="new-password"
+          minlength="12" maxlength="200" required>
+      </div>
+
+      <div class="form-row">
+        <label for="registerConfirmPassword">Confirmar palavra-passe</label>
+        <input class="field" id="registerConfirmPassword"
+          type="password" autocomplete="new-password"
+          minlength="12" maxlength="200" required>
+      </div>
+
+      <p>O acesso às estatísticas fica sujeito a aprovação administrativa.</p>
+
+      <p class="form-error" id="registerUserError" role="alert"></p>
+
+      <div class="form-actions">
+        <button class="button button-quiet"
+          id="cancelRegisterUser" type="button">Cancelar</button>
+        <button class="button button-primary"
+          id="submitRegisterUser" type="submit">Criar conta</button>
+      </div>
+
+    </form>
+  </section>
+</div>
+<!-- Início de sessão dos utilizadores comuns -->
+<div class="modal-backdrop" id="loginUserBackdrop" hidden>
+  <section class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="loginUserTitle">
+
+    <div class="modal-head">
+      <div>
+        <h2 id="loginUserTitle">Iniciar sessão</h2>
+        <p>Entre na sua conta para aceder às estatísticas.</p>
+      </div>
+
+      <button class="modal-close"
+        id="closeLoginUser"
+        type="button"
+        aria-label="Fechar">&times;</button>
+    </div>
+
+    <form class="form" id="loginUserForm">
+
+      <div class="form-row">
+        <label for="loginUserEmail">Email</label>
+        <input class="field"
+          id="loginUserEmail"
+          name="email"
+          type="email"
+          autocomplete="username"
+          maxlength="254"
+          required>
+      </div>
+
+      <div class="form-row">
+        <label for="loginUserPassword">Palavra-passe</label>
+        <input class="field"
+          id="loginUserPassword"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required>
+      </div>
+
+      <p class="form-error"
+        id="loginUserError"
+        role="alert"></p>
+
+      <div class="form-actions">
+        <button class="button button-quiet"
+          id="cancelLoginUser"
+          type="button">Cancelar</button>
+
+        <button class="button button-primary"
+          id="submitLoginUser"
+          type="submit">Iniciar sessão</button>
+      </div>
+
+    </form>
+  </section>
+</div>
   <div class="modal-backdrop" id="authBackdrop" hidden>
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <div class="modal-head"><div><h2 id="authTitle">Acesso à gestão</h2><p>Entre para sincronizar jogos ou alterar os dados.</p></div><button class="modal-close" id="closeAuthModal" type="button" aria-label="Fechar">×</button></div>
@@ -1912,6 +2027,7 @@ table {
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="/auth.js"></script>
+<script src="/app-user-auth.js"></script>
 <script src="/club-logos.js"></script>
   <script>
     (() => {
