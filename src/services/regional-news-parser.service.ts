@@ -88,7 +88,24 @@ if (category && category !== "futebol") {
 
   return candidates;
 }
-
+export const REGIONAL_CLUB_ALIASES: Record<string, string[]> = {
+  "SC Vila Real": [
+    "Sport Clube Vila Real"
+  ],
+  "GD Chaves": [
+    "Grupo Desportivo de Chaves",
+    "Desportivo de Chaves"
+  ],
+  "CDC Montalegre": [
+    "Centro Desportivo e Cultural de Montalegre"
+  ],
+  "FC Santa Marta": [
+    "Futebol Clube de Santa Marta"
+  ],
+  "Abambres SC": [
+    "Abambres Sport Clube"
+  ]
+};
 export function identifyClubsInRegionalNews(
   title: string,
   clubNames: string[]
@@ -105,27 +122,39 @@ export function identifyClubsInRegionalNews(
   const matches = new Set<string>();
 
   for (const clubName of clubNames) {
-    const normalizedClub = normalize(clubName);
+    const clubVariants = [
+  clubName,
+  ...(REGIONAL_CLUB_ALIASES[clubName] ?? [])
+];
 
-    if (!normalizedClub) {
-      continue;
-    }
+const normalizedVariants = clubVariants
+  .map(normalize)
+  .filter(Boolean);
 
-    const escaped = normalizedClub.replace(
-      /[.*+?^${}()|[\]\\]/g,
-      "\\$&"
-    );
+for (const normalizedClub of normalizedVariants) {
+  const escaped = normalizedClub.replace(
+    /[.*+?^${}()|[\]\\]/g,
+    "\\$&"
+  );
 
-    const pattern = new RegExp(
-      `(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`,
-      "u"
-    );
+  const pattern = new RegExp(
+    `(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`,
+    "u"
+  );
 
-    if (pattern.test(normalizedTitle)) {
-      matches.add(clubName.trim());
-    }
+  if (pattern.test(normalizedTitle)) {
+    matches.add(clubName.trim());
+    break;
   }
-
+}
+  }
+if (
+  clubNames.includes("SC Vila Real") &&
+  /(?:^|\n)\s*vila real\s*:/im.test(title) &&
+  /\bo vila real\b/i.test(title)
+) {
+  matches.add("SC Vila Real");
+}
   return [...matches];
 }
 

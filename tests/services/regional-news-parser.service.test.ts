@@ -250,4 +250,36 @@ describe("regional-news-parser.service", () => {
     expect(content).not.toContain("Outras notícias");
     expect(content).not.toContain("Curto");
   });
+  it("reconhece nomes alternativos dos clubes", () => {
+    const result = identifyClubsInRegionalNews(
+      "O Desportivo de Chaves venceu o encontro",
+      ["GD Chaves", "SC Vila Real"]
+    );
+
+    expect(result).toEqual(["GD Chaves"]);
+  });
+  it("não confunde nomes de cidades com clubes", () => {
+    const result = identifyClubsInRegionalNews(
+      "Município de Vila Real anuncia novas obras em Chaves",
+      ["SC Vila Real", "GD Chaves"]
+    );
+
+    expect(result).toEqual([]);
+  });
+  it("identifica SC Vila Real quando o texto apresenta a equipa", () => {
+    const text = `
+      Início de encontro muito movimentado.
+      O Vila Real teve supremacia ofensiva e inaugurou o marcador.
+
+      VILA REAL: João Ferreira; Diogo Sousa, Ricardo Guerra
+      e Bernardo Garcia.
+    `;
+
+    const result = identifyClubsInRegionalNews(
+      text,
+      ["SC Vila Real", "GD Chaves"]
+    );
+
+    expect(result).toEqual(["SC Vila Real"]);
+  });
 });
