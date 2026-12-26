@@ -1,3 +1,7 @@
+jest.mock("../src/services/competition.service", () => ({
+  getAll: jest.fn().mockResolvedValue([])
+}));
+
 import request from "supertest";
 import app from "../src/app";
 
