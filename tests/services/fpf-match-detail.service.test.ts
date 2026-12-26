@@ -107,7 +107,12 @@ events: [
       expect(mockReplaceMatchDetails)
         .toHaveBeenCalledWith(
           322,
-          detail
+          detail,
+          {
+            onlyIfEmpty: true,
+            expectedExternalId: "fpf:2586317",
+            expectedStatus: "played"
+          }
         );
 
       expect(result).toEqual({
@@ -289,7 +294,12 @@ events: [
       expect(mockReplaceMatchDetails)
         .toHaveBeenCalledWith(
           322,
-          detail
+          detail,
+          {
+            onlyIfEmpty: true,
+            expectedExternalId: "fpf:2586317",
+            expectedStatus: "played"
+          }
         );
 
       expect(result).toEqual({
@@ -341,10 +351,15 @@ events: [
         "Ficha FPF incompleta"
       );
 
-            expect(mockReplaceMatchDetails)
+      expect(mockReplaceMatchDetails)
         .toHaveBeenCalledWith(
           322,
-          detail
+          detail,
+          {
+            onlyIfEmpty: true,
+            expectedExternalId: "fpf:2586317",
+            expectedStatus: "played"
+          }
         );
     }
   );
@@ -391,7 +406,12 @@ events: [
       expect(mockReplaceMatchDetails)
         .toHaveBeenCalledWith(
           322,
-          detail
+          detail,
+          {
+            onlyIfEmpty: true,
+            expectedExternalId: "fpf:2586317",
+            expectedStatus: "played"
+          }
         );
 
       expect(result).toEqual({

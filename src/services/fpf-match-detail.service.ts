@@ -42,7 +42,12 @@ export async function persistParsedFpfMatchDetail(
   const persisted =
     await replaceMatchDetails(
       matchId,
-      detail
+      detail,
+      {
+        onlyIfEmpty: true,
+        expectedExternalId: `fpf:${fpfMatchId}`,
+        expectedStatus: "played"
+      }
     );
 
   return {
