@@ -14,6 +14,9 @@ import {
 const router = Router();
 
 router.use(requireMainAdmin);
+router.get("/session", (_req, res) => {
+  res.json({ isMainAdmin: true });
+});
 
 router.get("/pending", getPendingUsers);
 router.post("/:id/approve", approveUser);

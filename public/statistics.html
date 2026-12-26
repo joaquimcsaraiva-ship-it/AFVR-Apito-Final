@@ -54,6 +54,9 @@
   font-size: 14px;
 }
 
+.statistics-back-button[hidden] {
+  display: none;
+}
 .statistics-back-button {
   display: inline-flex;
   align-items: center;
@@ -242,6 +245,15 @@
       </div>
     </div>
 
+    <a
+      id="adminUsersLink"
+      href="/admin-users.html"
+      class="statistics-back-button"
+      hidden
+    >
+      <span aria-hidden="true">🔐</span>
+      <span>Administração de Utilizadores</span>
+    </a>
     <a href="/" class="statistics-back-button">
       <span aria-hidden="true">←</span>
       <span>Voltar à Visão Geral</span>
@@ -393,6 +405,36 @@
 </main>
 
 <script>
+  async function checkMainAdminAccess() {
+    const link = document.getElementById("adminUsersLink");
+
+    if (!link) return;
+
+    link.hidden = true;
+
+    try {
+      const response = await fetch("/api/admin/users/session", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+
+      if (!response.ok) return;
+
+      const data = await response.json();
+
+      if (data.isMainAdmin === true) {
+        link.hidden = false;
+      }
+    } catch {
+      link.hidden = true;
+    }
+  }
+
+  document.addEventListener(
+    "DOMContentLoaded",
+    checkMainAdminAccess
+  );
   async function loadCompetitions() {
     const select = document.getElementById("competitionId");
     const message = document.getElementById("message");

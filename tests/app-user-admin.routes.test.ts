@@ -78,6 +78,45 @@ describe("app-user-admin.routes", () => {
       process.env.AUTH_TOKEN_SECRET = originalSecret;
     }
   });
+  it("bloqueia acesso a sessao administrativa sem autenticacao", async () => {
+    const response = await request(app)
+      .get("/api/admin/users/session");
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      message: "Autenticacao administrativa necessaria."
+    });
+  });
+  it("bloqueia sessao administrativa da conta Google Play", async () => {
+    const token = createAdminToken("googleplayreview");
+
+    const response = await request(app)
+      .get("/api/admin/users/session")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({
+      message: "Acesso exclusivo ao administrador principal."
+    });
+  });
+  it("permite sessao ao administrador principal", async () => {
+    const token = createAdminToken("admin-test");
+
+    const response = await request(app)
+      .get("/api/admin/users/session")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      isMainAdmin: true
+    });
+  });
   it("bloqueia visitantes nao autenticados", async () => {
     const response = await request(app)
       .get("/api/admin/users/pending");
