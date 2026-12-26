@@ -186,3 +186,31 @@ export async function associateRegionalNewsWithClub(
     [articleId, normalizedName]
   );
 }
+
+export interface RegionalNewsSource {
+  id: number;
+  name: string;
+  websiteUrl: string;
+}
+
+export async function listActiveRegionalNewsSources(): Promise<
+  RegionalNewsSource[]
+> {
+  const result = await pool.query(
+    `
+      SELECT
+        id,
+        name,
+        website_url
+      FROM regional_news_sources
+      WHERE active = TRUE
+      ORDER BY name ASC
+    `
+  );
+
+  return result.rows.map((row) => ({
+    id: Number(row.id),
+    name: String(row.name),
+    websiteUrl: String(row.website_url)
+  }));
+}

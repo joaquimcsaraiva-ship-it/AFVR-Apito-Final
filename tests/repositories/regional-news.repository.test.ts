@@ -10,7 +10,8 @@ jest.mock("../../src/config/database", () => ({
 import {
   saveRegionalNewsSource,
   saveRegionalNewsArticle,
-  associateRegionalNewsWithClub
+  associateRegionalNewsWithClub,
+  listActiveRegionalNewsSources
 } from "../../src/repositories/regional-news.repository";
 
 describe("regional-news.repository", () => {
@@ -222,5 +223,50 @@ describe("regional-news.repository", () => {
     expect(mockQuery.mock.calls[0][0]).toContain(
       "DO NOTHING"
     );
+  });
+  it("lista fontes regionais ativas", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        {
+          id: "1",
+          name: "Jornal Regional",
+          website_url: "https://jornal.pt"
+        },
+        {
+          id: "2",
+          name: "Notícias de Trás-os-Montes",
+          website_url: "https://noticias.pt"
+        }
+      ]
+    });
+
+    const sources = await listActiveRegionalNewsSources();
+
+    expect(sources).toEqual([
+      {
+        id: 1,
+        name: "Jornal Regional",
+        websiteUrl: "https://jornal.pt"
+      },
+      {
+        id: 2,
+        name: "Notícias de Trás-os-Montes",
+        websiteUrl: "https://noticias.pt"
+      }
+    ]);
+
+    expect(mockQuery.mock.calls[0][0]).toContain(
+      "WHERE active = TRUE"
+    );
+  });
+  it("devolve lista vazia quando não existem fontes ativas", async () => {
+    mockQuery.mockResolvedValue({
+      rows: []
+    });
+
+    const sources = await listActiveRegionalNewsSources();
+
+    expect(sources).toEqual([]);
+    expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 });
