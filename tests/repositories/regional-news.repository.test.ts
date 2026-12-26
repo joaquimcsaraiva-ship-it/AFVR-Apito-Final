@@ -1,0 +1,226 @@
+const mockQuery = jest.fn();
+
+jest.mock("../../src/config/database", () => ({
+  __esModule: true,
+  default: {
+    query: (...args: unknown[]) => mockQuery(...args)
+  }
+}));
+
+import {
+  saveRegionalNewsSource,
+  saveRegionalNewsArticle,
+  associateRegionalNewsWithClub
+} from "../../src/repositories/regional-news.repository";
+
+describe("regional-news.repository", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("rejeita nome de fonte vazio", async () => {
+    await expect(
+      saveRegionalNewsSource("", "https://jornal.pt")
+    ).rejects.toThrow("Nome da fonte regional inválido.");
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("rejeita nome demasiado longo", async () => {
+    await expect(
+      saveRegionalNewsSource("A".repeat(181), "https://jornal.pt")
+    ).rejects.toThrow("Nome da fonte regional inválido.");
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("rejeita URL inválido", async () => {
+    await expect(
+      saveRegionalNewsSource("Jornal Regional", "ftp://jornal.pt")
+    ).rejects.toThrow("URL da fonte regional inválido.");
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("regista uma fonte regional", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{ id: "12" }]
+    });
+
+    const id = await saveRegionalNewsSource(
+      " Jornal Regional ",
+      "https://jornal.pt"
+    );
+
+    expect(id).toBe(12);
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "INSERT INTO regional_news_sources"
+      ),
+      ["Jornal Regional", "https://jornal.pt/"]
+    );
+  });
+
+  it("utiliza ON CONFLICT para atualizar fontes existentes", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{ id: "12" }]
+    });
+
+    await saveRegionalNewsSource(
+      "Jornal Regional",
+      "https://jornal.pt"
+    );
+
+    expect(mockQuery.mock.calls[0][0]).toContain(
+      "ON CONFLICT (name)"
+    );
+
+    expect(mockQuery.mock.calls[0][0]).toContain(
+      "DO UPDATE SET"
+    );
+  });
+  it("rejeita título de notícia vazio", async () => {
+    await expect(
+      saveRegionalNewsArticle(
+        1,
+        "   ",
+        "https://jornal.pt/noticia"
+      )
+    ).rejects.toThrow("Título da notícia inválido.");
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+  it("rejeita URL de notícia inválido", async () => {
+    await expect(
+      saveRegionalNewsArticle(
+        1,
+        "Notícia regional",
+        "ftp://jornal.pt/noticia"
+      )
+    ).rejects.toThrow("URL da notícia inválido.");
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+  it("guarda um artigo regional", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{ id: "25" }]
+    });
+
+    const id = await saveRegionalNewsArticle(
+      1,
+      " Notícia regional ",
+      "https://jornal.pt/noticia",
+      "Resumo da notícia",
+      "desporto",
+      new Date("2026-01-03")
+    );
+
+    expect(id).toBe(25);
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "INSERT INTO regional_news_articles"
+      ),
+      [
+        1,
+        "https://jornal.pt/noticia",
+        "Notícia regional",
+        "Resumo da notícia",
+        "desporto",
+        new Date("2026-01-03")
+      ]
+    );
+  });
+  it("atualiza artigos existentes pelo URL", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{ id: "25" }]
+    });
+
+    await saveRegionalNewsArticle(
+      1,
+      "Notícia regional",
+      "https://jornal.pt/noticia"
+    );
+
+    expect(mockQuery.mock.calls[0][0]).toContain(
+      "ON CONFLICT (article_url)"
+    );
+
+    expect(mockQuery.mock.calls[0][0]).toContain(
+      "DO UPDATE SET"
+    );
+
+    expect(mockQuery.mock.calls[0][0]).toContain(
+      "RETURNING id"
+    );
+  });
+  it("rejeita identificador de fonte inválido", async () => {
+    await expect(
+      saveRegionalNewsArticle(
+        0,
+        "Notícia regional",
+        "https://jornal.pt/noticia"
+      )
+    ).rejects.toThrow("Fonte regional inválida.");
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+  it("rejeita identificador de artigo inválido", async () => {
+    await expect(
+      associateRegionalNewsWithClub(
+        0,
+        "Clube Teste"
+      )
+    ).rejects.toThrow("Identificador de artigo inválido.");
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+  it("rejeita nome de clube vazio", async () => {
+    await expect(
+      associateRegionalNewsWithClub(
+        1,
+        "   "
+      )
+    ).rejects.toThrow("Nome de clube inválido.");
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+  it("associa uma notícia regional a um clube", async () => {
+    mockQuery.mockResolvedValue({
+      rowCount: 1,
+      rows: []
+    });
+
+    await associateRegionalNewsWithClub(
+      25,
+      " Clube Teste "
+    );
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "INSERT INTO regional_news_clubs"
+      ),
+      [25, "Clube Teste"]
+    );
+  });
+  it("ignora associações duplicadas", async () => {
+    mockQuery.mockResolvedValue({
+      rowCount: 0,
+      rows: []
+    });
+
+    await associateRegionalNewsWithClub(
+      25,
+      "Clube Teste"
+    );
+
+    expect(mockQuery.mock.calls[0][0]).toContain(
+      "ON CONFLICT (article_id, club_name)"
+    );
+
+    expect(mockQuery.mock.calls[0][0]).toContain(
+      "DO NOTHING"
+    );
+  });
+});
