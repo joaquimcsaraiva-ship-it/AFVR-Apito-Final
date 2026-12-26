@@ -1,6 +1,7 @@
 import {
   extractRegionalNewsCandidates,
-  identifyClubsInRegionalNews
+  identifyClubsInRegionalNews,
+  extractRegionalArticleBody
 } from "../../src/services/regional-news-parser.service";
 
 describe("regional-news-parser.service", () => {
@@ -192,5 +193,61 @@ describe("regional-news-parser.service", () => {
     );
 
     expect(result).toEqual([]);
+  });
+  it("aceita futebol e exclui outras modalidades", () => {
+    const html = `
+      <div class="td_module_wrap">
+        <a class="td-post-category">Atletismo</a>
+        <h3>
+          <a href="/atletismo">
+            Atleta regional conquista título nacional
+          </a>
+        </h3>
+      </div>
+
+      <div class="td_module_wrap">
+        <a class="td-post-category">Futebol</a>
+        <h3>
+          <a href="/futebol">
+            GD Chaves conquista vitória importante
+          </a>
+        </h3>
+      </div>
+    `;
+
+    const articles = extractRegionalNewsCandidates(
+      html,
+      "https://jornal.pt"
+    );
+
+    expect(articles).toHaveLength(1);
+    expect(articles[0].title).toBe(
+      "GD Chaves conquista vitória importante"
+    );
+  });
+  it("extrai apenas o conteúdo principal da notícia", () => {
+    const html = `
+      <nav>
+        <p>Notícias e informações de outras secções do jornal.</p>
+      </nav>
+
+      <div class="td-post-content">
+        <p>O SC Vila Real venceu o encontro e conquistou três pontos importantes.</p>
+        <p>A equipa demonstrou qualidade durante toda a partida.</p>
+        <p>Curto</p>
+      </div>
+
+      <aside>
+        <p>Outras notícias relacionadas com clubes diferentes.</p>
+      </aside>
+    `;
+
+    const content = extractRegionalArticleBody(html);
+
+    expect(content).toContain("SC Vila Real venceu");
+    expect(content).toContain("A equipa demonstrou qualidade");
+
+    expect(content).not.toContain("Outras notícias");
+    expect(content).not.toContain("Curto");
   });
 });

@@ -3,6 +3,7 @@ import { fetchWebsiteContent }
 
 import {
   extractRegionalNewsCandidates,
+  extractRegionalArticleBody,
   identifyClubsInRegionalNews
 } from "./regional-news-parser.service";
 
@@ -38,15 +39,23 @@ const availableClubNames =
         html,
         source.websiteUrl
       );
-for (const article of articles) {
-  const matchedClubs = identifyClubsInRegionalNews(
-article.title,
-availableClubNames
-  );
+for (const article of articles.slice(0, 10)) {
+const articleHtml = await fetchWebsiteContent(
+  article.articleUrl
+);
 
-  if (matchedClubs.length === 0) {
-    continue;
-  }
+const articleBody = extractRegionalArticleBody(
+  articleHtml
+);
+
+const matchedClubs = identifyClubsInRegionalNews(
+  `${article.title} ${articleBody}`,
+  availableClubNames
+);
+
+if (matchedClubs.length === 0) {
+  continue;
+}
 const articleId = await saveRegionalNewsArticle(
   source.id,
   article.title,

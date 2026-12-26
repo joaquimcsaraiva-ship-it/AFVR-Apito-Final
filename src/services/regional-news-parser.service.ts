@@ -48,7 +48,20 @@ export function extractRegionalNewsCandidates(
         return;
       }
 
-      const article = $(element).closest("article");
+      const article = $(element).closest(
+  "article, .td_module_wrap"
+);
+
+const category = article
+  .find(".td-post-category")
+  .first()
+  .text()
+  .trim()
+  .toLocaleLowerCase("pt-PT");
+
+if (category && category !== "futebol") {
+  return;
+}
 
       const dateText =
         article.find("time").attr("datetime") ??
@@ -114,4 +127,22 @@ export function identifyClubsInRegionalNews(
   }
 
   return [...matches];
+}
+
+export function extractRegionalArticleBody(
+  html: string
+): string {
+  const $ = cheerio.load(html);
+
+  const paragraphs = $(".td-post-content p")
+    .map((_index, element) =>
+      $(element)
+        .text()
+        .replace(/\s+/g, " ")
+        .trim()
+    )
+    .get()
+    .filter((text) => text.length > 20);
+
+  return paragraphs.join("\n\n");
 }

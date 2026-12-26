@@ -2,6 +2,7 @@ const mockListSources = jest.fn();
 const mockListDistinctTeamNames = jest.fn();
 const mockFetchWebsite = jest.fn();
 const mockExtractCandidates = jest.fn();
+const mockExtractArticleBody = jest.fn();
 const mockIdentifyClubs = jest.fn();
 const mockSaveArticle = jest.fn();
 const mockAssociateClub = jest.fn();
@@ -14,6 +15,8 @@ jest.mock("../../src/services/club-fetch.service", () => ({
 jest.mock("../../src/services/regional-news-parser.service", () => ({
   extractRegionalNewsCandidates: (...args: unknown[]) =>
     mockExtractCandidates(...args),
+  extractRegionalArticleBody: (...args: unknown[]) =>
+    mockExtractArticleBody(...args),
   identifyClubsInRegionalNews: (...args: unknown[]) =>
     mockIdentifyClubs(...args)
 }));
@@ -43,6 +46,7 @@ describe("regional-news-sync.service", () => {
     mockListSources.mockResolvedValue([]);
     mockFetchWebsite.mockResolvedValue("");
     mockExtractCandidates.mockReturnValue([]);
+    mockExtractArticleBody.mockReturnValue("");
     mockIdentifyClubs.mockReturnValue([]);
     mockSaveArticle.mockResolvedValue(1);
     mockAssociateClub.mockResolvedValue(undefined);
@@ -147,7 +151,7 @@ describe("regional-news-sync.service", () => {
     try {
       const result = await syncRegionalNews(["GD Chaves"]);
 
-      expect(mockFetchWebsite).toHaveBeenCalledTimes(2);
+      expect(mockFetchWebsite).toHaveBeenCalledTimes(3);
 
       expect(mockSaveArticle).toHaveBeenCalledTimes(1);
 
@@ -194,8 +198,54 @@ describe("regional-news-sync.service", () => {
     expect(mockListDistinctTeamNames).toHaveBeenCalledTimes(1);
 
     expect(mockIdentifyClubs).toHaveBeenCalledWith(
-      "GD Chaves conquista vitória importante",
-      ["GD Chaves", "SC Vila Real"]
+  "GD Chaves conquista vitória importante ",
+  ["GD Chaves", "SC Vila Real"]
+);
+
+    expect(result).toEqual({
+      sourcesProcessed: 1,
+      articlesSaved: 1,
+      associationsSaved: 1
+    });
+  });
+  it("identifica clubes mencionados no conteúdo do artigo", async () => {
+    mockListSources.mockResolvedValue([
+      {
+        id: 1,
+        name: "Jornal Regional",
+        websiteUrl: "https://jornal.pt"
+      }
+    ]);
+
+    mockFetchWebsite.mockResolvedValue("<html></html>");
+
+    mockExtractCandidates.mockReturnValue([
+      {
+        title: "Jogo de sentido único",
+        articleUrl: "https://jornal.pt/noticia",
+        publishedAt: null
+      }
+    ]);
+
+    mockExtractArticleBody.mockReturnValue(
+      "O SC Vila Real venceu o encontro por três golos."
+    );
+
+    mockIdentifyClubs.mockReturnValue(["SC Vila Real"]);
+    mockSaveArticle.mockResolvedValue(25);
+
+    const result = await syncRegionalNews(["SC Vila Real"]);
+
+    expect(mockExtractArticleBody).toHaveBeenCalled();
+
+    expect(mockIdentifyClubs).toHaveBeenCalledWith(
+      "Jogo de sentido único O SC Vila Real venceu o encontro por três golos.",
+      ["SC Vila Real"]
+    );
+
+    expect(mockAssociateClub).toHaveBeenCalledWith(
+      25,
+      "SC Vila Real"
     );
 
     expect(result).toEqual({
@@ -204,5 +254,42 @@ describe("regional-news-sync.service", () => {
       associationsSaved: 1
     });
   });
+  it("limita a recolha a 10 artigos por fonte", async () => {
+    mockListSources.mockResolvedValue([
+      {
+        id: 1,
+        name: "Jornal Regional",
+        websiteUrl: "https://jornal.pt"
+      }
+    ]);
 
+    mockFetchWebsite.mockResolvedValue("<html></html>");
+
+    mockExtractCandidates.mockReturnValue(
+      Array.from({ length: 15 }, (_, index) => ({
+        title: `Notícia regional ${index + 1}`,
+        articleUrl: `https://jornal.pt/noticia-${index + 1}`,
+        publishedAt: null
+      }))
+    );
+
+    mockExtractArticleBody.mockReturnValue(
+      "O GD Chaves venceu o encontro."
+    );
+
+    mockIdentifyClubs.mockReturnValue(["GD Chaves"]);
+    mockSaveArticle.mockResolvedValue(25);
+
+    const result = await syncRegionalNews(["GD Chaves"]);
+
+    expect(mockFetchWebsite).toHaveBeenCalledTimes(11);
+    expect(mockSaveArticle).toHaveBeenCalledTimes(10);
+    expect(mockAssociateClub).toHaveBeenCalledTimes(10);
+
+    expect(result).toEqual({
+      sourcesProcessed: 1,
+      articlesSaved: 10,
+      associationsSaved: 10
+    });
+  });
 });
