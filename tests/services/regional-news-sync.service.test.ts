@@ -1,4 +1,5 @@
 const mockListSources = jest.fn();
+const mockListDistinctTeamNames = jest.fn();
 const mockFetchWebsite = jest.fn();
 const mockExtractCandidates = jest.fn();
 const mockIdentifyClubs = jest.fn();
@@ -26,6 +27,11 @@ jest.mock("../../src/repositories/regional-news.repository", () => ({
     mockAssociateClub(...args)
 }));
 
+jest.mock("../../src/repositories/result.repository", () => ({
+  listDistinctTeamNames: (...args: unknown[]) =>
+    mockListDistinctTeamNames(...args)
+}));
+
 import {
   syncRegionalNews
 } from "../../src/services/regional-news-sync.service";
@@ -40,6 +46,8 @@ describe("regional-news-sync.service", () => {
     mockIdentifyClubs.mockReturnValue([]);
     mockSaveArticle.mockResolvedValue(1);
     mockAssociateClub.mockResolvedValue(undefined);
+    mockListDistinctTeamNames.mockResolvedValue([]);
+
   });
 
   it("não processa artigos quando não existem fontes", async () => {
@@ -154,4 +162,47 @@ describe("regional-news-sync.service", () => {
       consoleError.mockRestore();
     }
   });
+  it("obtém automaticamente os nomes dos clubes", async () => {
+    mockListDistinctTeamNames.mockResolvedValue([
+      "GD Chaves",
+      "SC Vila Real"
+    ]);
+
+    mockListSources.mockResolvedValue([
+      {
+        id: 1,
+        name: "Jornal Regional",
+        websiteUrl: "https://jornal.pt"
+      }
+    ]);
+
+    mockFetchWebsite.mockResolvedValue("<html></html>");
+
+    mockExtractCandidates.mockReturnValue([
+      {
+        title: "GD Chaves conquista vitória importante",
+        articleUrl: "https://jornal.pt/noticia",
+        publishedAt: null
+      }
+    ]);
+
+    mockIdentifyClubs.mockReturnValue(["GD Chaves"]);
+    mockSaveArticle.mockResolvedValue(25);
+
+    const result = await syncRegionalNews();
+
+    expect(mockListDistinctTeamNames).toHaveBeenCalledTimes(1);
+
+    expect(mockIdentifyClubs).toHaveBeenCalledWith(
+      "GD Chaves conquista vitória importante",
+      ["GD Chaves", "SC Vila Real"]
+    );
+
+    expect(result).toEqual({
+      sourcesProcessed: 1,
+      articlesSaved: 1,
+      associationsSaved: 1
+    });
+  });
+
 });

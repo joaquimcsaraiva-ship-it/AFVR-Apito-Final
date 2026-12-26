@@ -2872,3 +2872,29 @@ it("protege placeholders com dados associados", async () => {
   expect(sql).toContain("match_players");
   expect(sql).toContain("match_sources");
 });
+
+it("listDistinctTeamNames devolve nomes distintos das equipas", async () => {
+  mockQuery.mockResolvedValue({
+    rows: [
+      { team_name: "GD Chaves" },
+      { team_name: "SC Vila Real" },
+      { team_name: "CDC Montalegre" }
+    ]
+  });
+
+  const result = await repository.listDistinctTeamNames();
+
+  expect(result).toEqual([
+    "GD Chaves",
+    "SC Vila Real",
+    "CDC Montalegre"
+  ]);
+
+  expect(mockQuery).toHaveBeenCalledTimes(1);
+
+  const sql = mockQuery.mock.calls[0][0] as string;
+
+  expect(sql).toContain("SELECT DISTINCT");
+  expect(sql).toContain("home_team");
+  expect(sql).toContain("away_team");
+});

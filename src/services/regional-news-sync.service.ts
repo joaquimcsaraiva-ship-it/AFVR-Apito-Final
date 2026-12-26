@@ -12,13 +12,18 @@ import {
   associateRegionalNewsWithClub
 } from "../repositories/regional-news.repository";
 
+import {
+  listDistinctTeamNames
+} from "../repositories/result.repository";
 export async function syncRegionalNews(
-  clubNames: string[]
+  clubNames?: string[]
 ): Promise<{
   sourcesProcessed: number;
   articlesSaved: number;
   associationsSaved: number;
 }> {
+const availableClubNames =
+  clubNames ?? await listDistinctTeamNames();
   const sources = await listActiveRegionalNewsSources();
 
   let articlesSaved = 0;
@@ -35,8 +40,8 @@ export async function syncRegionalNews(
       );
 for (const article of articles) {
   const matchedClubs = identifyClubsInRegionalNews(
-    article.title,
-    clubNames
+article.title,
+availableClubNames
   );
 
   if (matchedClubs.length === 0) {

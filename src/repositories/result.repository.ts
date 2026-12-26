@@ -1649,3 +1649,22 @@ export async function getDashboardSummary() {
   return result.rows;
 }
 
+export async function listDistinctTeamNames(): Promise<string[]> {
+  const result = await pool.query<{ team_name: string }>(
+    `
+      SELECT DISTINCT TRIM(team_name) AS team_name
+      FROM (
+        SELECT home_team AS team_name FROM matches
+        UNION ALL
+        SELECT away_team AS team_name FROM matches
+      ) teams
+      WHERE team_name IS NOT NULL
+        AND TRIM(team_name) <> ''
+        AND LOWER(TRIM(team_name)) NOT LIKE '%iniciado%'
+        AND LOWER(TRIM(team_name)) NOT LIKE '%nao iniciado%'
+      ORDER BY team_name ASC
+    `
+  );
+
+  return result.rows.map((row) => row.team_name);
+}
