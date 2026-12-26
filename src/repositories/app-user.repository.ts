@@ -30,7 +30,7 @@ interface AppUserRow {
 
 function mapRow(row: AppUserRow): AppUser {
   return {
-    id: row.id,
+    id: Number(row.id),
     name: row.name,
     email: row.email,
     status: row.status,

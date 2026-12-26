@@ -258,6 +258,22 @@ describe("app-user.repository", () => {
         repository.findPendingUsers()
       ).rejects.toThrow("database unavailable");
     });
+    it("converte identificadores recebidos como texto", async () => {
+      mockQuery.mockResolvedValue({
+        rows: [
+          {
+            ...pendingRow,
+            id: "12"
+          }
+        ]
+      });
+
+      const users = await repository.findPendingUsers();
+
+      expect(users).toHaveLength(1);
+      expect(users[0].id).toBe(12);
+      expect(Number.isSafeInteger(users[0].id)).toBe(true);
+    });
   });
   describe("approvePendingUser", () => {
     const approvedRow = {
