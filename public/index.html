@@ -502,11 +502,26 @@ grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
 }
 
 .result-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
   background: white;
   border-radius: 18px;
   padding: 18px;
   box-shadow: 0 4px 12px rgba(0,0,0,.08);
   border-left: 4px solid #22c55e;
+}
+
+.result-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0,0,0,.14);
+}
+
+.result-card:focus-visible {
+  outline: 3px solid #d4a017;
+  outline-offset: 3px;
 }
 
 .result-card.conflict {
@@ -2470,7 +2485,8 @@ const lastResultsHtml =
         .join(" · ");
 
       return `
-        <div class="result-card">
+        <a class="result-card"
+   href="/match?id=${encodeURIComponent(match.id)}">
           <div class="result-context">
             ${escapeHtml(competitionContext)}
           </div>
@@ -2490,7 +2506,7 @@ const lastResultsHtml =
           <div class="result-status">
             ${new Date(match.played_at).toLocaleDateString("pt-PT")}
           </div>
-        </div>
+        </a>
       `;
     })
     .join("");
