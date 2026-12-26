@@ -527,9 +527,46 @@ grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
 .result-teams {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
+.result-teams strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.result-header {
+  gap: 12px;
+  min-width: 0;
+}
+
+.result-header .result-score {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .result-card {
+    padding: 14px;
+  }
+
+  .result-header {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .result-teams {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .result-header .result-score {
+    font-size: 18px;
+    text-align: right;
+  }
+}
 .result-status {
   margin-top: 12px;
   font-size: 12px;
