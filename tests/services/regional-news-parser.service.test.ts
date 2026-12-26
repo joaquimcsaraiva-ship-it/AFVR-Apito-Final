@@ -282,4 +282,25 @@ describe("regional-news-parser.service", () => {
 
     expect(result).toEqual(["SC Vila Real"]);
   });
+  it("identifica Vilar Perdizes e Pedras Salgadas", () => {
+    const text = `
+      Vilar de Perdizes conseguiu a reviravolta.
+      A partida começou com um golo do
+      Juventude de Pedras Salgadas.
+    `;
+
+    const result = identifyClubsInRegionalNews(
+      text,
+      [
+        "Gd Vilar Perdizes",
+        "Juv. Pedras Salgadas Adrc",
+        "Sc Régua"
+      ]
+    );
+
+    expect(result).toEqual([
+      "Gd Vilar Perdizes",
+      "Juv. Pedras Salgadas Adrc"
+    ]);
+  });
 });

@@ -89,6 +89,14 @@ if (category && category !== "futebol") {
   return candidates;
 }
 export const REGIONAL_CLUB_ALIASES: Record<string, string[]> = {
+  "Gd Vilar Perdizes": [
+    "Vilar de Perdizes"
+  ],
+  "Juv. Pedras Salgadas Adrc": [
+    "Juventude de Pedras Salgadas",
+    "Pedras Salgadas"
+  ],
+
   "SC Vila Real": [
     "Sport Clube Vila Real"
   ],
