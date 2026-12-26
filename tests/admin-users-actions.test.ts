@@ -43,10 +43,10 @@ describe("admin users actions", () => {
     );
   });
 
-  it("mantém a aprovação real desativada", () => {
-    expect(html).toContain(
-      "const ENABLE_LIVE_USER_ACTIONS = false;"
-    );
+it("permite aprovação real mantendo a confirmação", () => {
+  expect(html).toContain(
+    "const ENABLE_LIVE_USER_ACTIONS = true;"
+  );
 
     const approveStart = html.indexOf(
       'approveButton.addEventListener("click"'
