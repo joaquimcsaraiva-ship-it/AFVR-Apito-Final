@@ -1,6 +1,15 @@
 import type { Request, Response } from "express";
 
 const mockListClubNews = jest.fn();
+const mockListRegionalNewsByClub = jest.fn();
+
+jest.mock(
+  "../../src/repositories/regional-news.repository",
+  () => ({
+    listRegionalNewsByClub: (...args: unknown[]) =>
+      mockListRegionalNewsByClub(...args)
+  })
+);
 
 jest.mock(
   "../../src/repositories/club-news.repository",
@@ -15,9 +24,10 @@ import {
 } from "../../src/controllers/club-news.controller";
 
 describe("club-news.controller", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockListRegionalNewsByClub.mockResolvedValue([]);
+});
 
   function createResponse() {
     return {
@@ -81,11 +91,17 @@ describe("club-news.controller", () => {
       10
     );
 
-    expect(res.json).toHaveBeenCalledWith({
-      clubName: "Clube Teste",
-      total: 1,
-      articles
-    });
+expect(res.json).toHaveBeenCalledWith({
+  clubName: "Clube Teste",
+  total: 1,
+  articles: [
+    {
+      ...articles[0],
+      sourceName: "Clube Teste",
+      sourceType: "club"
+    }
+  ]
+});
   });
 
   it("devolve lista vazia quando nao existem noticias", async () => {
@@ -134,4 +150,104 @@ describe("club-news.controller", () => {
       consoleError.mockRestore();
     }
   });
+it("combina noticias dos clubes e regionais por data", async () => {
+  const clubArticle = {
+    id: 1,
+    clubName: "Clube Teste",
+    title: "Noticia do clube",
+    summary: "Resumo do clube",
+    category: "news",
+    articleUrl: "https://clube.pt/noticia",
+    publishedAt: new Date("2026-01-01"),
+    scrapedAt: new Date("2026-01-02")
+  };
+
+  const regionalArticle = {
+    id: 2,
+    sourceName: "Jornal Regional",
+    title: "Noticia regional",
+    summary: "Resumo regional",
+    category: "desporto",
+    articleUrl: "https://jornal.pt/noticia",
+    publishedAt: new Date("2026-01-03")
+  };
+
+  mockListClubNews.mockResolvedValue([clubArticle]);
+  mockListRegionalNewsByClub.mockResolvedValue([regionalArticle]);
+
+  const req = {
+    query: { clubName: "Clube Teste" }
+  } as unknown as Request;
+
+  const res = createResponse();
+
+  await getClubNews(req, res);
+
+  expect(mockListRegionalNewsByClub).toHaveBeenCalledWith(
+    "Clube Teste",
+    10
+  );
+
+  expect(res.json).toHaveBeenCalledWith({
+    clubName: "Clube Teste",
+    total: 2,
+    articles: [
+      {
+        ...regionalArticle,
+        clubName: "Clube Teste",
+        sourceType: "regional"
+      },
+      {
+        ...clubArticle,
+        sourceName: "Clube Teste",
+        sourceType: "club"
+      }
+    ]
+  });
+});
+it("elimina noticias duplicadas pelo URL", async () => {
+  const clubArticle = {
+    id: 1,
+    clubName: "Clube Teste",
+    title: "Noticia do clube",
+    summary: "Resumo",
+    category: "news",
+    articleUrl: "https://exemplo.pt/noticia",
+    publishedAt: new Date("2026-01-01"),
+    scrapedAt: new Date("2026-01-02")
+  };
+
+  const regionalArticle = {
+    id: 2,
+    sourceName: "Jornal Regional",
+    title: "Noticia regional",
+    summary: "Resumo regional",
+    category: "desporto",
+    articleUrl: "https://exemplo.pt/noticia",
+    publishedAt: new Date("2026-01-03")
+  };
+
+  mockListClubNews.mockResolvedValue([clubArticle]);
+  mockListRegionalNewsByClub.mockResolvedValue([regionalArticle]);
+
+  const req = {
+    query: { clubName: "Clube Teste" }
+  } as unknown as Request;
+
+  const res = createResponse();
+
+  await getClubNews(req, res);
+
+  expect(res.json).toHaveBeenCalledWith({
+    clubName: "Clube Teste",
+    total: 1,
+    articles: [
+      {
+        ...regionalArticle,
+        clubName: "Clube Teste",
+        sourceType: "regional"
+      }
+    ]
+  });
+});
 });

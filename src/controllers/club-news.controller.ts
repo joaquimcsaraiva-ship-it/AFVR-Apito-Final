@@ -4,6 +4,10 @@ import {
   listClubNews
 } from "../repositories/club-news.repository";
 
+import {
+  listRegionalNewsByClub
+} from "../repositories/regional-news.repository";
+
 export async function getClubNews(
   req: Request,
   res: Response
@@ -21,16 +25,57 @@ export async function getClubNews(
   }
 
   try {
-    const articles = await listClubNews(
-      clubName,
-      10
-    );
+const [clubArticles, regionalArticles] = await Promise.all([
+  listClubNews(clubName, 10),
+  listRegionalNewsByClub(clubName, 10)
+]);
 
-    res.json({
-      clubName,
-      total: articles.length,
-      articles
-    });
+const articles = [
+  ...clubArticles.map((article) => ({
+    ...article,
+    sourceName: article.clubName,
+    sourceType: "club" as const
+  })),
+  ...regionalArticles.map((article) => ({
+    ...article,
+    clubName,
+    summary: article.summary ?? "",
+    sourceType: "regional" as const
+  }))
+];
+articles.sort((a, b) => {
+  const dateA = a.publishedAt
+    ? new Date(a.publishedAt).getTime()
+    : 0;
+
+  const dateB = b.publishedAt
+    ? new Date(b.publishedAt).getTime()
+    : 0;
+
+  return dateB - dateA;
+});
+const seenUrls = new Set<string>();
+
+const uniqueArticles = articles.filter((article) => {
+  const url = article.articleUrl?.trim().toLowerCase();
+
+  if (!url) {
+    return true;
+  }
+
+  if (seenUrls.has(url)) {
+    return false;
+  }
+
+  seenUrls.add(url);
+  return true;
+});
+
+   res.json({
+  clubName,
+  total: uniqueArticles.length,
+  articles: uniqueArticles
+});
   } catch (error) {
     console.error(
       "CLUB_NEWS_ERROR",
