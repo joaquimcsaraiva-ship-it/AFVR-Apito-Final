@@ -17,6 +17,10 @@ import {
 import {
   listDistinctTeamNames
 } from "../repositories/result.repository";
+
+import {
+  tryAcquireRegionalNewsSyncLock
+} from "../repositories/regional-news-sync-lock.repository";
 export async function syncRegionalNews(
   clubNames?: string[]
 ): Promise<{
@@ -24,6 +28,15 @@ export async function syncRegionalNews(
   articlesSaved: number;
   associationsSaved: number;
 }> {
+  const lock = await tryAcquireRegionalNewsSyncLock();
+
+  if (!lock) {
+    throw new Error(
+      "Já existe uma sincronização regional em curso."
+    );
+  }
+
+  try {
 const availableClubNames =
   clubNames ?? await listDistinctTeamNames();
   const sources = await listActiveRegionalNewsSources();
@@ -102,4 +115,7 @@ const relevance = classifyRegionalClubRelevance(
     articlesSaved,
     associationsSaved
   };
+  } finally {
+    await lock.release();
+  }
 }
