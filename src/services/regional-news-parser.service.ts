@@ -199,16 +199,41 @@ export function classifyRegionalClubRelevance(
   if (titleMatches.length > 0) {
     return "primary";
   }
-if (
-  clubName === "SC Vila Real" &&
-  identifyClubsInRegionalNews(
-    articleBody,
-    [clubName]
-  ).includes(clubName) &&
-  /(?:^|\n)\s*vila real\s*:/im.test(articleBody) &&
-  /\bo vila real\b/i.test(articleBody)
-) {
-  return "primary";
-}
+  const clubVariants = [
+    clubName,
+    ...(REGIONAL_CLUB_ALIASES[clubName] ?? []),
+    ...(clubName === "SC Vila Real" ? ["Vila Real"] : [])
+  ];
+
+  const normalize = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("pt-PT")
+      .trim();
+
+  const normalizedBody = normalize(articleBody);
+
+  const hasTeamLine = clubVariants.some((variant) => {
+    const escaped = normalize(variant).replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+
+    return new RegExp(
+      `(?:^|\\n)\\s*${escaped}\\s*:`,
+      "im"
+    ).test(normalizedBody);
+  });
+
+  if (
+    hasTeamLine &&
+    identifyClubsInRegionalNews(
+      articleBody,
+      [clubName]
+    ).includes(clubName)
+  ) {
+    return "primary";
+  }
   return "secondary";
 }

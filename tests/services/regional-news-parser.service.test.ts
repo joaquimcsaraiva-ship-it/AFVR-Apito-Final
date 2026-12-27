@@ -334,4 +334,15 @@ describe("regional-news-parser.service", () => {
 
     expect(result).toBe("secondary");
   });
+
+  it("classifica Vilar de Perdizes como principal quando protagoniza o jogo", () => {
+    const result = classifyRegionalClubRelevance(
+      "Vitória importante na jornada",
+      `O Vilar de Perdizes dominou a partida e venceu por 2-0.
+       VILAR DE PERDIZES: João Silva; Pedro Costa e Miguel Sousa.`,
+      "Gd Vilar Perdizes"
+    );
+
+    expect(result).toBe("primary");
+  });
 });
