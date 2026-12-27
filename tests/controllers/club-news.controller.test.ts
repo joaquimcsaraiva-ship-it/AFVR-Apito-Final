@@ -250,4 +250,40 @@ it("elimina noticias duplicadas pelo URL", async () => {
     ]
   });
 });
+it("apresenta noticias principais antes das secundarias", async () => {
+  mockListClubNews.mockResolvedValue([]);
+
+  mockListRegionalNewsByClub.mockResolvedValue([
+    {
+      id: 1,
+      title: "Noticia secundaria recente",
+      articleUrl: "https://exemplo.pt/secundaria",
+      publishedAt: new Date("2026-12-23"),
+      relevance: "secondary"
+    },
+    {
+      id: 2,
+      title: "Noticia principal antiga",
+      articleUrl: "https://exemplo.pt/principal",
+      publishedAt: new Date("2026-12-20"),
+      relevance: "primary"
+    }
+  ]);
+
+  const req = {
+    query: { clubName: "Clube Teste" }
+  } as unknown as Request;
+
+  const res = createResponse();
+
+  await getClubNews(req, res);
+
+  const result = (res.json as jest.Mock).mock.calls[0][0];
+
+  expect(result.articles.map((article: { title: string }) => article.title))
+    .toEqual([
+      "Noticia principal antiga",
+      "Noticia secundaria recente"
+    ]);
+});
 });

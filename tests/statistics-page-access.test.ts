@@ -1,6 +1,12 @@
 import request from "supertest";
 
 const mockRequireStatisticsAccess = jest.fn();
+const mockGetClubNews = jest.fn();
+
+jest.mock("../src/controllers/club-news.controller", () => ({
+  getClubNews: (...args: unknown[]) =>
+    mockGetClubNews(...args)
+}));
 
 jest.mock(
   "../src/middleware/require-statistics-access",
@@ -90,4 +96,44 @@ describe("statistics page access", () => {
       "<title>Estatísticas"
     );
   });
+it("permite consultar noticias publicas sem autenticacao", async () => {
+  mockGetClubNews.mockImplementation((_req, res) => {
+    res.json({
+      clubName: "Clube Teste",
+      total: 0,
+      articles: []
+    });
+  });
+
+  const response = await request(app)
+    .get("/api/club-news")
+    .query({ clubName: "Clube Teste" });
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual({
+    clubName: "Clube Teste",
+    total: 0,
+    articles: []
+  });
+
+  expect(mockGetClubNews).toHaveBeenCalledTimes(1);
+  expect(mockRequireStatisticsAccess).not.toHaveBeenCalled();
+});
+it("mantem a rota de noticias das estatisticas protegida", async () => {
+  mockRequireStatisticsAccess.mockImplementation(
+    (_req, res) => {
+      res.status(401).json({
+        message: "Autenticacao necessaria."
+      });
+    }
+  );
+
+  const response = await request(app)
+    .get("/api/statistics/club-news")
+    .query({ clubName: "Clube Teste" });
+
+  expect(response.status).toBe(401);
+  expect(mockRequireStatisticsAccess).toHaveBeenCalledTimes(1);
+  expect(mockGetClubNews).not.toHaveBeenCalled();
+});
 });

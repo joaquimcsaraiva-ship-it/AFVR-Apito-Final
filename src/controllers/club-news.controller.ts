@@ -44,6 +44,16 @@ const articles = [
   }))
 ];
 articles.sort((a, b) => {
+  const priority = (article: typeof articles[number]) =>
+    "relevance" in article && article.relevance === "primary"
+      ? 0
+      : 1;
+
+  const priorityDifference = priority(a) - priority(b);
+
+  if (priorityDifference !== 0) {
+    return priorityDifference;
+  }
   const dateA = a.publishedAt
     ? new Date(a.publishedAt).getTime()
     : 0;

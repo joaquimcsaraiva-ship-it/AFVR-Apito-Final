@@ -8,6 +8,7 @@ export interface RegionalNewsArticle {
   articleUrl: string;
   category: string | null;
   publishedAt: Date | null;
+  relevance: "primary" | "secondary";
 }
 
 export async function listRegionalNewsByClub(
@@ -33,7 +34,8 @@ export async function listRegionalNewsByClub(
         a.summary,
         a.article_url,
         a.category,
-        a.published_at
+        a.published_at,
+        c.relevance
       FROM regional_news_articles a
       JOIN regional_news_sources s
         ON s.id = a.source_id
@@ -42,6 +44,7 @@ export async function listRegionalNewsByClub(
       WHERE LOWER(TRIM(c.club_name)) = LOWER($1)
         AND s.active = TRUE
       ORDER BY
+        CASE WHEN c.relevance = 'primary' THEN 0 ELSE 1 END,
         a.published_at DESC NULLS LAST,
         a.collected_at DESC,
         a.id DESC
@@ -62,7 +65,11 @@ export async function listRegionalNewsByClub(
     publishedAt:
       row.published_at == null
         ? null
-        : new Date(row.published_at)
+        : new Date(row.published_at),
+    relevance:
+      row.relevance === "primary"
+        ? "primary"
+        : "secondary"
   }));
 }
 

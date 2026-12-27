@@ -161,6 +161,9 @@ const teamCompetitions =
 const teamStandings =
   document.getElementById("teamStandings");
 
+const teamRegionalNews =
+  document.getElementById("teamRegionalNews");
+
   const upcomingMatches =
     document.getElementById("upcomingMatches");
 
@@ -188,6 +191,61 @@ if (clubLogo) {
 
   teamNameElement.prepend(logoElement);
 }
+async function loadTeamNews() {
+  if (!teamRegionalNews) return;
+
+  try {
+    const response = await fetch(
+      `/api/club-news?clubName=${encodeURIComponent(teamName)}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Falha ao carregar notícias");
+    }
+
+    const data = await response.json();
+    const articles = Array.isArray(data.articles)
+      ? data.articles
+      : [];
+
+    teamRegionalNews.replaceChildren();
+
+    if (articles.length === 0) {
+      teamRegionalNews.textContent =
+        "Ainda não existem notícias disponíveis para este clube.";
+      return;
+    }
+
+    for (const article of articles) {
+      const link = document.createElement("a");
+      const url = new URL(article.articleUrl, window.location.origin);
+
+      if (!["http:", "https:"].includes(url.protocol)) {
+        continue;
+      }
+
+      link.href = url.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = article.title || "Consultar notícia";
+
+      const item = document.createElement("p");
+      item.appendChild(link);
+      teamRegionalNews.appendChild(item);
+    }
+
+    if (!teamRegionalNews.hasChildNodes()) {
+      teamRegionalNews.textContent =
+        "Ainda não existem notícias disponíveis para este clube.";
+    }
+  } catch (error) {
+    console.error("TEAM_NEWS_ERROR", error);
+
+    teamRegionalNews.textContent =
+      "Não foi possível carregar as notícias.";
+  }
+}
+  void loadTeamNews();
   teamSummary.textContent = "A carregar jogos...";
 
   try {

@@ -9,6 +9,8 @@ import competitionRoutes from "./routes/competition.routes";
 import resultRoutes from "./routes/result.routes";
 import standingsRoutes from "./routes/standings.routes";
 import statisticsRoutes from "./routes/statistics.routes";
+import { getClubNews } from "./controllers/club-news.controller";
+
 import {
   requireStatisticsAccess
 } from "./middleware/require-statistics-access";
@@ -157,5 +159,6 @@ app.use("/api/admin/users", appUserAdminRoutes);
 app.use("/api/competitions", competitionRoutes);
 app.use("/api/results", resultRoutes);
 app.use("/api/standings", standingsRoutes);
+app.get("/api/club-news", getClubNews);
 app.use("/api/statistics", statisticsRoutes);
 export default app;
