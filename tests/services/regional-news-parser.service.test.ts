@@ -1,7 +1,8 @@
 import {
   extractRegionalNewsCandidates,
   identifyClubsInRegionalNews,
-  extractRegionalArticleBody
+  extractRegionalArticleBody,
+  classifyRegionalClubRelevance
 } from "../../src/services/regional-news-parser.service";
 
 describe("regional-news-parser.service", () => {
@@ -302,5 +303,35 @@ describe("regional-news-parser.service", () => {
       "Gd Vilar Perdizes",
       "Juv. Pedras Salgadas Adrc"
     ]);
+  });
+  it("classifica como principal um clube mencionado no título", () => {
+    const result = classifyRegionalClubRelevance(
+      "GD Chaves conquista vitória importante",
+      "O encontro terminou com três pontos para a equipa.",
+      "GD Chaves"
+    );
+
+    expect(result).toBe("primary");
+  });
+  it("classifica como principal um clube protagonista com título genérico", () => {
+    const result = classifyRegionalClubRelevance(
+      "Jogo de sentido único",
+      `O Vila Real dominou a partida e inaugurou o marcador.
+       VILA REAL: João Ferreira; Diogo Sousa e Bernardo Garcia.`,
+      "SC Vila Real"
+    );
+
+    expect(result).toBe("primary");
+  });
+  it("classifica como secundário um clube apenas mencionado", () => {
+    const result = classifyRegionalClubRelevance(
+      "Goleadas do Vila Real e Régua",
+      `O Vila Real lidera o campeonato.
+       O Vilar de Perdizes ocupa o terceiro lugar
+       depois de vencer o Pedras Salgadas.`,
+      "Gd Vilar Perdizes"
+    );
+
+    expect(result).toBe("secondary");
   });
 });

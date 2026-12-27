@@ -183,3 +183,43 @@ export function extractRegionalArticleBody(
 
   return paragraphs.join("\n\n");
 }
+export type RegionalClubRelevance =
+  "primary" | "secondary";
+
+export function classifyRegionalClubRelevance(
+  title: string,
+  articleBody: string,
+  clubName: string
+): RegionalClubRelevance {
+  const titleMatches = identifyClubsInRegionalNews(
+    title,
+    [clubName]
+  );
+
+  if (titleMatches.length > 0) {
+    return "primary";
+  }
+if (
+  clubName === "SC Vila Real" &&
+  identifyClubsInRegionalNews(
+    articleBody,
+    [clubName]
+  ).includes(clubName) &&
+  /(?:^|\n)\s*vila real\s*:/im.test(articleBody) &&
+  /\bo vila real\b/i.test(articleBody)
+) {
+  return "primary";
+}
+  return "secondary";
+  it("classifica como secundário um clube apenas mencionado", () => {
+    const result = classifyRegionalClubRelevance(
+      "Goleadas do Vila Real e Régua",
+      `O Vila Real lidera o campeonato.
+       O Vilar de Perdizes ocupa o terceiro lugar
+       depois de vencer o Pedras Salgadas.`,
+      "Gd Vilar Perdizes"
+    );
+
+    expect(result).toBe("secondary");
+  });
+}

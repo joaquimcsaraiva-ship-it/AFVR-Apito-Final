@@ -4,6 +4,7 @@ const mockFetchWebsite = jest.fn();
 const mockExtractCandidates = jest.fn();
 const mockExtractArticleBody = jest.fn();
 const mockIdentifyClubs = jest.fn();
+const mockClassifyRelevance = jest.fn();
 const mockSaveArticle = jest.fn();
 const mockAssociateClub = jest.fn();
 
@@ -18,7 +19,9 @@ jest.mock("../../src/services/regional-news-parser.service", () => ({
   extractRegionalArticleBody: (...args: unknown[]) =>
     mockExtractArticleBody(...args),
   identifyClubsInRegionalNews: (...args: unknown[]) =>
-    mockIdentifyClubs(...args)
+    mockIdentifyClubs(...args),
+  classifyRegionalClubRelevance: (...args: unknown[]) =>
+    mockClassifyRelevance(...args)
 }));
 
 jest.mock("../../src/repositories/regional-news.repository", () => ({
@@ -41,13 +44,14 @@ import {
 
 describe("regional-news-sync.service", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
 
     mockListSources.mockResolvedValue([]);
     mockFetchWebsite.mockResolvedValue("");
     mockExtractCandidates.mockReturnValue([]);
     mockExtractArticleBody.mockReturnValue("");
     mockIdentifyClubs.mockReturnValue([]);
+    mockClassifyRelevance.mockReturnValue("primary");
     mockSaveArticle.mockResolvedValue(1);
     mockAssociateClub.mockResolvedValue(undefined);
     mockListDistinctTeamNames.mockResolvedValue([]);
@@ -235,6 +239,7 @@ expect(mockAssociateClub).toHaveBeenCalledWith(
     mockIdentifyClubs
   .mockReturnValueOnce(["SC Vila Real"])
   .mockReturnValueOnce([]);
+mockClassifyRelevance.mockReturnValue("secondary");
     mockSaveArticle.mockResolvedValue(25);
 
     const result = await syncRegionalNews(["SC Vila Real"]);

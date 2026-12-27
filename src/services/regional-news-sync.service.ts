@@ -4,7 +4,8 @@ import { fetchWebsiteContent }
 import {
   extractRegionalNewsCandidates,
   extractRegionalArticleBody,
-  identifyClubsInRegionalNews
+  identifyClubsInRegionalNews,
+  classifyRegionalClubRelevance
 } from "./regional-news-parser.service";
 
 import {
@@ -66,16 +67,12 @@ const articleId = await saveRegionalNewsArticle(
 );
 
 articlesSaved++;
-
-const titleClubs = identifyClubsInRegionalNews(
-  article.title,
-  availableClubNames
-);
-
 for (const clubName of matchedClubs) {
-  const relevance = titleClubs.includes(clubName)
-    ? "primary"
-    : "secondary";
+const relevance = classifyRegionalClubRelevance(
+  article.title,
+  articleBody,
+  clubName
+);
 
   await associateRegionalNewsWithClub(
     articleId,
