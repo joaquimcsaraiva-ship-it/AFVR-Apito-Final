@@ -274,4 +274,42 @@ expect(mockQuery.mock.calls[0][1]).toEqual([
     expect(sources).toEqual([]);
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });
+  it("normaliza Vilar de Perdizes para o nome canónico", async () => {
+    mockQuery.mockResolvedValue({
+      rowCount: 1,
+      rows: []
+    });
+
+    await associateRegionalNewsWithClub(
+      25,
+      "Vilar de Perdizes",
+      "secondary"
+    );
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "INSERT INTO regional_news_clubs"
+      ),
+      [25, "Gd Vilar Perdizes", "secondary"]
+    );
+  });
+  it("normaliza Pedras Salgadas para o nome canónico", async () => {
+    mockQuery.mockResolvedValue({
+      rowCount: 1,
+      rows: []
+    });
+
+    await associateRegionalNewsWithClub(
+      25,
+      "Pedras Salgadas",
+      "secondary"
+    );
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "INSERT INTO regional_news_clubs"
+      ),
+      [25, "Juv. Pedras Salgadas Adrc", "secondary"]
+    );
+  });
 });

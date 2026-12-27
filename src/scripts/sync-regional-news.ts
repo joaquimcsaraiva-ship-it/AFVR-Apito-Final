@@ -20,6 +20,12 @@ import {
 import pool from "../config/database";
 
 const isDryRun = () => !process.argv.includes("--execute");
+const TEST_CLUB_NAMES = [
+  "SC Mesão Frio",
+  "SC Vila Real",
+  "Gd Vilar Perdizes",
+  "Juv. Pedras Salgadas Adrc"
+];
 
 export async function main(): Promise<void> {
   if (!isDryRun()) {
@@ -28,8 +34,12 @@ export async function main(): Promise<void> {
     const run = await startSyncRun("regional-news");
 
     try {
-      const result = await syncRegionalNews();
+      const useTestClubs =
+        process.argv.includes("--test-clubs");
 
+      const result = await syncRegionalNews(
+        useTestClubs ? TEST_CLUB_NAMES : undefined
+      );
       await finishSyncRun(
         run.id,
         "completed",

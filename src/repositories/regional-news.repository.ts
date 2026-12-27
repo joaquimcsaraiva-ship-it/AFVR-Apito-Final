@@ -171,7 +171,14 @@ export async function associateRegionalNewsWithClub(
   clubName: string,
   relevance: "primary" | "secondary" = "primary"
 ): Promise<void> {
-  const normalizedName = clubName.trim();
+  const clubAliases: Record<string, string> = {
+    "Vilar de Perdizes": "Gd Vilar Perdizes",
+    "Pedras Salgadas": "Juv. Pedras Salgadas Adrc"
+  };
+
+  const trimmedName = clubName.trim();
+  const normalizedName =
+    clubAliases[trimmedName] ?? trimmedName;
 
   if (!Number.isSafeInteger(articleId) || articleId <= 0) {
     throw new Error("Identificador de artigo inválido.");

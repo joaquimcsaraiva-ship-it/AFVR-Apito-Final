@@ -105,4 +105,40 @@ describe("sync-regional-news script", () => {
       "Já existe uma sincronização regional em curso."
     );
   });
+  it("executa sem lista de clubes quando test-clubs não é indicado", async () => {
+    process.argv = [...originalArgv, "--execute"];
+
+    mockSyncRegionalNews.mockResolvedValue({
+      sourcesProcessed: 1,
+      articlesSaved: 0,
+      associationsSaved: 0
+    });
+
+    await main();
+
+    expect(mockSyncRegionalNews)
+      .toHaveBeenCalledWith(undefined);
+  });
+  it("utiliza a lista controlada com --test-clubs", async () => {
+    process.argv = [
+      ...originalArgv,
+      "--execute",
+      "--test-clubs"
+    ];
+
+    mockSyncRegionalNews.mockResolvedValue({
+      sourcesProcessed: 1,
+      articlesSaved: 5,
+      associationsSaved: 8
+    });
+
+    await main();
+
+    expect(mockSyncRegionalNews).toHaveBeenCalledWith([
+      "SC Mesão Frio",
+      "SC Vila Real",
+      "Gd Vilar Perdizes",
+      "Juv. Pedras Salgadas Adrc"
+    ]);
+  });
 });
