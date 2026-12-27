@@ -7,11 +7,62 @@ import {
   identifyClubsInRegionalNews
 } from "../services/regional-news-parser.service";
 
-const DRY_RUN = true;
+import {
+  syncRegionalNews
+} from "../services/regional-news-sync.service";
 
-async function main(): Promise<void> {
-  if (!DRY_RUN) {
-    throw new Error("Execução real ainda não autorizada.");
+import {
+  startSyncRun,
+  finishSyncRun,
+  recordFinishedSyncRun
+} from "../repositories/sync-run-history.repository";
+
+import pool from "../config/database";
+
+const isDryRun = () => !process.argv.includes("--execute");
+
+export async function main(): Promise<void> {
+  if (!isDryRun()) {
+    console.log("REGIONAL_NEWS_SYNC_START");
+
+    const run = await startSyncRun("regional-news");
+
+    try {
+      const result = await syncRegionalNews();
+
+      await finishSyncRun(
+        run.id,
+        "completed",
+        0,
+        0,
+        0,
+        JSON.stringify(result)
+      );
+
+      console.log("REGIONAL_NEWS_SYNC_FINISH", result);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Erro desconhecido";
+
+      await finishSyncRun(
+        run.id,
+        message === "Já existe uma sincronização regional em curso."
+          ? "blocked"
+          : "failed",
+        0,
+        0,
+        message === "Já existe uma sincronização regional em curso."
+          ? 0
+          : 1,
+        message
+      );
+
+      throw error;
+    }
+
+    return;
   }
 
   console.log("REGIONAL_NEWS: modo de simulação ativo.");
@@ -60,7 +111,13 @@ console.log(
   );
 }
 }
-void main().catch((error) => {
-  console.error("REGIONAL_NEWS_SIMULATION_ERROR", error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  void main()
+    .catch((error) => {
+      console.error("REGIONAL_NEWS_SYNC_ERROR", error);
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      await pool.end();
+    });
+}
