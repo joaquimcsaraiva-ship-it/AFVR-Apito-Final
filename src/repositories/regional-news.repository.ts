@@ -15,7 +15,14 @@ export async function listRegionalNewsByClub(
   clubName: string,
   limit = 10
 ): Promise<RegionalNewsArticle[]> {
-  const normalizedName = clubName.trim();
+  const clubAliases: Record<string, string> = {
+    "Vilar de Perdizes": "Gd Vilar Perdizes",
+    "Pedras Salgadas": "Juv. Pedras Salgadas Adrc"
+  };
+
+  const trimmedName = clubName.trim();
+  const normalizedName =
+    clubAliases[trimmedName] ?? trimmedName;
 
   if (!normalizedName || normalizedName.length > 180) {
     return [];

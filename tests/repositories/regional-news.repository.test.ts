@@ -12,7 +12,8 @@ import {
   saveRegionalNewsSource,
   saveRegionalNewsArticle,
   associateRegionalNewsWithClub,
-  listActiveRegionalNewsSources
+  listActiveRegionalNewsSources,
+  listRegionalNewsByClub
 } from "../../src/repositories/regional-news.repository";
 
 describe("regional-news.repository", () => {
@@ -310,6 +311,34 @@ expect(mockQuery.mock.calls[0][1]).toEqual([
         "INSERT INTO regional_news_clubs"
       ),
       [25, "Juv. Pedras Salgadas Adrc", "secondary"]
+    );
+  });
+  it("consulta Pedras Salgadas pelo nome canónico", async () => {
+    mockQuery.mockResolvedValue({
+      rows: []
+    });
+
+    await listRegionalNewsByClub("Pedras Salgadas", 10);
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "FROM regional_news_articles"
+      ),
+      ["Juv. Pedras Salgadas Adrc", 10]
+    );
+  });
+  it("consulta Vilar de Perdizes pelo nome canónico", async () => {
+    mockQuery.mockResolvedValue({
+      rows: []
+    });
+
+    await listRegionalNewsByClub("Vilar de Perdizes", 10);
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "FROM regional_news_articles"
+      ),
+      ["Gd Vilar Perdizes", 10]
     );
   });
 });
