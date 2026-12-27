@@ -14,6 +14,7 @@
     "build": "tsc",
     "test": "jest",
     "sync:fpf:auto": "tsx src/scripts/sync-fpf-automatic.ts",
+    "sync:regional": "tsx src/scripts/sync-regional-news.ts --execute",
     "start": "node dist/src/server.js"
   },
   "dependencies": {
