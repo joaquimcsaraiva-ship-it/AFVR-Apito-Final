@@ -2897,4 +2897,100 @@ it("listDistinctTeamNames devolve nomes distintos das equipas", async () => {
   expect(sql).toContain("SELECT DISTINCT");
   expect(sql).toContain("home_team");
   expect(sql).toContain("away_team");
-});
+  });
+  it("preserva jogo oficial perante duplicado sintetico de outra data", async () => {
+    const scheduledId = 449;
+    const officialId = 109055;
+
+    mockQuery.mockResolvedValue({
+      rows: [],
+      rowCount: 0
+    });
+
+    mockClientQuery.mockImplementation(async (sql: string) => {
+      if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) {
+        return { rows: [], rowCount: 0 };
+      }
+
+      if (
+        sql.includes("FROM competitions") &&
+        sql.includes("fpf_competition_id")
+      ) {
+        return {
+          rows: [{
+            id: 6,
+            name: "Divisão de Honra SONORGAS",
+            fpf_competition_id: 29882
+          }],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("WHERE external_id = $1") &&
+        sql.includes("LIMIT 1") &&
+        sql.includes("FOR UPDATE")
+      ) {
+        return {
+          rows: [{
+            id: officialId,
+            status: "played",
+            home_score: 2,
+            away_score: 1
+          }],
+          rowCount: 1
+        };
+      }
+
+      return { rows: [], rowCount: 0 };
+    });
+
+    await repository.syncFpfResults(
+      236,
+      {
+        fpfCompetitionId: 29882,
+        seasonId: 106,
+        season: "2026/2027",
+        name: "Divisão de Honra SONORGAS",
+        sport: "football",
+        detailsUrl: "https://example.test/competition"
+      },
+      [{
+        fpfMatchId: 2586455,
+        phaseName: null,
+        groupName: null,
+        homeTeam: "Gd Vilar Perdizes",
+        awayTeam: "Juv. Pedras Salgadas Adrc",
+        playedAt: "2026-12-19T00:00:00.000Z",
+        venue: "Campo Lage",
+        homeScore: 2,
+        awayScore: 1,
+        status: "played"
+      }]
+    );
+
+    const destructiveOperations = mockClientQuery.mock.calls.filter(
+      ([sql, params]) =>
+        typeof sql === "string" &&
+        (
+          sql.includes("UPDATE matches") ||
+          sql.includes("DELETE FROM matches")
+        ) &&
+        params?.includes(scheduledId)
+    );
+
+    expect(destructiveOperations).toHaveLength(0);
+
+    const officialUpdate = mockClientQuery.mock.calls.find(
+      ([sql, params]) =>
+        typeof sql === "string" &&
+        sql.includes("UPDATE matches") &&
+        params?.[8] === officialId
+    );
+
+    expect(officialUpdate).toBeDefined();
+    expect(officialUpdate?.[1]?.[5]).toBe(2);
+    expect(officialUpdate?.[1]?.[6]).toBe(1);
+
+    expect(mockClientQuery).toHaveBeenCalledWith("COMMIT");
+  });
