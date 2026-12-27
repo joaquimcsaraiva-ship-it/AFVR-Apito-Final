@@ -381,4 +381,43 @@ expect(result.candidates[0]).toMatchObject({
 
     expect(result.candidates).toHaveLength(0);
   });
+  test("sinaliza jogo agendado duplicado de jogo realizado", () => {
+    const matches = [
+      {
+        id: 449,
+        competition_id: 6,
+        fpf_competition_id: 29882,
+        external_id: "fpf:2898528092",
+        home_team: "Gd Vilar Perdizes",
+        away_team: "Juv. Pedras Salgadas Adrc",
+        played_at: "2026-12-20T15:00:00.000Z",
+        status: "scheduled",
+        home_score: null,
+        away_score: null,
+        source: "fpf"
+      },
+      {
+        id: 109055,
+        competition_id: 6,
+        external_id: "fpf:2586455",
+        home_team: "Gd Vilar Perdizes",
+        away_team: "Juv. Pedras Salgadas Adrc",
+        played_at: "2026-12-19T00:00:00.000Z",
+        status: "played",
+        home_score: 2,
+        away_score: 1,
+        source: "fpf"
+      }
+    ];
+
+    const result = auditMatchReschedules(matches);
+
+    expect(result.candidates).toHaveLength(1);
+
+    expect(result.candidates[0]).toMatchObject({
+      competitionId: 6,
+      matchIds: [449, 109055],
+      status: "pending_review"
+    });
+  });
 });

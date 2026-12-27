@@ -1,6 +1,9 @@
+import { createHash } from "crypto";
+
 export interface RescheduleAuditMatch {
   id: number;
   competition_id: number;
+  fpf_competition_id?: number | null;
   external_id: string | null;
   home_team: string;
   away_team: string;
@@ -33,7 +36,38 @@ function normalizeTeam(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "");
 }
+function hasSyntheticFpfId(
+  match: RescheduleAuditMatch
+): boolean {
+  if (
+    !match.fpf_competition_id ||
+    !match.external_id ||
+    !match.external_id.startsWith("fpf:")
+  ) {
+    return false;
+  }
 
+  const stableKey = [
+    match.fpf_competition_id,
+    match.home_team,
+    match.away_team,
+    match.played_at
+  ]
+    .join("|")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  const syntheticId = Number.parseInt(
+    createHash("sha256")
+      .update(stableKey)
+      .digest("hex")
+      .slice(0, 8),
+    16
+  );
+
+  return match.external_id === `fpf:${syntheticId}`;
+}
 export function auditMatchReschedules(
   matches: RescheduleAuditMatch[]
 ): RescheduleAuditResult {
@@ -101,15 +135,29 @@ export function auditMatchReschedules(
       if (differenceDays > 7) {
      continue;
       }
+      const isScheduled = (match: RescheduleAuditMatch) =>
+        match.status === "scheduled" &&
+        match.home_score === null &&
+        match.away_score === null;
+
+      const isPlayed = (match: RescheduleAuditMatch) =>
+        match.status === "played" &&
+        match.home_score !== null &&
+        match.away_score !== null;
+
+      const validPair =
+        (isScheduled(first) && isScheduled(second)) ||
+        (isScheduled(first) &&
+          isPlayed(second) &&
+          hasSyntheticFpfId(first)) ||
+        (isPlayed(first) &&
+          isScheduled(second) &&
+          hasSyntheticFpfId(second));
+
       if (
         first.source !== "fpf" ||
         second.source !== "fpf" ||
-        first.status !== "scheduled" ||
-        second.status !== "scheduled" ||
-        first.home_score !== null ||
-        first.away_score !== null ||
-        second.home_score !== null ||
-        second.away_score !== null
+        !validPair
       ) {
         continue;
       }
