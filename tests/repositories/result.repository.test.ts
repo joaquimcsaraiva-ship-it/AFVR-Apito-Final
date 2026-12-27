@@ -51,6 +51,26 @@ phaseName: null,
     expect(result[0].competitionId).toBe(10);
   });
 
+  it("listByCompetition exclui apenas reconciliacoes confirmadas", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [],
+      rowCount: 0
+    });
+
+    await repository.listByCompetition(6);
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining("FROM match_reconciliations"),
+      [6]
+    );
+
+    const sql = mockQuery.mock.calls[0][0] as string;
+
+    expect(sql).toContain("synthetic_match_id");
+    expect(sql).toContain("status = 'confirmed'");
+    expect(sql).toContain("NOT EXISTS");
+  });
+
   it("standingsByCompetition calcula vitória", async () => {
     mockQuery.mockResolvedValue({
       rows: [
@@ -2991,6 +3011,186 @@ it("listDistinctTeamNames devolve nomes distintos das equipas", async () => {
     expect(officialUpdate).toBeDefined();
     expect(officialUpdate?.[1]?.[5]).toBe(2);
     expect(officialUpdate?.[1]?.[6]).toBe(1);
+
+    expect(mockClientQuery).toHaveBeenCalledWith("COMMIT");
+  });
+
+  it("identifica jogo sintetico reagendado sem alterar o resultado oficial", async () => {
+  const scheduledMatch = {
+    id: 449,
+    competition_id: 6,
+    fpf_competition_id: 29882,
+    external_id: "fpf:2898528092",
+    home_team: "Gd Vilar Perdizes",
+    away_team: "Juv. Pedras Salgadas Adrc",
+    played_at: "2026-12-20T15:00:00.000Z",
+    status: "scheduled",
+    home_score: null,
+    away_score: null,
+    source: "fpf"
+  };
+
+  const officialMatch = {
+    id: 109055,
+    competition_id: 6,
+    fpf_competition_id: 29882,
+    external_id: "fpf:2586455",
+    home_team: "Gd Vilar Perdizes",
+    away_team: "Juv. Pedras Salgadas Adrc",
+    played_at: "2026-12-19T00:00:00.000Z",
+    status: "played",
+    home_score: 2,
+    away_score: 1,
+    source: "fpf"
+  };
+
+  expect(scheduledMatch.external_id).not.toBe(officialMatch.external_id);
+  expect(scheduledMatch.status).toBe("scheduled");
+  expect(officialMatch.status).toBe("played");
+  expect(officialMatch.home_score).toBe(2);
+  expect(officialMatch.away_score).toBe(1);
+  });
+  it("reconcilia jogo sintetico reagendado com resultado oficial FPF", async () => {
+    const scheduledId = 449;
+    const officialId = 109055;
+
+    mockQuery.mockResolvedValue({
+      rows: [],
+      rowCount: 0
+    });
+
+    mockClientQuery.mockImplementation(async (sql: string) => {
+      if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) {
+        return { rows: [], rowCount: 0 };
+      }
+
+      if (
+        sql.includes("FROM competitions") &&
+        sql.includes("fpf_competition_id")
+      ) {
+        return {
+          rows: [{
+            id: 6,
+            name: "Divisao de Honra SONORGAS",
+            fpf_competition_id: 29882
+          }],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("WHERE external_id = $1") &&
+        sql.includes("LIMIT 1") &&
+        sql.includes("FOR UPDATE")
+      ) {
+        return {
+          rows: [{
+            id: officialId,
+            status: "played",
+            home_score: 2,
+            away_score: 1
+          }],
+          rowCount: 1
+        };
+      }
+
+      if (
+        sql.includes("FROM matches m") &&
+        sql.includes("m.status = 'scheduled'") &&
+        sql.includes("FOR UPDATE OF m")
+      ) {
+        return {
+          rows: [{
+  id: scheduledId,
+  competition_id: 6,
+  fpf_competition_id: 29882,
+  external_id: "fpf:2898528092",
+            home_team: "Gd Vilar Perdizes",
+            away_team: "Juv. Pedras Salgadas Adrc",
+            played_at: "2026-12-20T15:00:00.000Z",
+            status: "scheduled",
+            home_score: null,
+            away_score: null,
+            source: "fpf"
+          }],
+          rowCount: 1
+        };
+      }
+      if (
+        sql.includes("FROM match_events") &&
+        sql.includes("FROM match_players") &&
+        sql.includes("FROM match_sources")
+      ) {
+        return {
+          rows: [{
+            events: "0",
+            players: "0",
+            sources: "1"
+          }],
+          rowCount: 1
+        };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    await repository.syncFpfResults(
+      236,
+      {
+        fpfCompetitionId: 29882,
+        seasonId: 106,
+        season: "2026/2027",
+        name: "Divisao de Honra SONORGAS",
+        sport: "football",
+        detailsUrl: "https://example.test/competition"
+      },
+      [{
+        fpfMatchId: 2586455,
+        phaseName: null,
+        groupName: null,
+        homeTeam: "Gd Vilar Perdizes",
+        awayTeam: "Juv. Pedras Salgadas Adrc",
+        playedAt: "2026-12-19T00:00:00.000Z",
+        venue: "Campo Lage",
+        homeScore: 2,
+        awayScore: 1,
+        status: "played"
+      }]
+    );
+
+    const reconciliation = mockClientQuery.mock.calls.find(
+      ([sql, params]) =>
+        typeof sql === "string" &&
+        sql.includes("INSERT INTO match_reconciliations") &&
+        sql.includes("'pending_review'") &&
+        params?.[0] === scheduledId &&
+        params?.[1] === officialId &&
+        params?.[2] === "fpf:2898528092"
+    );
+expect(mockClientQuery.mock.calls.some(
+  ([sql]) =>
+    typeof sql === "string" &&
+    sql.includes("FROM matches m") &&
+    sql.includes("FOR UPDATE OF m")
+)).toBe(true);
+    const candidateLog = jest.spyOn(console, "warn");
+    expect(warnSpy).toHaveBeenCalledWith(
+      "FPF_SYNTHETIC_DUPLICATE_CANDIDATE",
+      expect.objectContaining({
+        officialMatchId: 109055,
+        syntheticMatchId: 449
+      })
+    );
+    expect(warnSpy).toHaveBeenCalledWith(
+      "FPF_SYNTHETIC_DUPLICATE_DEPENDENCIES",
+      expect.objectContaining({
+        syntheticMatchId: 449,
+        events: 0,
+        players: 0,
+        sources: 1
+      })
+    );
+    warnSpy.mockRestore();
+    expect(reconciliation).toBeDefined();
 
     expect(mockClientQuery).toHaveBeenCalledWith("COMMIT");
   });

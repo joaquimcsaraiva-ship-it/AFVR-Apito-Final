@@ -3,6 +3,7 @@ import { resolveMatch } from "../services/conflict-resolution.service";
 import { ResultSource } from "../types/result-source";
 import { SOURCE_PRIORITY } from "../services/source-priority.service";
 import { saveMatchSource } from "./match-source.repository";
+import { hasSyntheticFpfId } from "../services/match-reschedule-audit.service";
 
 import { createHash } from "node:crypto";
 
@@ -134,6 +135,12 @@ export async function listByCompetition(
         ON ms.match_id = m.id
        AND ms.source = m.official_source
       WHERE m.competition_id = $1
+        AND NOT EXISTS (
+          SELECT 1
+          FROM match_reconciliations mr
+          WHERE mr.synthetic_match_id = m.id
+            AND mr.status = 'confirmed'
+        )
       ORDER BY
         m.played_at NULLS LAST,
         m.played_at DESC,
@@ -927,6 +934,140 @@ AND NOT EXISTS (
 if (existingByExternalId.rowCount) {
   const existingFpfMatch =
     existingByExternalId.rows[0];
+  // Identificar jogos sinteticos agendados potencialmente duplicados.
+  // Esta fase e apenas de leitura: nao altera nem elimina registos.
+  if (
+    source === ResultSource.FPF &&
+    match.status === "played" &&
+    match.homeScore !== null &&
+    match.awayScore !== null &&
+    match.playedAt
+  ) {
+    const syntheticCandidates = await client.query<{
+      id: number;
+      competition_id: number;
+      external_id: string | null;
+      home_team: string;
+      away_team: string;
+      played_at: Date;
+      status: string;
+      home_score: number | null;
+      away_score: number | null;
+      source: string;
+      fpf_competition_id: number;
+    }>(
+      `
+        SELECT
+          m.id,
+          m.competition_id,
+          m.external_id,
+          m.home_team,
+          m.away_team,
+          m.played_at,
+          m.status,
+          m.home_score,
+          m.away_score,
+          m.source,
+          c.fpf_competition_id
+        FROM matches m
+        JOIN competitions c ON c.id = m.competition_id
+        WHERE m.competition_id = $1
+          AND m.id <> $2
+          AND m.source = 'fpf'
+          AND m.status = 'scheduled'
+          AND m.home_score IS NULL
+          AND m.away_score IS NULL
+          AND m.played_at BETWEEN
+              $3::timestamptz - INTERVAL '7 days'
+              AND
+              $3::timestamptz + INTERVAL '7 days'
+        FOR UPDATE OF m
+      `,
+      [
+        localCompetitionId,
+        existingFpfMatch.id,
+        match.playedAt
+      ]
+    );
+
+    const matchingCandidates = syntheticCandidates.rows.filter(
+      (candidate) =>
+        normalizeTeamName(candidate.home_team) ===
+          normalizeTeamName(match.homeTeam) &&
+        normalizeTeamName(candidate.away_team) ===
+          normalizeTeamName(match.awayTeam) &&
+        hasSyntheticFpfId({
+          ...candidate,
+          played_at: new Date(candidate.played_at).toISOString()
+        })
+    );
+
+    if (matchingCandidates.length === 1) {
+      const syntheticId = matchingCandidates[0]!.id;
+
+      const dependencies = await client.query<{
+        events: string;
+        players: string;
+        sources: string;
+      }>(
+        `
+          SELECT
+            (SELECT COUNT(*) FROM match_events WHERE match_id = $1) AS events,
+            (SELECT COUNT(*) FROM match_players WHERE match_id = $1) AS players,
+            (SELECT COUNT(*) FROM match_sources WHERE match_id = $1) AS sources
+        `,
+        [syntheticId]
+      );
+
+      const dependencyCounts = dependencies.rows[0];
+
+      console.warn("FPF_SYNTHETIC_DUPLICATE_DEPENDENCIES", {
+        syntheticMatchId: syntheticId,
+        events: Number(dependencyCounts?.events ?? 0),
+        players: Number(dependencyCounts?.players ?? 0),
+        sources: Number(dependencyCounts?.sources ?? 0)
+      });
+      console.warn("FPF_SYNTHETIC_DUPLICATE_CANDIDATE", {
+        officialMatchId: existingFpfMatch.id,
+        syntheticMatchId: matchingCandidates[0]!.id,
+        externalId
+      });
+      const eventsCount = Number(dependencyCounts?.events ?? 0);
+      const playersCount = Number(dependencyCounts?.players ?? 0);
+
+      if (
+        eventsCount === 0 &&
+        playersCount === 0 &&
+        existingFpfMatch.status === "played" &&
+        existingFpfMatch.home_score !== null &&
+        existingFpfMatch.away_score !== null
+      ) {
+        await client.query(
+          `
+            INSERT INTO match_reconciliations (
+              synthetic_match_id,
+              official_match_id,
+              synthetic_external_id,
+              reason,
+              status
+            )
+            VALUES ($1, $2, $3, 'fpf_reschedule', 'pending_review')
+            ON CONFLICT (synthetic_match_id) DO NOTHING
+          `,
+          [
+            syntheticId,
+            existingFpfMatch.id,
+            matchingCandidates[0]!.external_id
+          ]
+        );
+
+        console.warn("FPF_RECONCILIATION_PENDING_REVIEW", {
+          syntheticMatchId: syntheticId,
+          officialMatchId: existingFpfMatch.id
+        });
+      }
+    }
+  }
 
   const preservePlayedResult =
     existingFpfMatch.status === "played" &&

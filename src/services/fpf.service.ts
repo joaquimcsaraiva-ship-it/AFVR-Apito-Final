@@ -812,12 +812,59 @@ export async function fetchFpfMatchesForCompetition(
     );
   const normalizeTeam = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
   for (const match of staticMatches) {
+    const officialCandidates = [...byFpfId.values()].filter((existing) => {
+      if (
+        existing.status !== "played" ||
+        existing.homeScore === null ||
+        existing.awayScore === null ||
+        !existing.playedAt ||
+        !match.playedAt
+      ) {
+        return false;
+      }
+
+      if (
+        normalizeTeam(existing.homeTeam) !== normalizeTeam(match.homeTeam) ||
+        normalizeTeam(existing.awayTeam) !== normalizeTeam(match.awayTeam)
+      ) {
+        return false;
+      }
+
+      if (
+        existing.phaseName &&
+        match.phaseName &&
+        normalizeTeam(existing.phaseName) !== normalizeTeam(match.phaseName)
+      ) {
+        return false;
+      }
+
+      if (
+        existing.groupName &&
+        match.groupName &&
+        normalizeTeam(existing.groupName) !== normalizeTeam(match.groupName)
+      ) {
+        return false;
+      }
+
+      const differenceDays = Math.abs(
+        new Date(existing.playedAt).getTime() -
+        new Date(match.playedAt).getTime()
+      ) / (1000 * 60 * 60 * 24);
+
+      return differenceDays <= 7;
+    });
+
     const alreadyParsed = [...byFpfId.values()].some((existing) =>
       normalizeTeam(existing.homeTeam) === normalizeTeam(match.homeTeam) &&
       normalizeTeam(existing.awayTeam) === normalizeTeam(match.awayTeam) &&
       existing.playedAt?.slice(0, 10) === match.playedAt?.slice(0, 10)
     );
-    if (!alreadyParsed) byFpfId.set(match.fpfMatchId, match);
+
+    if (alreadyParsed || officialCandidates.length === 1) {
+      continue;
+    }
+
+    byFpfId.set(match.fpfMatchId, match);
   }
   const matches = [...byFpfId.values()];
   if (!matches.length) {

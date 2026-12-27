@@ -36,7 +36,7 @@ function normalizeTeam(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "");
 }
-function hasSyntheticFpfId(
+export function hasSyntheticFpfId(
   match: RescheduleAuditMatch
 ): boolean {
   if (

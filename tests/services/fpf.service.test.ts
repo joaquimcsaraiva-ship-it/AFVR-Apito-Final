@@ -630,3 +630,116 @@ describe("FPF - validacao de identificadores", () => {
     }
   });
 });
+describe("FPF - reconciliacao de reagendamentos", () => {
+  it("prefere jogo oficial a agendamento sintetico de outra data", async () => {
+    const html = `
+      <div>
+        <a href="/Match/GetMatchInformation?matchId=2586455">
+          <span class="home">Gd Vilar Perdizes</span>
+          <span class="date">19 DEZ</span>
+          <span class="away">Juv. Pedras Salgadas Adrc</span>
+          <span class="score">2 - 1</span>
+        </a>
+
+        <article>
+          <span>Gd Vilar Perdizes</span>
+          <span>20 DEZ</span>
+          <time>15:00</time>
+          <span>Juv. Pedras Salgadas Adrc</span>
+          <span>Campo Lage</span>
+        </article>
+      </div>
+    `;
+
+    const fetchSpy = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () => html
+      } as Response);
+
+    try {
+      const result = await fetchFpfMatchesForCompetition({
+        ...competition,
+        fpfCompetitionId: 29882
+      });
+
+      const matches = result.matches.filter(
+        (match) =>
+          match.homeTeam === "Gd Vilar Perdizes" &&
+          match.awayTeam === "Juv. Pedras Salgadas Adrc"
+      );
+
+      expect(matches).toHaveLength(1);
+      expect(matches[0]?.fpfMatchId).toBe(2586455);
+      expect(matches[0]?.status).toBe("played");
+      expect(matches[0]?.homeScore).toBe(2);
+      expect(matches[0]?.awayScore).toBe(1);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+});
+describe("FPF - protecao contra reconciliacao ambigua", () => {
+  it("preserva jogo sintetico quando existem dois jogos oficiais proximos", async () => {
+    const html = `
+      <div>
+        <a href="/Match/GetMatchInformation?matchId=2586455">
+          <span class="home">Gd Vilar Perdizes</span>
+          <span class="date">19 DEZ</span>
+          <span class="away">Juv. Pedras Salgadas Adrc</span>
+          <span class="score">2 - 1</span>
+        </a>
+
+        <a href="/Match/GetMatchInformation?matchId=2586456">
+          <span class="home">Gd Vilar Perdizes</span>
+          <span class="date">22 DEZ</span>
+          <span class="away">Juv. Pedras Salgadas Adrc</span>
+          <span class="score">1 - 0</span>
+        </a>
+
+        <article>
+          <span>Gd Vilar Perdizes</span>
+          <span>20 DEZ</span>
+          <time>15:00</time>
+          <span>Juv. Pedras Salgadas Adrc</span>
+          <span>Campo Lage</span>
+        </article>
+      </div>
+    `;
+
+    const fetchSpy = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () => html
+      } as Response);
+
+    try {
+      const result = await fetchFpfMatchesForCompetition({
+        ...competition,
+        fpfCompetitionId: 29882
+      });
+
+      const matches = result.matches.filter(
+        (match) =>
+          match.homeTeam === "Gd Vilar Perdizes" &&
+          match.awayTeam === "Juv. Pedras Salgadas Adrc"
+      );
+
+      expect(matches).toHaveLength(3);
+
+      expect(matches.map((match) => match.fpfMatchId)).toEqual(
+        expect.arrayContaining([
+          2586455,
+          2586456,
+          2898528092
+        ])
+      );
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+});
