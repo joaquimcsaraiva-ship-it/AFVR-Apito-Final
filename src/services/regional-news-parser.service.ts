@@ -211,15 +211,4 @@ if (
   return "primary";
 }
   return "secondary";
-  it("classifica como secundário um clube apenas mencionado", () => {
-    const result = classifyRegionalClubRelevance(
-      "Goleadas do Vila Real e Régua",
-      `O Vila Real lidera o campeonato.
-       O Vilar de Perdizes ocupa o terceiro lugar
-       depois de vencer o Pedras Salgadas.`,
-      "Gd Vilar Perdizes"
-    );
-
-    expect(result).toBe("secondary");
-  });
 }
