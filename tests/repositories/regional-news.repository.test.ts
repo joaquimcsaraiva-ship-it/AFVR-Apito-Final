@@ -1,3 +1,4 @@
+
 const mockQuery = jest.fn();
 
 jest.mock("../../src/config/database", () => ({
@@ -202,27 +203,31 @@ describe("regional-news.repository", () => {
       expect.stringContaining(
         "INSERT INTO regional_news_clubs"
       ),
-      [25, "Clube Teste"]
+      [25, "Clube Teste", "primary"]
     );
   });
-  it("ignora associações duplicadas", async () => {
+  it("atualiza a relevância de associações existentes", async () => {
     mockQuery.mockResolvedValue({
       rowCount: 0,
       rows: []
     });
 
-    await associateRegionalNewsWithClub(
-      25,
-      "Clube Teste"
-    );
+await associateRegionalNewsWithClub(
+  25,
+  "Clube Teste",
+  "secondary"
+);
 
-    expect(mockQuery.mock.calls[0][0]).toContain(
-      "ON CONFLICT (article_id, club_name)"
-    );
+expect(mockQuery.mock.calls[0][0]).toContain(
+  "DO UPDATE SET"
+);
 
-    expect(mockQuery.mock.calls[0][0]).toContain(
-      "DO NOTHING"
-    );
+expect(mockQuery.mock.calls[0][1]).toEqual([
+  25,
+  "Clube Teste",
+  "secondary"
+]);
+
   });
   it("lista fontes regionais ativas", async () => {
     mockQuery.mockResolvedValue({

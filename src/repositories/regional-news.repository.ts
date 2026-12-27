@@ -161,7 +161,8 @@ export async function saveRegionalNewsArticle(
 
 export async function associateRegionalNewsWithClub(
   articleId: number,
-  clubName: string
+  clubName: string,
+  relevance: "primary" | "secondary" = "primary"
 ): Promise<void> {
   const normalizedName = clubName.trim();
 
@@ -175,15 +176,17 @@ export async function associateRegionalNewsWithClub(
 
   await pool.query(
     `
-      INSERT INTO regional_news_clubs (
-        article_id,
-        club_name
-      )
-      VALUES ($1, $2)
-      ON CONFLICT (article_id, club_name)
-      DO NOTHING
+INSERT INTO regional_news_clubs (
+  article_id,
+  club_name,
+  relevance
+)
+VALUES ($1, $2, $3)
+ON CONFLICT (article_id, club_name)
+DO UPDATE SET
+  relevance = EXCLUDED.relevance
     `,
-    [articleId, normalizedName]
+    [articleId, normalizedName, relevance]
   );
 }
 

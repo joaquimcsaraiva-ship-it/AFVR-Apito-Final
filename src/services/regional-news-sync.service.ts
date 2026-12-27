@@ -67,10 +67,20 @@ const articleId = await saveRegionalNewsArticle(
 
 articlesSaved++;
 
+const titleClubs = identifyClubsInRegionalNews(
+  article.title,
+  availableClubNames
+);
+
 for (const clubName of matchedClubs) {
+  const relevance = titleClubs.includes(clubName)
+    ? "primary"
+    : "secondary";
+
   await associateRegionalNewsWithClub(
     articleId,
-    clubName
+    clubName,
+    relevance
   );
 
   associationsSaved++;

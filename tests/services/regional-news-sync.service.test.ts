@@ -104,10 +104,11 @@ describe("regional-news-sync.service", () => {
       new Date("2026-01-03")
     );
 
-    expect(mockAssociateClub).toHaveBeenCalledWith(
-      25,
-      "GD Chaves"
-    );
+expect(mockAssociateClub).toHaveBeenCalledWith(
+  25,
+  "GD Chaves",
+  "primary"
+);
 
     expect(result).toEqual({
       sourcesProcessed: 1,
@@ -231,7 +232,9 @@ describe("regional-news-sync.service", () => {
       "O SC Vila Real venceu o encontro por três golos."
     );
 
-    mockIdentifyClubs.mockReturnValue(["SC Vila Real"]);
+    mockIdentifyClubs
+  .mockReturnValueOnce(["SC Vila Real"])
+  .mockReturnValueOnce([]);
     mockSaveArticle.mockResolvedValue(25);
 
     const result = await syncRegionalNews(["SC Vila Real"]);
@@ -243,10 +246,11 @@ describe("regional-news-sync.service", () => {
       ["SC Vila Real"]
     );
 
-    expect(mockAssociateClub).toHaveBeenCalledWith(
-      25,
-      "SC Vila Real"
-    );
+expect(mockAssociateClub).toHaveBeenCalledWith(
+  25,
+  "SC Vila Real",
+  "secondary"
+);
 
     expect(result).toEqual({
       sourcesProcessed: 1,

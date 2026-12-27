@@ -34,7 +34,9 @@ const clubNames = [
   "SC Vila Real",
   "CDC Montalegre",
   "FC Santa Marta",
-  "Abambres SC"
+  "Abambres SC",
+  "Gd Vilar Perdizes",
+  "Juv. Pedras Salgadas Adrc"
 ];
 for (const article of articles.slice(0, 10)) {
   const articleHtml = await fetchWebsiteContent(
