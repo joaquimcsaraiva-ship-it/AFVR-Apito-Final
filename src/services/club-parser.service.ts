@@ -42,7 +42,19 @@ export function extractMatchCandidates(
       ) {
         return;
       }
+      if (baseUrl) {
+        const base = new URL(baseUrl);
 
+        const normalizeHost = (host: string) =>
+          host.toLowerCase().replace(/^www\./, "");
+
+        if (
+          normalizeHost(parsed.hostname) !==
+          normalizeHost(base.hostname)
+        ) {
+          return;
+        }
+      }
       url = parsed.href;
     } catch {
       return;

@@ -101,5 +101,29 @@ describe("club-parser.service", () => {
 
     expect(result).toHaveLength(0);
   });
+  it("rejeita noticias de outro clube", () => {
+    const html = `
+      <h3>
+        <a href="https://gdchaves.pt/noticia-gd-chaves">
+          GD Chaves anuncia novidades para a equipa
+        </a>
+      </h3>
+      <h3>
+        <a href="https://scvila.pt/noticia-sc-vila-real">
+          SC Vila Real anuncia novidades para a equipa
+        </a>
+      </h3>
+    `;
+
+    const result = extractMatchCandidates(
+      html,
+      "https://scvila.pt"
+    );
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.url).toBe(
+      "https://scvila.pt/noticia-sc-vila-real"
+    );
+  });
 
 });
