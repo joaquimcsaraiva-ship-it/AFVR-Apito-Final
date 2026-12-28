@@ -188,8 +188,14 @@ export async function searchMatches(
   const result = await pool.query(
     `
     SELECT ${matchColumns}
-    FROM matches
-    ORDER BY played_at DESC
+    FROM matches m
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM match_reconciliations mr
+      WHERE mr.synthetic_match_id = m.id
+        AND mr.status = 'confirmed'
+    )
+    ORDER BY m.played_at DESC
     LIMIT 5000
     `
   );

@@ -182,6 +182,21 @@ phaseName: null,
       "Ade Geração Talentos"
     );
   });
+  it("searchMatches exclui reconciliacoes confirmadas", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [],
+      rowCount: 0
+    });
+
+    await repository.searchMatches("Diogo Cao");
+
+    const sql = mockQuery.mock.calls[0][0] as string;
+
+    expect(sql).toContain("match_reconciliations");
+    expect(sql).toContain("synthetic_match_id");
+    expect(sql).toContain("status = 'confirmed'");
+    expect(sql).toContain("NOT EXISTS");
+  });
 });
 
   it("remove agendamento FPF antigo ao reconciliar resultado manual com oficial", async () => {
