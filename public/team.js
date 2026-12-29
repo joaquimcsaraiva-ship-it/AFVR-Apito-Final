@@ -194,6 +194,16 @@ if (clubLogo) {
 async function loadTeamNews() {
   if (!teamRegionalNews) return;
 
+  const showMessage = (message) => {
+    teamRegionalNews.replaceChildren();
+
+    const paragraph = document.createElement("p");
+    paragraph.className = "team-news-empty";
+    paragraph.textContent = message;
+
+    teamRegionalNews.appendChild(paragraph);
+  };
+
   try {
     const response = await fetch(
       `/api/club-news?clubName=${encodeURIComponent(teamName)}`
@@ -208,41 +218,116 @@ async function loadTeamNews() {
       ? data.articles
       : [];
 
+    const validArticles = articles.filter(article => {
+      try {
+        const url = new URL(article.articleUrl);
+
+        return ["http:", "https:"].includes(url.protocol);
+      } catch {
+        return false;
+      }
+    });
+
     teamRegionalNews.replaceChildren();
 
-    if (articles.length === 0) {
-      teamRegionalNews.textContent =
-        "Ainda não existem notícias disponíveis para este clube.";
+    if (!validArticles.length) {
+      showMessage(
+        "Ainda não existem notícias disponíveis para este clube."
+      );
       return;
     }
 
-    for (const article of articles) {
-      const link = document.createElement("a");
-      const url = new URL(article.articleUrl, window.location.origin);
+    const list = document.createElement("div");
+    list.className = "team-news-list";
 
-      if (!["http:", "https:"].includes(url.protocol)) {
-        continue;
+    validArticles.forEach((article, index) => {
+      const item = document.createElement("article");
+      item.className = "team-news-item";
+
+      if (index > 0) {
+        item.hidden = true;
       }
 
-      link.href = url.href;
+      const link = document.createElement("a");
+      link.className = "team-news-link";
+      link.href = article.articleUrl;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.textContent = article.title || "Consultar notícia";
 
-      const item = document.createElement("p");
       item.appendChild(link);
-      teamRegionalNews.appendChild(item);
+
+      const metadata = [];
+
+      if (article.sourceName) {
+        metadata.push(article.sourceName);
+      }
+
+      if (article.publishedAt) {
+        const date = new Date(article.publishedAt);
+
+        if (!Number.isNaN(date.getTime())) {
+          metadata.push(
+            date.toLocaleDateString("pt-PT")
+          );
+        }
+      }
+
+      if (metadata.length) {
+        const meta = document.createElement("p");
+        meta.className = "team-news-meta";
+        meta.textContent = metadata.join(" · ");
+        item.appendChild(meta);
+      }
+
+      if (article.summary) {
+        const summary = document.createElement("p");
+        summary.className = "team-news-summary";
+        summary.textContent = article.summary;
+        item.appendChild(summary);
+      }
+
+      list.appendChild(item);
+    });
+
+    teamRegionalNews.appendChild(list);
+
+    if (validArticles.length > 1) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button button-quiet";
+      button.textContent = "Ver todas as notícias";
+      button.setAttribute("aria-expanded", "false");
+
+      let expanded = false;
+
+      button.addEventListener("click", () => {
+        expanded = !expanded;
+
+        list.querySelectorAll(".team-news-item")
+          .forEach((item, index) => {
+            item.hidden = index > 0 && !expanded;
+          });
+
+        button.textContent = expanded
+          ? "Mostrar menos"
+          : "Ver todas as notícias";
+
+        button.setAttribute(
+          "aria-expanded",
+          String(expanded)
+        );
+      });
+
+      teamRegionalNews.appendChild(button);
     }
 
-    if (!teamRegionalNews.hasChildNodes()) {
-      teamRegionalNews.textContent =
-        "Ainda não existem notícias disponíveis para este clube.";
-    }
   } catch (error) {
     console.error("TEAM_NEWS_ERROR", error);
 
-    teamRegionalNews.textContent =
-      "Não foi possível carregar as notícias.";
+    showMessage(
+      "Não foi possível carregar as notícias."
+    );
   }
 }
   void loadTeamNews();
@@ -724,7 +809,44 @@ teamStandings.innerHTML =
           para esta equipa.
         </p>
       `;
+// Classificações compactas com expansão
+if (!isNonCompetitiveContext && teamStandingRows.length > 1) {
+  const cards = Array.from(
+    teamStandings.querySelectorAll(".team-standing-card")
+  );
 
+  let showingAll = false;
+
+  cards.slice(1).forEach(card => {
+    card.hidden = true;
+  });
+
+  const toggleButton = document.createElement("button");
+
+  toggleButton.type = "button";
+  toggleButton.className = "button button-quiet";
+  toggleButton.textContent = "Ver todas as classificações";
+  toggleButton.setAttribute("aria-expanded", "false");
+
+  toggleButton.addEventListener("click", () => {
+    showingAll = !showingAll;
+
+    cards.slice(1).forEach(card => {
+      card.hidden = !showingAll;
+    });
+
+    toggleButton.textContent = showingAll
+      ? "Mostrar menos"
+      : "Ver todas as classificações";
+
+    toggleButton.setAttribute(
+      "aria-expanded",
+      String(showingAll)
+    );
+  });
+
+  teamStandings.appendChild(toggleButton);
+}
 const getCompetitionGroup = competition => {
   const standing =
     teamStandingRows.find(row =>
@@ -962,7 +1084,7 @@ const playedMatches = filteredMatches
       playedMatches.slice(0, 5);
 
     const nextFive =
-      upcoming.slice(0, 5);
+  upcoming.slice(0, 1);
 
     let wins = 0;
     let draws = 0;
@@ -1304,9 +1426,11 @@ const renderRecentResults = (items) => {
             getMatchCompetition(match);
 
           return `
-            <article
-              class="team-match ${outcome.className}"
-            >
+<a
+  class="team-match team-match-clickable ${outcome.className}"
+  href="/match?id=${encodeURIComponent(match.id)}"
+  aria-label="Abrir ficha do jogo"
+>
               ${
                 competition
                   ? `
@@ -1345,7 +1469,7 @@ const renderRecentResults = (items) => {
                     .toLocaleDateString("pt-PT")}
                 </span>
               </small>
-            </article>
+            </a>
           `;
         }).join("")
       : `
@@ -1436,7 +1560,7 @@ const renderUpcomingMatches = (items) => {
             );
 
           return `
-            <article class="team-match team-upcoming-match">
+<article class="team-match team-upcoming-match">
               <div class="team-match-meta">
                 <span class="team-match-side">
                   ${side}
@@ -1492,7 +1616,7 @@ const renderUpcomingMatches = (items) => {
 
 renderUpcomingMatches(nextFive);
 
-if (upcoming.length > 5) {
+if (upcoming.length > 1) {
   const toggleUpcomingMatches =
     document.createElement("button");
 

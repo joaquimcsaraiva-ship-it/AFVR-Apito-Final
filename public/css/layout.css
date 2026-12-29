@@ -1237,4 +1237,784 @@ tbody tr:hover {
   .match-events-groups {
     grid-template-columns: 1fr;
   }
-}	
+}
+/* =========================================
+   AFVR APITO FINAL - REDESIGN
+   Navegação da página dos clubes
+   ========================================= */
+
+.team-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 24px;
+  scrollbar-width: none;
+}
+
+.team-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.team-tab {
+  flex: 0 0 auto;
+  padding: 16px 18px;
+  color: #64748b;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.team-tab:hover {
+  color: #1e3a5f;
+}
+
+.team-tab.active {
+  color: #0f172a;
+  border-bottom-color: #1e3a5f;
+}
+
+.team-tab:focus-visible {
+  outline: 2px solid #1e3a5f;
+  outline-offset: -2px;
+}
+
+@media (max-width: 600px) {
+  .team-tabs {
+    gap: 0;
+    margin-bottom: 16px;
+  }
+
+  .team-tab {
+    padding: 14px 16px;
+    font-size: 14px;
+  }
+}
+/* =========================================
+   AFVR REDESIGN - CABEÇALHO DOS CLUBES
+   ========================================= */
+
+.team-page .team-header {
+  padding: 24px 28px;
+  margin-bottom: 18px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #071a33, #1e3a5f);
+}
+
+.team-page .team-header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.team-page .team-header h1 {
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+
+.team-page .team-club-logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.team-page .team-back-link {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: #cbd5e1;
+}
+
+.team-page .team-favorite-button {
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
+
+.team-page .team-favorite-button.is-favorite {
+  background: #facc15;
+  border-color: #facc15;
+  color: #713f12;
+}
+
+@media (max-width: 680px) {
+  .team-page .team-header {
+    padding: 20px;
+  }
+
+  .team-page .team-header-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .team-page .team-club-logo {
+    width: 52px;
+    height: 52px;
+  }
+
+  .team-page .team-favorite-button {
+    width: auto;
+    max-width: 100%;
+  }
+}
+/* =========================================
+   AFVR REDESIGN - SELETOR DE ESCALÃO
+   ========================================= */
+
+.team-page .team-age-group-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.team-page .team-age-group-filter label {
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.team-page #teamAgeGroup {
+  min-width: 180px;
+  max-width: 100%;
+  padding: 10px 36px 10px 14px;
+  color: #ffffff;
+  background-color: #29466b;
+  border: 1px solid #56708e;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.team-page #teamAgeGroup option {
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.team-page #teamAgeGroup:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 3px;
+}
+
+@media (max-width: 680px) {
+  .team-page .team-age-group-filter {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .team-page #teamAgeGroup {
+    min-width: 0;
+    width: 100%;
+  }
+}
+/* =========================================
+   AFVR REDESIGN - CARTÕES DOS CLUBES
+   ========================================= */
+
+.team-page .panel {
+  padding: 24px;
+  margin-bottom: 18px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 22px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.team-page .panel h2 {
+  margin: 0 0 20px;
+  color: #0f172a;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.team-page .team-context {
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.team-page .team-context-item {
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+}
+
+.team-page .team-context-item strong {
+  font-size: 17px;
+  color: #0f172a;
+}
+
+.team-page .team-context-item span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+@media (max-width: 680px) {
+  .team-page {
+    padding: 14px;
+  }
+
+  .team-page .panel {
+    padding: 18px;
+    margin-bottom: 14px;
+    border-radius: 18px;
+  }
+
+  .team-page .panel h2 {
+    font-size: 19px;
+    margin-bottom: 16px;
+  }
+
+  .team-page .team-context {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .team-page .team-context-item {
+    padding: 14px;
+  }
+}
+/* =========================================
+   AFVR REDESIGN - NAVEGAÇÃO INFERIOR
+   ========================================= */
+
+.afvr-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .afvr-bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+
+    min-height: 68px;
+    padding: 8px 6px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+
+    background: #071a33;
+    border-top: 1px solid #29466b;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15);
+  }
+
+  .afvr-bottom-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+
+    flex: 1;
+    min-width: 0;
+    padding: 6px 2px;
+
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 22px;
+  }
+
+  .afvr-bottom-item small {
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .afvr-bottom-item:hover,
+  .afvr-bottom-item:focus-visible {
+    color: #93c5fd;
+  }
+
+  .afvr-bottom-item.active {
+    color: #93c5fd;
+  }
+
+  .team-page {
+    padding-bottom: 100px;
+  }
+}
+/* AFVR - Separadores horizontais móveis */
+
+@media (max-width: 768px) {
+  .team-page .team-tabs {
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 0;
+    padding: 0;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .team-page .team-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .team-page .team-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 14px 18px;
+    font-size: 14px;
+    scroll-snap-align: start;
+  }
+}
+/* AFVR - Alinhamento dos cartões Casa e Fora */
+
+.team-page .team-home-away {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.team-page .team-home-away-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  align-self: stretch;
+}
+
+@media (max-width: 680px) {
+  .team-page .team-home-away {
+    grid-template-columns: 1fr;
+  }
+}
+/* Correção do alinhamento das estatísticas */
+
+.team-page .team-goal-averages {
+  grid-column: 1 / -1;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* AFVR - Evitar título duplicado na Forma recente */
+
+.team-page .panel:has(> #teamForm) .team-form-label {
+  display: none;
+}
+
+.team-page .panel:has(> #teamForm) .team-form {
+  margin-top: 0;
+}
+/* =========================================
+   AFVR REDESIGN - PRÓXIMOS JOGOS COMPACTOS
+   ========================================= */
+
+.team-page .team-upcoming-match {
+  padding: 10px 14px;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+}
+
+.team-page .team-upcoming-match .team-match-meta {
+  margin-bottom: 0;
+  gap: 6px;
+}
+
+.team-page .team-upcoming-match .team-match-competition {
+  font-size: 11px;
+}
+
+.team-page .team-upcoming-match .team-match-details {
+  gap: 4px 10px;
+  font-size: 12px;
+}
+
+.team-page .team-upcoming-match .team-score {
+  min-width: 36px;
+  font-size: 14px;
+}
+
+@media (max-width: 680px) {
+  .team-page .team-upcoming-match {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .team-page .team-upcoming-match .team-match-competition {
+    white-space: normal;
+    line-height: 1.3;
+  }
+
+  .team-page .team-upcoming-match .team-match-details {
+    font-size: 11px;
+  }
+}
+/* =========================================
+   AFVR - CARTÕES DE JOGOS CLICÁVEIS
+   ========================================= */
+
+.team-page .team-match-clickable {
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.team-page .team-match-clickable:hover {
+  background: #f8fafc;
+  border-color: #93c5fd;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.team-page .team-match-clickable:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.team-page .team-match-clickable:active {
+  background: #eff6ff;
+}
+/* AFVR - Remover sublinhado dos resultados clicáveis */
+
+.team-page a.team-match-clickable,
+.team-page a.team-match-clickable:link,
+.team-page a.team-match-clickable:visited,
+.team-page a.team-match-clickable:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.team-page a.team-match-clickable * {
+  text-decoration: none;
+}
+
+.team-page a.team-match-clickable strong,
+.team-page a.team-match-clickable .team-score,
+.team-page a.team-match-clickable .team-match-competition {
+  color: #0f172a;
+}
+/* =========================================
+   AFVR - GRELHA RESPONSIVA DOS CLUBES
+   ========================================= */
+
+.team-page .team-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+
+.team-page .team-overview-grid > .panel {
+  min-width: 0;
+  margin-bottom: 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .team-page .team-overview-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+/* AFVR - Cartões da visão geral com altura independente */
+
+.team-page .team-overview-grid {
+  align-items: start;
+}
+
+.team-page .team-overview-grid > .panel {
+  height: auto;
+  align-self: start;
+}
+/* =========================================
+   AFVR - NAVEGAÇÃO FIXA DOS CLUBES
+   ========================================= */
+
+.team-page .team-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+}
+
+@media (max-width: 768px) {
+  .team-page .team-tabs {
+    top: 0;
+  }
+}
+/* AFVR - Altura uniforme dos cartões no computador */
+
+@media (min-width: 769px) {
+  .team-page .team-overview-grid {
+    align-items: stretch;
+  }
+
+  .team-page .team-overview-grid > .panel {
+    height: 100%;
+    align-self: stretch;
+  }
+}
+
+@media (max-width: 768px) {
+  .team-page .team-overview-grid {
+    align-items: start;
+  }
+
+  .team-page .team-overview-grid > .panel {
+    height: auto;
+    align-self: start;
+  }
+}
+/* =========================================
+   AFVR - CORREÇÃO DO CABEÇALHO MÓVEL
+   ========================================= */
+
+@media (max-width: 768px) {
+  .team-page {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .team-page .team-header {
+    width: 100%;
+    max-width: 100%;
+    padding: 18px;
+    box-sizing: border-box;
+    border-radius: 18px;
+  }
+
+  .team-page .team-header-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .team-page .team-header h1 {
+    font-size: 26px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .team-page .team-club-logo {
+    width: 52px;
+    height: 52px;
+    max-width: 52px;
+    object-fit: contain;
+  }
+
+  .team-page .team-back-link {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+
+  .team-page .team-favorite-button {
+    max-width: 100%;
+    font-size: 13px;
+  }
+}
+/* =========================================
+   AFVR - CLASSIFICAÇÃO COMPACTA
+   ========================================= */
+
+.team-page .team-standing-card {
+  padding: 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+}
+
+.team-page .team-standing-head {
+  align-items: center;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+
+.team-page .team-standing-head strong {
+  font-size: 15px;
+}
+
+.team-page .team-position {
+  min-width: 48px;
+  padding: 7px 10px;
+  font-size: 15px;
+}
+
+.team-page .team-standing-stats {
+  gap: 6px;
+}
+
+.team-page .team-standing-stats > div {
+  padding: 8px 6px;
+}
+
+.team-page .team-standing-stats strong {
+  font-size: 15px;
+}
+
+.team-page .team-standing-stats span {
+  font-size: 10px;
+}
+
+@media (max-width: 680px) {
+  .team-page .team-standing-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .team-page .team-standing-card {
+    padding: 12px;
+  }
+}
+/* =========================================
+   AFVR - ESTATÍSTICAS COMPACTAS
+   ========================================= */
+
+.team-page #teamStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.team-page #teamStats .team-stat {
+  min-width: 0;
+  padding: 14px 12px;
+  text-align: center;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.team-page #teamStats .team-stat strong {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.team-page #teamStats .team-stat span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Destacar os indicadores principais */
+
+.team-page #teamStats .team-stat:nth-child(5) {
+  order: -3;
+}
+
+.team-page #teamStats .team-stat:nth-child(6) {
+  order: -2;
+}
+
+.team-page #teamStats .team-stat:nth-child(1) {
+  order: -1;
+}
+
+/* Adaptação ao telemóvel */
+
+@media (max-width: 480px) {
+  .team-page #teamStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .team-page #teamStats .team-stat {
+    padding: 12px 5px;
+  }
+
+  .team-page #teamStats .team-stat strong {
+    font-size: 20px;
+  }
+
+  .team-page #teamStats .team-stat span {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+}
+/* =========================================
+   AFVR - NOTÍCIAS COMPACTAS DOS CLUBES
+   ========================================= */
+
+.team-page .team-news-list {
+  display: grid;
+  gap: 12px;
+}
+
+.team-page .team-news-item {
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+}
+
+.team-page .team-news-link {
+  display: block;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.team-page .team-news-link:hover {
+  color: #2563eb;
+}
+
+.team-page .team-news-meta {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.team-page .team-news-summary {
+  margin: 10px 0 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.team-page .team-news-empty {
+  margin: 0;
+  padding: 16px;
+  color: #64748b;
+  background: #f8fafc;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 680px) {
+  .team-page .team-news-item {
+    padding: 14px;
+  }
+
+  .team-page .team-news-link {
+    font-size: 14px;
+  }
+
+  .team-page .team-news-summary {
+    font-size: 12px;
+  }
+}
