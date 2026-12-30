@@ -8,16 +8,20 @@ import {
 const mockCreateDraft = jest.fn();
 const mockListArticles = jest.fn();
 const mockUpdateDraft = jest.fn();
+const mockDeleteDraft = jest.fn();
 
 jest.mock("../src/services/editorial-news.service", () => ({
   createEditorialDraftService: (...args: unknown[]) =>
     mockCreateDraft(...args),
 
-listEditorialArticlesService: (...args: unknown[]) =>
-  mockListArticles(...args),
+  listEditorialArticlesService: (...args: unknown[]) =>
+    mockListArticles(...args),
 
-updateEditorialDraftService: (...args: unknown[]) =>
-  mockUpdateDraft(...args)
+  updateEditorialDraftService: (...args: unknown[]) =>
+    mockUpdateDraft(...args),
+
+  deleteEditorialDraftService: (...args: unknown[]) =>
+    mockDeleteDraft(...args)
 }));
 
 import editorialNewsRoutes from "../src/routes/editorial-news.routes";
@@ -43,6 +47,7 @@ describe("editorial-news.routes", () => {
     mockCreateDraft.mockResolvedValue(1);
     mockListArticles.mockResolvedValue([]);
     mockUpdateDraft.mockResolvedValue(true);
+    mockDeleteDraft.mockResolvedValue(true);
   });
 
   afterAll(() => {
@@ -194,5 +199,43 @@ it("devolve 404 para rascunho inexistente", async () => {
     });
 
   expect(response.status).toBe(404);
+});
+it("bloqueia eliminação sem autenticação", async () => {
+  const response = await request(app)
+    .delete("/api/admin/editorial-news/1");
+
+  expect(response.status).toBe(401);
+  expect(mockDeleteDraft).not.toHaveBeenCalled();
+});
+
+it("rejeita identificador inválido na eliminação", async () => {
+  const response = await request(app)
+    .delete("/api/admin/editorial-news/abc")
+    .set("Cookie", adminCookie());
+
+  expect(response.status).toBe(400);
+  expect(mockDeleteDraft).not.toHaveBeenCalled();
+});
+
+it("devolve 404 para rascunho não eliminável", async () => {
+  mockDeleteDraft.mockResolvedValueOnce(false);
+
+  const response = await request(app)
+    .delete("/api/admin/editorial-news/999")
+    .set("Cookie", adminCookie());
+
+  expect(response.status).toBe(404);
+});
+
+it("permite eliminar rascunho ao administrador principal", async () => {
+  const response = await request(app)
+    .delete("/api/admin/editorial-news/1")
+    .set("Cookie", adminCookie());
+
+  expect(response.status).toBe(200);
+  expect(response.body.message).toBe(
+    "Rascunho eliminado com sucesso."
+  );
+  expect(mockDeleteDraft).toHaveBeenCalledWith(1);
 });
 });

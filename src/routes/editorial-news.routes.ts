@@ -14,7 +14,8 @@ import {
   listEditorialArticlesController,
   updateEditorialDraftController,
   publishEditorialArticleController,
-  unpublishEditorialArticleController
+  unpublishEditorialArticleController,
+  deleteEditorialDraftController
 } from "../controllers/editorial-news.controller";
 
 const router = Router();
@@ -42,7 +43,12 @@ router.post(
 router.post(
   "/:id/unpublish",
   unpublishEditorialArticleController
+);	
+router.delete(
+  "/:id",
+  deleteEditorialDraftController
 );
+
 router.post(
   "/upload-image",
   (req: Request, res: Response, next: NextFunction) => {

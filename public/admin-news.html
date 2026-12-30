@@ -375,6 +375,51 @@ publishButton.addEventListener("click", async () => {
 });
 
 item.appendChild(publishButton);
+if (article.status === "draft") {
+  const deleteButton = document.createElement("button");
+
+  deleteButton.type = "button";
+  deleteButton.textContent = "Eliminar";
+  deleteButton.style.marginLeft = "8px";
+  deleteButton.style.backgroundColor = "#b91c1c";
+  deleteButton.style.color = "#ffffff";
+
+  deleteButton.addEventListener("click", async () => {
+    const confirmed = window.confirm(
+      `Tem a certeza de que pretende eliminar definitivamente o rascunho "${article.title}"?`
+    );
+
+    if (!confirmed) return;
+
+    deleteButton.disabled = true;
+
+    try {
+      const response = await fetch(
+        `/api/admin/editorial-news/${article.id}`,
+        {
+          method: "DELETE",
+          credentials: "same-origin"
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Não foi possível eliminar o rascunho."
+        );
+      }
+
+      statusMessage.textContent = data.message;
+      await loadArticles();
+    } catch (error) {
+      statusMessage.textContent = error.message;
+      deleteButton.disabled = false;
+    }
+  });
+
+  item.appendChild(deleteButton);
+}
 articlesList.appendChild(item);
         }
       } catch (error) {

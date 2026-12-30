@@ -6,6 +6,7 @@ import {
   updateEditorialDraft,
   publishEditorialArticle,
   unpublishEditorialArticle,
+  deleteEditorialDraft,
   type CreateEditorialArticleInput,
   type UpdateEditorialDraftInput
 } from "../repositories/editorial-news.repository";
@@ -260,4 +261,13 @@ export async function getPublishedEditorialArticleByIdService(
   }
 
   return getPublishedEditorialArticleById(id);
+}
+export async function deleteEditorialDraftService(
+  id: number
+): Promise<boolean> {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error("Identificador da notícia inválido.");
+  }
+
+  return deleteEditorialDraft(id);
 }

@@ -250,3 +250,18 @@ export async function getPublishedEditorialArticleById(
     id: Number(result.rows[0].id)
   } as EditorialArticle;
 }
+export async function deleteEditorialDraft(
+  id: number
+): Promise<boolean> {
+  const result = await pool.query(
+    `
+      DELETE FROM editorial_articles
+      WHERE id = $1
+        AND status = 'draft'
+      RETURNING id
+    `,
+    [id]
+  );
+
+  return (result.rowCount ?? 0) > 0;
+}

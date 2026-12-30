@@ -5,7 +5,8 @@ import {
   listEditorialArticlesService,
   updateEditorialDraftService,
   publishEditorialArticleService,
-  unpublishEditorialArticleService
+  unpublishEditorialArticleService,
+  deleteEditorialDraftService
 } from "../services/editorial-news.service";
 
 export async function createEditorialDraftController(
@@ -233,6 +234,41 @@ export async function unpublishEditorialArticleController(
 
     res.status(500).json({
       message: "Não foi possível retirar a notícia de publicação."
+    });
+  }
+}
+export async function deleteEditorialDraftController(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const id = Number(req.params.id);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    res.status(400).json({
+      message: "Identificador da notícia inválido."
+    });
+    return;
+  }
+
+  try {
+    const deleted = await deleteEditorialDraftService(id);
+
+    if (!deleted) {
+      res.status(404).json({
+        message: "Rascunho não encontrado ou não eliminável."
+      });
+      return;
+    }
+
+    res.json({
+      id,
+      message: "Rascunho eliminado com sucesso."
+    });
+  } catch (error) {
+    console.error("EDITORIAL_DELETE_ERROR", error);
+
+    res.status(500).json({
+      message: "Não foi possível eliminar o rascunho."
     });
   }
 }
