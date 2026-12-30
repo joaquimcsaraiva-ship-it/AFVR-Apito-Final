@@ -67,7 +67,28 @@
     .sidebar-note { margin-top: auto; padding: 15px 13px; border: 1px solid #31516a; border-radius: 12px; color: #a9bfd0; font-size: 12px; }
     .sidebar-note strong { display: block; color: white; font-size: 13px; margin-bottom: 4px; }
     main { min-width: 0; }
-    .topbar { height: 76px; padding: 0 clamp(22px, 4vw, 54px); background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+    .topbar {
+  min-height: 76px;
+  padding: 12px clamp(22px, 4vw, 54px);
+  background: #123B5D;
+  border-bottom: 1px solid #0C2D47;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.topbar .breadcrumb,
+.topbar .breadcrumb strong,
+.topbar .user {
+  color: #ffffff;
+}
+
+.topbar .avatar {
+  background: #D4A017;
+  color: #123B5D;
+}
+
     .breadcrumb { color: var(--muted); font-size: 13px; }
     .breadcrumb strong { color: var(--ink); font-weight: 600; }
     .user { display: flex; align-items: center; gap: 10px; color: #475569; font-size: 13px; }
@@ -1351,6 +1372,79 @@ table {
   font-size: 12px;
   color: rgba(255,255,255,.75);
 }
+.editorial-news-panel {
+  margin-top: 24px;
+}
+
+.editorial-news-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  padding: 20px;
+}
+
+.editorial-news-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  overflow: hidden;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.editorial-news-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, .12);
+}
+
+.editorial-news-card img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+}
+
+.editorial-news-card-content {
+  padding: 18px;
+}
+
+.editorial-news-category {
+  color: #1769aa;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.editorial-news-card h3 {
+  margin: 10px 0;
+  font-size: 18px;
+  line-height: 1.4;
+  color: #123b5d;
+}
+
+.editorial-news-card p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.editorial-news-date {
+  color: #94a3b8;
+  font-size: 12px;
+}
+.editorial-news-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 14px;
+  color: #1769aa;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.editorial-news-link:hover {
+  color: #123b5d;
+  text-decoration: underline;
+}
 </style>
 </head>
 <body>
@@ -1507,6 +1601,23 @@ table {
 </div>Os dados são atualizados a partir da base de dados do AFVR Apito Final.
 </div>
         </section>
+<section class="panel editorial-news-panel">
+  <div class="panel-head">
+    <div>
+      <div class="eyebrow">AFVR Apito Final</div>
+      <h2 class="panel-title">Últimas Notícias</h2>
+      <p class="panel-help">
+        Notícias e destaques do futebol e futsal regional.
+      </p>
+    </div>
+  </div>
+
+  <div id="dashboardEditorialNews">
+    <div class="loading">
+      A carregar notícias...
+    </div>
+  </div>
+</section>
       </section>
 
       <section class="content" id="resultsPage" hidden>
@@ -2537,6 +2648,65 @@ $("#heroCompetitions").textContent =
   $("#dashboardLastResults").innerHTML =
     '<div class="error">Não foi possível carregar os resultados.</div>';
 });
+async function loadDashboardEditorialNews() {
+  const region = document.getElementById(
+    "dashboardEditorialNews"
+  );
+
+  if (!region) return;
+
+  try {
+    const response = await fetch("/api/editorial-news");
+
+    if (!response.ok) {
+      throw new Error("Erro ao carregar notícias.");
+    }
+
+    const data = await response.json();
+
+    if (!data.articles?.length) {
+      region.innerHTML =
+        '<div class="empty">Ainda não existem notícias publicadas.</div>';
+      return;
+    }
+
+    region.innerHTML = `
+      <div class="editorial-news-grid">
+        ${data.articles.map(article => `
+          <article class="editorial-news-card">
+            ${article.imageUrl
+              ? `<img src="${escapeHtml(article.imageUrl)}"
+                      alt="${escapeHtml(article.imageCaption || article.title)}">`
+              : ""}
+            <div class="editorial-news-card-content">
+              <span class="editorial-news-category">
+                ${escapeHtml(article.category || "Notícias")}
+              </span>
+              <h3>${escapeHtml(article.title)}</h3>
+              <p>${escapeHtml(article.summary || "")}</p>
+              <span class="editorial-news-date">
+                ${article.publishedAt
+                  ? new Date(article.publishedAt).toLocaleDateString("pt-PT")
+                  : ""}
+              </span>
+<a
+  class="editorial-news-link"
+  href="/news/${encodeURIComponent(article.id)}"
+>
+  Ler notícia →
+</a>
+            </div>
+          </article>
+        `).join("")}
+      </div>
+    `;
+  } catch (error) {
+    region.innerHTML =
+      '<div class="error">Não foi possível carregar as notícias.</div>';
+  }
+}
+
+void loadDashboardEditorialNews();
 request("/api/results/sync-status")
   .then((syncStatus) => {
     const element =

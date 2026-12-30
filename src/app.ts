@@ -5,6 +5,8 @@ import pool from "./config/database";
 import authRoutes from "./routes/auth.routes";
 import appUserRoutes from "./routes/app-user.routes";
 import appUserAdminRoutes from "./routes/app-user-admin.routes";
+import editorialNewsRoutes from "./routes/editorial-news.routes";
+import publicEditorialNewsRoutes from "./routes/public-editorial-news.routes";
 import competitionRoutes from "./routes/competition.routes";
 import resultRoutes from "./routes/result.routes";
 import standingsRoutes from "./routes/standings.routes";
@@ -28,6 +30,15 @@ app.get(
   (_req, res) => {
     res.sendFile(
       path.join(process.cwd(), "public", "admin-users.html")
+    );
+  }
+);
+app.get(
+  "/admin-news.html",
+  requireMainAdmin,
+  (_req, res) => {
+    res.sendFile(
+      path.join(process.cwd(), "public", "admin-news.html")
     );
   }
 );
@@ -77,10 +88,11 @@ app.use((req, res, next) => {
     pathname.replace(/\/+/g, "/")
   );
 
-  if (
-    normalizedPath.toLowerCase() === "/statistics.html" ||
-    normalizedPath.toLowerCase() === "/admin-users.html"
-  ) {
+if (
+  normalizedPath.toLowerCase() === "/statistics.html" ||
+  normalizedPath.toLowerCase() === "/admin-users.html" ||
+  normalizedPath.toLowerCase() === "/admin-news.html"
+) {
     res.status(403).json({
       message: "Acesso direto nao autorizado."
     });
@@ -120,6 +132,22 @@ app.get("/team", (_req, res) => {
     )
   );
 });
+app.get("/news/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    res.status(404).send("Notícia não encontrada.");
+    return;
+  }
+
+  res.sendFile(
+    path.join(
+      process.cwd(),
+      "public",
+      "news.html"
+    )
+  );
+});
 app.get("/match", (_req, res) => {
   res.sendFile(
     path.join(
@@ -156,6 +184,8 @@ app.get("/test-search", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", appUserRoutes);
 app.use("/api/admin/users", appUserAdminRoutes);
+app.use("/api/admin/editorial-news", editorialNewsRoutes);
+app.use("/api/editorial-news", publicEditorialNewsRoutes);
 app.use("/api/competitions", competitionRoutes);
 app.use("/api/results", resultRoutes);
 app.use("/api/standings", standingsRoutes);

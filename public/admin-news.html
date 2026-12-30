@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestão de Notícias | AFVR Apito Final</title>
+
+  <style>
+    :root {
+      font-family: Arial, sans-serif;
+      color: #1e293b;
+      background: #f1f5f9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; }
+
+    header {
+      padding: 24px;
+      background: #12345a;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    header h1 { margin: 0 0 8px; }
+    header p { margin: 0; }
+
+    main {
+      width: min(100% - 32px, 1000px);
+      margin: 32px auto;
+    }
+
+    section {
+      margin-bottom: 24px;
+      padding: 24px;
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+
+    label {
+      display: block;
+      margin: 16px 0 6px;
+      font-weight: 700;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    textarea { resize: vertical; }
+
+    button {
+      margin-top: 18px;
+      padding: 12px 18px;
+      background: #12345a;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: #1e4f80; }
+
+    .article {
+      padding: 16px;
+      margin-top: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+
+    .article h3 { margin: 0 0 8px; }
+
+    .article p {
+      color: #64748b;
+      margin: 4px 0;
+    }
+
+    #statusMessage {
+      margin-top: 12px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Gestão de Notícias</h1>
+    <p>AFVR Apito Final</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Criar notícia</h2>
+
+      <form id="newsForm">
+        <label for="title">Título</label>
+        <input id="title" maxlength="250" required>
+
+        <label for="summary">Resumo</label>
+        <textarea id="summary" maxlength="1000" rows="3"></textarea>
+
+        <label for="category">Categoria</label>
+        <input id="category" maxlength="80">
+
+        <label for="body">Texto completo</label>
+        <textarea id="body" rows="10" required></textarea>
+<label for="newsImage">Fotografia da notícia</label>
+<input
+  id="newsImage"
+  type="file"
+  accept="image/jpeg,image/png,image/webp"
+>
+
+<p class="image-help">
+  Formatos permitidos: JPG, PNG e WebP.
+  Tamanho máximo: 5 MB.
+</p>
+
+<img
+  id="imagePreview"
+  alt="Pré-visualização da fotografia"
+  style="display:none;max-width:100%;max-height:300px;border-radius:10px;margin-top:12px;"
+>
+<button
+  id="removeImageButton"
+  type="button"
+  hidden
+>
+  Remover fotografia
+</button>
+<label for="imageCaption">Legenda da fotografia</label>
+<input
+  id="imageCaption"
+  maxlength="250"
+  placeholder="Ex.: SC Mesão Frio durante o encontro"
+>
+
+
+        <button id="saveNewsButton" type="submit">
+  Guardar rascunho
+</button>
+
+<button
+  id="cancelEditButton"
+  type="button"
+  hidden
+>
+  Cancelar edição
+</button>
+      </form>
+
+      <p id="statusMessage" role="status" aria-live="polite"></p>
+    </section>
+
+    <section>
+      <h2>Notícias existentes</h2>
+      <div id="articlesList">A carregar...</div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("newsForm");
+const newsImage = document.getElementById("newsImage");
+const imagePreview = document.getElementById("imagePreview");
+const removeImageButton =
+  document.getElementById("removeImageButton");
+
+let removeExistingImage = false;
+
+removeImageButton.addEventListener("click", () => {
+  removeExistingImage = true;
+
+  newsImage.value = "";
+
+  imagePreview.removeAttribute("src");
+  imagePreview.style.display = "none";
+
+  removeImageButton.hidden = true;
+
+  statusMessage.textContent =
+    "A fotografia será removida quando guardar as alterações.";
+});
+
+newsImage.addEventListener("change", () => {
+  const file = newsImage.files?.[0];
+if (file) {
+  removeExistingImage = false;
+  removeImageButton.hidden = editingArticleId === null;
+}
+
+  imagePreview.style.display = "none";
+  imagePreview.removeAttribute("src");
+
+  if (!file) return;
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    alert("Formato de imagem não permitido.");
+    newsImage.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    alert("A fotografia não pode exceder 5 MB.");
+    newsImage.value = "";
+    return;
+  }
+
+  const previewUrl = URL.createObjectURL(file);
+
+  imagePreview.src = previewUrl;
+  imagePreview.style.display = "block";
+
+  imagePreview.onload = () => {
+    URL.revokeObjectURL(previewUrl);
+  };
+});
+    const statusMessage = document.getElementById("statusMessage");
+    const articlesList = document.getElementById("articlesList");
+const saveNewsButton = document.getElementById("saveNewsButton");
+const cancelEditButton = document.getElementById("cancelEditButton");
+
+let editingArticleId = null;
+removeExistingImage = false;
+removeImageButton.hidden = true;
+
+function resetEditing() {
+  editingArticleId = null;
+  form.reset();
+
+  newsImage.value = "";
+  imagePreview.removeAttribute("src");
+  imagePreview.style.display = "none";
+
+  saveNewsButton.textContent = "Guardar rascunho";
+  cancelEditButton.hidden = true;
+}
+
+cancelEditButton.addEventListener("click", () => {
+  resetEditing();
+  statusMessage.textContent = "Edição cancelada.";
+});
+
+    async function loadArticles() {
+      try {
+        const response = await fetch("/api/admin/editorial-news", {
+          credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+          throw new Error("Não foi possível consultar as notícias.");
+        }
+
+        const data = await response.json();
+        articlesList.replaceChildren();
+
+        if (!data.articles.length) {
+          articlesList.textContent = "Ainda não existem notícias.";
+          return;
+        }
+
+        for (const article of data.articles) {
+          const item = document.createElement("article");
+          item.className = "article";
+
+          const title = document.createElement("h3");
+          title.textContent = article.title;
+
+          const status = document.createElement("p");
+          status.textContent = `Estado: ${article.status}`;
+
+          item.append(title, status);
+
+if (article.status === "draft") {
+  const editButton = document.createElement("button");
+
+  editButton.type = "button";
+  editButton.textContent = "Editar";
+
+  editButton.addEventListener("click", () => {
+    editingArticleId = article.id;
+
+    document.getElementById("title").value = article.title;
+    document.getElementById("summary").value = article.summary || "";
+    document.getElementById("category").value = article.category || "";
+    document.getElementById("body").value = article.body;
+document.getElementById("imageCaption").value =
+  article.imageCaption || "";
+
+newsImage.value = "";
+
+removeExistingImage = false;
+
+if (article.imageUrl) {
+  imagePreview.src = article.imageUrl;
+  imagePreview.style.display = "block";
+  removeImageButton.hidden = false;
+} else {
+  imagePreview.removeAttribute("src");
+  imagePreview.style.display = "none";
+  removeImageButton.hidden = true;
+}
+
+
+    saveNewsButton.textContent = "Guardar alterações";
+    cancelEditButton.hidden = false;
+
+    form.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  });
+
+  item.appendChild(editButton);
+}
+const publishButton = document.createElement("button");
+
+publishButton.type = "button";
+
+const isPublished = article.status === "published";
+
+publishButton.textContent = isPublished
+  ? "Retirar publicação"
+  : "Publicar";
+
+publishButton.style.marginLeft = "8px";
+
+publishButton.addEventListener("click", async () => {
+  const action = isPublished ? "unpublish" : "publish";
+
+  const confirmed = window.confirm(
+    isPublished
+      ? "Pretende retirar esta notícia de publicação?"
+      : "Pretende publicar esta notícia?"
+  );
+
+  if (!confirmed) return;
+
+  publishButton.disabled = true;
+
+  try {
+    const response = await fetch(
+      `/api/admin/editorial-news/${article.id}/${action}`,
+      {
+        method: "POST",
+        credentials: "same-origin"
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Erro na operação.");
+    }
+
+    statusMessage.textContent = data.message;
+    await loadArticles();
+  } catch (error) {
+    statusMessage.textContent = error.message;
+    publishButton.disabled = false;
+  }
+});
+
+item.appendChild(publishButton);
+articlesList.appendChild(item);
+        }
+      } catch (error) {
+        articlesList.textContent = error.message;
+      }
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      statusMessage.textContent = "A guardar...";
+
+const payload = {
+  title: document.getElementById("title").value,
+  summary: document.getElementById("summary").value,
+  category: document.getElementById("category").value,
+  body: document.getElementById("body").value,
+  imageCaption: document.getElementById("imageCaption").value
+};
+if (editingArticleId !== null && removeExistingImage) {
+  payload.imageUrl = "";
+  payload.imageCaption = "";
+}
+
+      try {
+const selectedImage = newsImage.files?.[0];
+
+if (selectedImage) {
+  statusMessage.textContent = "A carregar fotografia...";
+
+  const formData = new FormData();
+  formData.append("image", selectedImage);
+
+  const uploadResponse = await fetch(
+    "/api/admin/editorial-news/upload-image",
+    {
+      method: "POST",
+      credentials: "same-origin",
+      body: formData
+    }
+  );
+
+  const uploadData = await uploadResponse.json();
+
+  if (!uploadResponse.ok) {
+    throw new Error(
+      uploadData.message || "Erro ao carregar fotografia."
+    );
+  }
+
+  payload.imageUrl = uploadData.imageUrl;
+}
+const isEditing = editingArticleId !== null;
+
+const url = isEditing
+  ? `/api/admin/editorial-news/${editingArticleId}`
+  : "/api/admin/editorial-news";
+
+const response = await fetch(url, {
+  method: isEditing ? "PUT" : "POST",
+  credentials: "same-origin",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify(payload)
+});
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Erro ao guardar.");
+        }
+
+statusMessage.textContent = isEditing
+  ? "Rascunho atualizado com sucesso."
+  : "Rascunho criado com sucesso.";
+
+resetEditing();
+await loadArticles();
+      } catch (error) {
+        statusMessage.textContent = error.message;
+      }
+    });
+
+    void loadArticles();
+  </script>
+</body>
+</html>

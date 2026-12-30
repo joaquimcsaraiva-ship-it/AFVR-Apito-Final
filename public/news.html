@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notícia | AFVR Apito Final</title>
+
+  <style>
+    :root {
+      --blue: #123b5d;
+      --gold: #d4a017;
+      --background: #f1f5f9;
+      --text: #172b4d;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+    }
+
+    header {
+      background: var(--blue);
+      color: white;
+      padding: 22px 24px;
+    }
+
+    .header-inner {
+      max-width: 1050px;
+      margin: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand {
+      font-size: 21px;
+      font-weight: 800;
+    }
+
+    header a {
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px;
+    }
+
+    .article {
+      background: white;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, .07);
+    }
+
+    .article-content {
+      padding: 32px;
+    }
+
+    .category {
+      color: #1769aa;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.2;
+      margin: 14px 0;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 24px;
+    }
+
+    .summary {
+      font-size: 18px;
+      line-height: 1.7;
+      font-weight: 600;
+      margin-bottom: 26px;
+    }
+
+    .article-image {
+      width: 100%;
+      max-height: 480px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .caption {
+      padding: 10px 24px;
+      color: var(--muted);
+      font-size: 12px;
+      background: #f8fafc;
+    }
+
+    .body {
+      font-size: 16px;
+      line-height: 1.85;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .back {
+      display: inline-block;
+      margin-top: 28px;
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .error {
+      padding: 35px;
+      text-align: center;
+      color: #b91c1c;
+    }
+
+    @media (max-width: 600px) {
+      main {
+        margin: 18px auto;
+        padding: 0 12px;
+      }
+
+      .article-content {
+        padding: 22px;
+      }
+
+      .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">⚽ AFVR APITO FINAL</div>
+      <a href="/">← Página inicial</a>
+    </div>
+  </header>
+
+  <main>
+    <article class="article" id="article">
+      <div class="article-content">
+        A carregar notícia...
+      </div>
+    </article>
+  </main>
+
+  <script>
+    const articleElement = document.getElementById("article");
+
+    function createElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text != null) element.textContent = text;
+      return element;
+    }
+
+    async function loadArticle() {
+      const match = window.location.pathname.match(/^\/news\/(\d+)\/?$/);
+      const id = match ? Number(match[1]) : 0;
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        articleElement.replaceChildren(
+          createElement("div", "error", "Notícia inválida.")
+        );
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `/api/editorial-news/${id}`
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            response.status === 404
+              ? "Notícia não encontrada ou não publicada."
+              : "Não foi possível carregar a notícia."
+          );
+        }
+
+        const { article } = await response.json();
+
+        articleElement.replaceChildren();
+
+        if (article.imageUrl) {
+          const image = createElement("img", "article-image");
+          image.src = article.imageUrl;
+          image.alt = article.imageCaption || article.title;
+          image.loading = "lazy";
+          articleElement.appendChild(image);
+
+          if (article.imageCaption) {
+            articleElement.appendChild(
+              createElement("div", "caption", article.imageCaption)
+            );
+          }
+        }
+
+        const content = createElement("div", "article-content");
+
+        content.appendChild(
+          createElement("div", "category", article.category || "Notícias")
+        );
+
+        content.appendChild(
+          createElement("h1", "", article.title)
+        );
+
+        const date = article.publishedAt
+          ? new Date(article.publishedAt).toLocaleDateString("pt-PT")
+          : "";
+
+        content.appendChild(
+          createElement(
+            "div",
+            "meta",
+            [date, article.author].filter(Boolean).join(" · ")
+          )
+        );
+
+        if (article.summary) {
+          content.appendChild(
+            createElement("div", "summary", article.summary)
+          );
+        }
+
+        content.appendChild(
+          createElement("div", "body", article.body)
+        );
+
+        const back = createElement("a", "back", "← Voltar à página inicial");
+        back.href = "/";
+        content.appendChild(back);
+
+        articleElement.appendChild(content);
+
+        document.title = `${article.title} | AFVR Apito Final`;
+      } catch (error) {
+        articleElement.replaceChildren(
+          createElement("div", "error", error.message)
+        );
+      }
+    }
+
+    void loadArticle();
+  </script>
+</body>
+</html>
