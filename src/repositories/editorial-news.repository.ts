@@ -265,3 +265,43 @@ export async function deleteEditorialDraft(
 
   return (result.rowCount ?? 0) > 0;
 }
+export async function listPublishedEditorialArticlesByClub(
+  clubName: string,
+  limit = 10
+): Promise<EditorialArticle[]> {
+  const safeLimit = Math.min(
+    Math.max(Math.trunc(limit), 1),
+    50
+  );
+
+  const result = await pool.query(
+    `
+      SELECT
+        a.id,
+        a.title,
+        a.summary,
+        a.body,
+        a.category,
+        a.image_url AS "imageUrl",
+        a.image_caption AS "imageCaption",
+        a.author,
+        a.status,
+        a.created_at AS "createdAt",
+        a.updated_at AS "updatedAt",
+        a.published_at AS "publishedAt"
+      FROM editorial_articles a
+      INNER JOIN editorial_article_clubs c
+        ON c.article_id = a.id
+      WHERE a.status = 'published'
+        AND LOWER(TRIM(c.club_name)) = LOWER(TRIM($1))
+      ORDER BY a.published_at DESC, a.id DESC
+      LIMIT $2
+    `,
+    [clubName, safeLimit]
+  );
+
+  return result.rows.map(row => ({
+    ...row,
+    id: Number(row.id)
+  })) as EditorialArticle[];
+}

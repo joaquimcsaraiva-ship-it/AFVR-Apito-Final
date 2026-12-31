@@ -8,6 +8,10 @@ import {
   listRegionalNewsByClub
 } from "../repositories/regional-news.repository";
 
+import {
+  listPublishedEditorialArticlesByClub
+} from "../repositories/editorial-news.repository";
+
 export async function getClubNews(
   req: Request,
   res: Response
@@ -25,9 +29,14 @@ export async function getClubNews(
   }
 
   try {
-const [clubArticles, regionalArticles] = await Promise.all([
+const [
+  clubArticles,
+  regionalArticles,
+  editorialArticles
+] = await Promise.all([
   listClubNews(clubName, 10),
-  listRegionalNewsByClub(clubName, 10)
+  listRegionalNewsByClub(clubName, 10),
+  listPublishedEditorialArticlesByClub(clubName, 10)
 ]);
 
 const articles = [
@@ -36,12 +45,23 @@ const articles = [
     sourceName: article.clubName,
     sourceType: "club" as const
   })),
-  ...regionalArticles.map((article) => ({
-    ...article,
-    clubName,
-    summary: article.summary ?? "",
-    sourceType: "regional" as const
-  }))
+...regionalArticles.map((article) => ({
+  ...article,
+  clubName,
+  summary: article.summary ?? "",
+  sourceType: "regional" as const
+})),
+...editorialArticles.map((article) => ({
+  id: article.id,
+  clubName,
+  title: article.title,
+  summary: article.summary ?? "",
+  articleUrl: `/news/${encodeURIComponent(article.id)}`,
+  publishedAt: article.publishedAt,
+  sourceName: "AFVR Apito Final",
+  sourceType: "editorial" as const,
+  relevance: "primary" as const
+}))
 ];
 articles.sort((a, b) => {
   const priority = (article: typeof articles[number]) =>
