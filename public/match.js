@@ -149,16 +149,24 @@
 
         return `
           <ul class="match-player-list">
-            ${list.map(player => `
-              <li>
-                <span class="match-player-number">
-                  ${escapeHtml(player.shirtNumber ?? "-")}
-                </span>
-                <span class="match-player-name">
-                  ${escapeHtml(player.name)}
-                </span>
-              </li>
-            `).join("")}
+${list.map(player => `
+  <li>
+    <span
+      class="match-player-avatar"
+      aria-hidden="true"
+    >
+      👤
+    </span>
+
+    <span class="match-player-number">
+      ${escapeHtml(player.shirtNumber ?? "-")}
+    </span>
+
+    <span class="match-player-name">
+      ${escapeHtml(player.name)}
+    </span>
+  </li>
+`).join("")}
           </ul>
         `;
       };

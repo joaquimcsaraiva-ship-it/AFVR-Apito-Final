@@ -1719,3 +1719,27 @@ if (upcoming.length > 1) {
       "Não foi possível carregar os dados da equipa.";
   }
 })();
+// Navegação dos separadores da página da equipa
+const teamTabs = document.querySelectorAll(".team-tab");
+
+function updateActiveTeamTab() {
+  const currentHash = window.location.hash;
+
+  teamTabs.forEach(tab => {
+    const isActive = currentHash
+      ? tab.getAttribute("href") === currentHash
+      : tab.getAttribute("href") === "#";
+
+    tab.classList.toggle("active", isActive);
+
+    if (isActive) {
+      tab.setAttribute("aria-current", "location");
+    } else {
+      tab.removeAttribute("aria-current");
+    }
+  });
+}
+
+window.addEventListener("hashchange", updateActiveTeamTab);
+
+updateActiveTeamTab();
