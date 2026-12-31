@@ -217,16 +217,49 @@ async function loadTeamNews() {
     const articles = Array.isArray(data.articles)
       ? data.articles
       : [];
+const editorialResponse = await fetch(
+  `/api/editorial-news?clubName=${encodeURIComponent(teamName)}`
+);
 
-    const validArticles = articles.filter(article => {
-      try {
-        const url = new URL(article.articleUrl);
+let editorialArticles = [];
 
-        return ["http:", "https:"].includes(url.protocol);
-      } catch {
-        return false;
-      }
-    });
+if (editorialResponse.ok) {
+  const editorialData = await editorialResponse.json();
+
+  editorialArticles = Array.isArray(editorialData.articles)
+    ? editorialData.articles
+    : [];
+}
+const regionalArticles = articles
+  .filter(article => {
+    try {
+      const url = new URL(article.articleUrl);
+      return ["http:", "https:"].includes(url.protocol);
+    } catch {
+      return false;
+    }
+  })
+  .map(article => ({
+    ...article,
+    isEditorial: false
+  }));
+
+const ownArticles = editorialArticles.map(article => ({
+  ...article,
+  articleUrl: `/news/${encodeURIComponent(article.id)}`,
+  sourceName: "AFVR Apito Final",
+  isEditorial: true
+}));
+
+const validArticles = [
+  ...ownArticles,
+  ...regionalArticles
+].sort((a, b) => {
+  const dateA = Date.parse(a.publishedAt || "") || 0;
+  const dateB = Date.parse(b.publishedAt || "") || 0;
+
+  return dateB - dateA;
+});
 
     teamRegionalNews.replaceChildren();
 
@@ -250,10 +283,14 @@ async function loadTeamNews() {
 
       const link = document.createElement("a");
       link.className = "team-news-link";
-      link.href = article.articleUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = article.title || "Consultar notícia";
+link.href = article.articleUrl;
+
+if (!article.isEditorial) {
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+}
+
+link.textContent = article.title || "Consultar notícia";
 
       item.appendChild(link);
 

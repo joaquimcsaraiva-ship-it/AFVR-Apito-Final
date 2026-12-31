@@ -2,6 +2,7 @@ import {
   createEditorialDraft,
   listEditorialArticles,
   listPublishedEditorialArticles,
+  listPublishedEditorialArticlesByClub,
   getPublishedEditorialArticleById,
   updateEditorialDraft,
   publishEditorialArticle,
@@ -252,6 +253,21 @@ export async function listPublishedEditorialArticlesService(
   limit = 20
 ) {
   return listPublishedEditorialArticles(limit);
+}
+export async function listPublishedEditorialArticlesByClubService(
+  clubName: string,
+  limit = 10
+) {
+  const normalizedClubName = clubName.trim();
+
+  if (!normalizedClubName) {
+    throw new Error("Nome do clube obrigatório.");
+  }
+
+  return listPublishedEditorialArticlesByClub(
+    normalizedClubName,
+    limit
+  );
 }
 export async function getPublishedEditorialArticleByIdService(
   id: number

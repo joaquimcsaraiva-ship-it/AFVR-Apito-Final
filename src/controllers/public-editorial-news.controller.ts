@@ -2,16 +2,26 @@ import type { Request, Response } from "express";
 
 import {
   listPublishedEditorialArticlesService,
+  listPublishedEditorialArticlesByClubService,
   getPublishedEditorialArticleByIdService
 } from "../services/editorial-news.service";
 
 export async function getPublishedEditorialArticles(
-  _req: Request,
+  req: Request,
   res: Response
 ): Promise<void> {
   try {
-    const articles =
-      await listPublishedEditorialArticlesService(20);
+    const clubName =
+      typeof req.query.clubName === "string"
+        ? req.query.clubName.trim()
+        : "";
+
+    const articles = clubName
+      ? await listPublishedEditorialArticlesByClubService(
+          clubName,
+          20
+        )
+      : await listPublishedEditorialArticlesService(20);
 
     res.json({
       total: articles.length,
