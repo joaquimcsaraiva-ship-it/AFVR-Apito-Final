@@ -1445,6 +1445,173 @@ table {
   color: #123b5d;
   text-decoration: underline;
 }
+/* Pesquisa global no cabeçalho */
+.topbar-search {
+  position: relative;
+  flex: 1 1 380px;
+  max-width: 520px;
+  min-width: 340px;
+}
+
+.topbar-search #globalSearch {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, .25);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #123b5d;
+  font-size: 14px;
+  outline: none;
+}
+
+.topbar-search #globalSearch:focus {
+  border-color: #d4a017;
+  box-shadow: 0 0 0 3px rgba(212, 160, 23, .25);
+}
+
+.topbar-search #searchResults {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  margin-top: 0;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+  .topbar-search {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}
+/* Destaque principal compacto no telemóvel */
+@media (max-width: 600px) {
+  .hero-results {
+    padding: 18px;
+    margin-bottom: 16px;
+    border-radius: 14px;
+  }
+
+  .hero-content {
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .hero-badge {
+    padding: 5px 10px;
+    margin-bottom: 10px;
+    font-size: 10px;
+  }
+
+  .hero-results h1 {
+    font-size: 25px;
+    line-height: 1.15;
+  }
+
+  .hero-results p {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .hero-highlights {
+    margin-top: 12px;
+    gap: 6px;
+  }
+
+  .hero-highlights span {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .hero-actions {
+    margin-top: 0;
+    gap: 8px;
+  }
+
+  .hero-actions .button {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+}
+/* Perfil: apresentação no computador */
+.mobile-profile-button {
+  display: none;
+}
+
+.profile-menu-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Perfil: apresentação no telemóvel */
+@media (max-width: 900px) {
+  #userMenu {
+    position: relative;
+    width: auto;
+    margin-left: auto;
+  }
+
+  .mobile-profile-button {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 50%;
+    background: #d4a017;
+    color: #123b5d;
+    font-size: 21px;
+    cursor: pointer;
+  }
+
+  .profile-menu-content {
+    display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(290px, calc(100vw - 32px));
+    padding: 14px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .18);
+    z-index: 1200;
+  }
+
+  #userMenu.profile-open .profile-menu-content {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .profile-menu-content #authUserText {
+    display: block;
+    color: #123b5d;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .profile-menu-content .avatar {
+    margin: 0 auto;
+  }
+
+  .profile-menu-content .button {
+    width: 100%;
+    color: #123b5d;
+    border: 1px solid #e2e8f0;
+  }
+
+  .profile-menu-content [hidden] {
+    display: none !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -1485,10 +1652,71 @@ table {
     Resultados Distritais
   </strong>
 </div>
-        <div class="user"><div class="avatar">A</div><span id="authUserText">
-  Resultados em Tempo Real
-</span><button class="button button-quiet" id="registerUserButton" type="button">Criar conta</button>
-<button class="button button-quiet" id="loginUserButton" type="button">Iniciar sessão</button><button class="button button-quiet" id="loginButton" type="button">Entrar na gestão</button><button class="button button-quiet" id="logoutButton" type="button" hidden>Sair</button></div>
+<div class="topbar-search">
+  <input
+    id="globalSearch"
+    type="search"
+    placeholder="🔍 Procurar equipa ou competição"
+    aria-label="Pesquisar equipa ou competição"
+    autocomplete="off"
+  >
+
+  <div id="searchResults"></div>
+</div>
+<div class="user" id="userMenu">
+
+  <button
+    id="mobileProfileButton"
+    class="mobile-profile-button"
+    type="button"
+    aria-label="Abrir menu de perfil"
+    aria-expanded="false"
+    aria-controls="profileMenuContent"
+  >
+    👤
+  </button>
+
+  <div id="profileMenuContent" class="profile-menu-content">
+    <div class="avatar">A</div>
+
+    <span id="authUserText">
+      Resultados em Tempo Real
+    </span>
+
+    <button
+      class="button button-quiet"
+      id="registerUserButton"
+      type="button"
+    >
+      Criar conta
+    </button>
+
+    <button
+      class="button button-quiet"
+      id="loginUserButton"
+      type="button"
+    >
+      Iniciar sessão
+    </button>
+
+    <button
+      class="button button-quiet"
+      id="loginButton"
+      type="button"
+    >
+      Entrar na gestão
+    </button>
+
+    <button
+      class="button button-quiet"
+      id="logoutButton"
+      type="button"
+      hidden
+    >
+      Sair
+    </button>
+  </div>
+</div>
       </header>
       <section class="content" id="dashboardPage" hidden>
         <section class="hero-results">
@@ -1519,12 +1747,6 @@ table {
 
     <div class="hero-right">
 
-  <input
-    id="globalSearch"
-    type="text"
-    placeholder="🔍 Procurar equipa ou competição"
-  />
-
   <div class="hero-actions">
     <button
   id="goToResultsButton"
@@ -1539,7 +1761,6 @@ table {
     </a>
   </div>
 
-  <div id="searchResults"></div>
 
 </div>
 
@@ -3519,7 +3740,49 @@ mobileOverlay?.addEventListener("click", () => {
 
       load();
     })();
-   
+/* Menu de perfil móvel */
+const mobileProfileButton =
+  document.getElementById("mobileProfileButton");
+
+const userMenu =
+  document.getElementById("userMenu");
+
+if (mobileProfileButton && userMenu) {
+  function closeMobileProfile() {
+    userMenu.classList.remove("profile-open");
+    mobileProfileButton.setAttribute("aria-expanded", "false");
+  }
+
+  mobileProfileButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+
+    const isOpen =
+      userMenu.classList.toggle("profile-open");
+
+    mobileProfileButton.setAttribute(
+      "aria-expanded",
+      String(isOpen)
+    );
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!userMenu.contains(event.target)) {
+      closeMobileProfile();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeMobileProfile();
+    }
+  });
+
+  userMenu.querySelectorAll("button").forEach((button) => {
+    if (button !== mobileProfileButton) {
+      button.addEventListener("click", closeMobileProfile);
+    }
+  });
+}
   </script>
   <script src="/results.js"></script>
 </body>
