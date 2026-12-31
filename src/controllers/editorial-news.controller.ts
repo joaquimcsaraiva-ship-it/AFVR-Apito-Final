@@ -36,15 +36,16 @@ export async function createEditorialDraftController(
       return;
     }
 
-    const id = await createEditorialDraftService({
-      title: input.title,
-      summary: input.summary,
-      body: input.body,
-      category: input.category,
-      imageUrl: input.imageUrl,
-      imageCaption: input.imageCaption,
-      author
-    });
+const id = await createEditorialDraftService({
+  title: input.title,
+  summary: input.summary,
+  body: input.body,
+  category: input.category,
+  imageUrl: input.imageUrl,
+  imageCaption: input.imageCaption,
+  clubNames: input.clubNames,
+  author
+});
 
     res.status(201).json({
       id,
@@ -120,15 +121,16 @@ export async function updateEditorialDraftController(
   try {
 const updated = await updateEditorialDraftService(
   id,
-  {
-    title: input.title,
-    summary: input.summary,
-    body: input.body,
-    category: input.category,
-    imageUrl: input.imageUrl,
-    imageCaption: input.imageCaption,
-    author: ""
-  }
+{
+  title: input.title,
+  summary: input.summary,
+  body: input.body,
+  category: input.category,
+  imageUrl: input.imageUrl,
+  imageCaption: input.imageCaption,
+  clubNames: input.clubNames,
+  author: ""
+}
 );
 
     if (!updated) {

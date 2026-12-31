@@ -87,6 +87,40 @@
       margin-top: 12px;
       font-weight: 600;
     }
+.admin-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.admin-back-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #12345a;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.admin-back-link:hover {
+  background: #e0f2fe;
+}
+
+@media (max-width: 480px) {
+  .admin-navigation {
+    flex-direction: column;
+  }
+
+  .admin-back-link {
+    justify-content: center;
+  }
+}
   </style>
 </head>
 
@@ -97,6 +131,15 @@
   </header>
 
   <main>
+<nav class="admin-navigation" aria-label="Navegação administrativa">
+  <a href="/admin.html" class="admin-back-link">
+    ← Painel de Administração
+  </a>
+
+  <a href="/" class="admin-back-link">
+    🏠 Página inicial
+  </a>
+</nav>
     <section>
       <h2>Criar notícia</h2>
 
@@ -107,10 +150,43 @@
         <label for="summary">Resumo</label>
         <textarea id="summary" maxlength="1000" rows="3"></textarea>
 
-        <label for="category">Categoria</label>
-        <input id="category" maxlength="80">
+<label for="category">Categoria</label>
+<input id="category" maxlength="80">
 
-        <label for="body">Texto completo</label>
+<label for="clubSearch">Clubes associados</label>
+
+<input
+  id="clubSearch"
+  type="search"
+  placeholder="Pesquisar clube..."
+  autocomplete="off"
+  aria-controls="clubSuggestions"
+>
+
+<div
+  id="clubSuggestions"
+  class="club-suggestions"
+  role="listbox"
+  hidden
+></div>
+
+<div
+  id="selectedClubs"
+  class="selected-clubs"
+  aria-live="polite"
+></div>
+
+<input
+  id="clubNames"
+  type="hidden"
+>
+
+<p class="image-help">
+  Pesquisa e seleciona um ou vários clubes.
+  Podes remover cada clube antes de guardar.
+</p>
+
+<label for="body">Texto completo</label>
         <textarea id="body" rows="10" required></textarea>
 <label for="newsImage">Fotografia da notícia</label>
 <input
@@ -168,6 +244,137 @@
 
   <script>
     const form = document.getElementById("newsForm");
+const clubSearch = document.getElementById("clubSearch");
+const clubSuggestions = document.getElementById("clubSuggestions");
+const selectedClubsRegion = document.getElementById("selectedClubs");
+const clubNamesInput = document.getElementById("clubNames");
+
+let selectedClubNames = [];
+let clubSearchTimer = null;
+let clubSearchRequest = 0;
+function updateSelectedClubs() {
+  selectedClubsRegion.replaceChildren();
+
+  selectedClubNames.forEach(clubName => {
+    const tag = document.createElement("span");
+    tag.className = "selected-club-tag";
+
+    const label = document.createElement("span");
+    label.textContent = clubName;
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.textContent = "×";
+    removeButton.setAttribute(
+      "aria-label",
+      `Remover ${clubName}`
+    );
+
+    removeButton.addEventListener("click", () => {
+      selectedClubNames = selectedClubNames.filter(
+        name => name !== clubName
+      );
+
+      updateSelectedClubs();
+    });
+
+    tag.append(label, removeButton);
+    selectedClubsRegion.appendChild(tag);
+  });
+
+  clubNamesInput.value = selectedClubNames.join(", ");
+}
+
+function addSelectedClub(clubName) {
+  const normalized = clubName.trim();
+
+  if (!normalized) return;
+
+  if (
+    selectedClubNames.some(
+      name => name.toLocaleLowerCase("pt-PT") ===
+        normalized.toLocaleLowerCase("pt-PT")
+    )
+  ) {
+    return;
+  }
+
+  selectedClubNames.push(normalized);
+
+  updateSelectedClubs();
+
+  clubSearch.value = "";
+  clubSuggestions.replaceChildren();
+  clubSuggestions.hidden = true;
+}
+clubSearch.addEventListener("input", () => {
+  clearTimeout(clubSearchTimer);
+
+  const term = clubSearch.value.trim();
+  const requestId = ++clubSearchRequest;
+
+  clubSuggestions.replaceChildren();
+  clubSuggestions.hidden = true;
+
+  if (term.length < 2) return;
+
+  clubSearchTimer = setTimeout(async () => {
+    try {
+      const response = await fetch(
+        `/api/results/search?q=${encodeURIComponent(term)}`
+      );
+
+      if (!response.ok) {
+        throw new Error("Falha na pesquisa de clubes.");
+      }
+
+      const matches = await response.json();
+
+      if (requestId !== clubSearchRequest) return;
+
+      const names = new Map();
+      const normalizedTerm = term.toLocaleLowerCase("pt-PT");
+
+      matches.forEach(match => {
+        [match.homeTeam, match.awayTeam].forEach(name => {
+          const clubName = String(name || "").trim();
+
+          if (
+            clubName.toLocaleLowerCase("pt-PT")
+              .includes(normalizedTerm)
+          ) {
+            names.set(
+              clubName.toLocaleLowerCase("pt-PT"),
+              clubName
+            );
+          }
+        });
+      });
+
+      [...names.values()]
+        .sort((a, b) => a.localeCompare(b, "pt-PT"))
+        .slice(0, 10)
+        .forEach(clubName => {
+          const option = document.createElement("button");
+          option.type = "button";
+          option.className = "club-suggestion";
+          option.textContent = clubName;
+
+          option.addEventListener("click", () => {
+            addSelectedClub(clubName);
+          });
+
+          clubSuggestions.appendChild(option);
+        });
+
+      clubSuggestions.hidden =
+        clubSuggestions.childElementCount === 0;
+
+    } catch (error) {
+      console.error("CLUB_SEARCH_ERROR", error);
+    }
+  }, 250);
+});
 const newsImage = document.getElementById("newsImage");
 const imagePreview = document.getElementById("imagePreview");
 const removeImageButton =
@@ -240,6 +447,15 @@ removeImageButton.hidden = true;
 function resetEditing() {
   editingArticleId = null;
   form.reset();
+selectedClubNames = [];
+updateSelectedClubs();
+
+clubSearch.value = "";
+clubSuggestions.replaceChildren();
+clubSuggestions.hidden = true;
+
+clearTimeout(clubSearchTimer);
+clubSearchRequest++;
 
   newsImage.value = "";
   imagePreview.removeAttribute("src");
@@ -297,6 +513,15 @@ if (article.status === "draft") {
     document.getElementById("summary").value = article.summary || "";
     document.getElementById("category").value = article.category || "";
     document.getElementById("body").value = article.body;
+selectedClubNames = Array.isArray(article.clubNames)
+  ? [...article.clubNames]
+  : [];
+
+updateSelectedClubs();
+
+clubSearch.value = "";
+clubSuggestions.replaceChildren();
+clubSuggestions.hidden = true;
 document.getElementById("imageCaption").value =
   article.imageCaption || "";
 
@@ -431,12 +656,18 @@ articlesList.appendChild(item);
       event.preventDefault();
       statusMessage.textContent = "A guardar...";
 
+const clubNames = document.getElementById("clubNames").value
+  .split(",")
+  .map(name => name.trim())
+  .filter(Boolean);
+
 const payload = {
   title: document.getElementById("title").value,
   summary: document.getElementById("summary").value,
   category: document.getElementById("category").value,
   body: document.getElementById("body").value,
-  imageCaption: document.getElementById("imageCaption").value
+  imageCaption: document.getElementById("imageCaption").value,
+  clubNames
 };
 if (editingArticleId !== null && removeExistingImage) {
   payload.imageUrl = "";

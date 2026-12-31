@@ -276,6 +276,20 @@ const validArticles = [
     validArticles.forEach((article, index) => {
       const item = document.createElement("article");
       item.className = "team-news-item";
+    if (article.isEditorial) {
+      item.classList.add("team-news-editorial");
+    }
+if (article.isEditorial && article.imageUrl) {
+  const image = document.createElement("img");
+
+  image.className = "team-news-image";
+  image.src = article.imageUrl;
+  image.alt = article.imageCaption || article.title || "Notícia";
+  image.loading = "lazy";
+  image.decoding = "async";
+
+  item.appendChild(image);
+}
 
       if (index > 0) {
         item.hidden = true;
@@ -317,7 +331,11 @@ link.textContent = article.title || "Consultar notícia";
         item.appendChild(meta);
       }
 
-      if (article.summary) {
+      if (
+  article.summary &&
+  article.summary.trim().toLocaleLowerCase("pt-PT") !==
+    (article.title || "").trim().toLocaleLowerCase("pt-PT")
+) {
         const summary = document.createElement("p");
         summary.className = "team-news-summary";
         summary.textContent = article.summary;

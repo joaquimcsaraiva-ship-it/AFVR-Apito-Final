@@ -43,6 +43,15 @@ app.get(
   }
 );
 app.get(
+  "/admin.html",
+  requireMainAdmin,
+  (_req, res) => {
+    res.sendFile(
+      path.join(process.cwd(), "public", "admin.html")
+    );
+  }
+);
+app.get(
   "/statistics.html",
   (req, res, next) => {
     const originalJson = res.json.bind(res);
@@ -91,7 +100,8 @@ app.use((req, res, next) => {
 if (
   normalizedPath.toLowerCase() === "/statistics.html" ||
   normalizedPath.toLowerCase() === "/admin-users.html" ||
-  normalizedPath.toLowerCase() === "/admin-news.html"
+  normalizedPath.toLowerCase() === "/admin-news.html" ||
+  normalizedPath.toLowerCase() === "/admin.html"
 ) {
     res.status(403).json({
       message: "Acesso direto nao autorizado."

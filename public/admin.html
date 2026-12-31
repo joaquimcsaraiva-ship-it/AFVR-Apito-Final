@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel de Administração | AFVR Apito Final</title>
+
+  <style>
+    :root {
+      font-family: Arial, sans-serif;
+      color: #1e293b;
+      background: #f1f5f9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; }
+
+    header {
+      background: #12345a;
+      color: white;
+      padding: 30px 20px;
+      text-align: center;
+    }
+
+    header h1 { margin: 0 0 10px; }
+
+    header p { margin: 0; color: #cbd5e1; }
+
+    main {
+      width: min(100% - 32px, 1100px);
+      margin: 35px auto;
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 20px;
+    }
+
+    .admin-card {
+      display: block;
+      padding: 26px;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .admin-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.10);
+    }
+
+    .admin-card:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 3px;
+    }
+
+    .admin-icon { font-size: 32px; }
+
+    .admin-card h2 {
+      margin: 15px 0 10px;
+      color: #12345a;
+      font-size: 20px;
+    }
+
+    .admin-card p {
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-bottom: 25px;
+      color: #2563eb;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .back-link:hover { text-decoration: underline; }
+
+    @media (max-width: 600px) {
+      header { padding: 24px 16px; }
+      main { margin: 22px auto; }
+      .admin-card { padding: 20px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>⚙️ Painel de Administração</h1>
+  <p>AFVR Apito Final</p>
+</header>
+
+<main>
+
+  <a href="/" class="back-link">
+    ← Voltar ao site
+  </a>
+
+  <div class="admin-grid">
+
+    <a href="/admin-news.html" class="admin-card">
+      <div class="admin-icon">📰</div>
+      <h2>Notícias editoriais</h2>
+      <p>
+        Criar, editar, publicar e gerir notícias,
+        fotografias e clubes associados.
+      </p>
+    </a>
+
+    <a href="/admin-users.html" class="admin-card">
+      <div class="admin-icon">👥</div>
+      <h2>Utilizadores</h2>
+      <p>
+        Consultar e gerir utilizadores,
+        aprovações e permissões.
+      </p>
+    </a>
+
+    <a href="/results" class="admin-card">
+      <div class="admin-icon">⚽</div>
+      <h2>Resultados e competições</h2>
+      <p>
+        Aceder à página principal para utilizar
+        as ferramentas de gestão existentes.
+      </p>
+    </a>
+
+  </div>
+
+</main>
+
+</body>
+</html>

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>Administração de Utilizadores | AFVR Apito Final</title>
+
   <style>
     :root {
       font-family: Arial, sans-serif;
@@ -125,6 +126,40 @@
         margin: 16px auto;
       }
     }
+.admin-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.admin-back-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #12345a;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.admin-back-link:hover {
+  background: #e0f2fe;
+}
+
+@media (max-width: 480px) {
+  .admin-navigation {
+    flex-direction: column;
+  }
+
+  .admin-back-link {
+    justify-content: center;
+  }
+}
   </style>
 
 </head>
@@ -136,6 +171,15 @@
   </header>
 
   <main>
+<nav class="admin-navigation" aria-label="Navegação administrativa">
+  <a href="/admin.html" class="admin-back-link">
+    ← Painel de Administração
+  </a>
+
+  <a href="/" class="admin-back-link">
+    🏠 Página inicial
+  </a>
+</nav>
     <section aria-labelledby="pending-title">
       <h2 id="pending-title">Pedidos de registo pendentes</h2>
 

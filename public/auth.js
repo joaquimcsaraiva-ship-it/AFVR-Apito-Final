@@ -23,6 +23,16 @@ function render() {
 
   $("#loginButton").hidden = authenticated;
   $("#logoutButton").hidden = !authenticated;
+const registerUserButton = $("#registerUserButton");
+const loginUserButton = $("#loginUserButton");
+
+if (registerUserButton) {
+  registerUserButton.hidden = authenticated;
+}
+
+if (loginUserButton) {
+  loginUserButton.hidden = authenticated;
+}
 
   updateManagementVisibility();
 }

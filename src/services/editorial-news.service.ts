@@ -1,22 +1,26 @@
 import {
   createEditorialDraft,
+  createEditorialDraftWithClubs,
   listEditorialArticles,
   listPublishedEditorialArticles,
   listPublishedEditorialArticlesByClub,
+  replaceEditorialArticleClubs,
   getPublishedEditorialArticleById,
   updateEditorialDraft,
+  updateEditorialDraftWithClubs,
   publishEditorialArticle,
   unpublishEditorialArticle,
   deleteEditorialDraft,
   type CreateEditorialArticleInput,
   type UpdateEditorialDraftInput
-} from "../repositories/editorial-news.repository";
+  } from "../repositories/editorial-news.repository";
 
 export interface EditorialDraftInput {
   title: string;
   summary?: string | null;
   body: string;
   category?: string | null;
+  clubNames?: string[];
   author: string;
   imageUrl?: string | null;
   imageCaption?: string | null;
@@ -163,7 +167,29 @@ const article: CreateEditorialArticleInput = {
   imageCaption: imageCaption || null
 };
 
-  return createEditorialDraft(article);
+  if (input.clubNames !== undefined) {
+  if (!Array.isArray(input.clubNames)) {
+    throw new Error("Lista de clubes inválida.");
+  }
+
+  if (
+    input.clubNames.some(
+      name =>
+        typeof name !== "string" ||
+        !name.trim() ||
+        name.trim().length > 180
+    )
+  ) {
+    throw new Error("Nome de clube inválido.");
+  }
+
+  return createEditorialDraftWithClubs(
+    article,
+    input.clubNames
+  );
+}
+
+return createEditorialDraft(article);
 }
 
 export async function listEditorialArticlesService() {
@@ -228,7 +254,30 @@ const article: UpdateEditorialDraftInput = {
   imageCaption
 };
 
-  return updateEditorialDraft(id, article);
+  if (input.clubNames !== undefined) {
+  if (!Array.isArray(input.clubNames)) {
+    throw new Error("Lista de clubes inválida.");
+  }
+
+  if (
+    input.clubNames.some(
+      name =>
+        typeof name !== "string" ||
+        !name.trim() ||
+        name.trim().length > 180
+    )
+  ) {
+    throw new Error("Nome de clube inválido.");
+  }
+
+  return updateEditorialDraftWithClubs(
+    id,
+    article,
+    input.clubNames
+  );
+}
+
+return updateEditorialDraft(id, article);
 }
 export async function publishEditorialArticleService(
   id: number
@@ -286,4 +335,32 @@ export async function deleteEditorialDraftService(
   }
 
   return deleteEditorialDraft(id);
+}
+export async function replaceEditorialArticleClubsService(
+  articleId: number,
+  clubNames: string[]
+): Promise<void> {
+  if (!Number.isSafeInteger(articleId) || articleId <= 0) {
+    throw new Error("Identificador da notícia inválido.");
+  }
+
+  if (!Array.isArray(clubNames)) {
+    throw new Error("Lista de clubes inválida.");
+  }
+
+  if (
+    clubNames.some(
+      name =>
+        typeof name !== "string" ||
+        !name.trim() ||
+        name.trim().length > 180
+    )
+  ) {
+    throw new Error("Nome de clube inválido.");
+  }
+
+  await replaceEditorialArticleClubs(
+    articleId,
+    clubNames
+  );
 }
