@@ -609,3 +609,48 @@ export async function getUserRegistrationStats():
 
   return result.rows[0];
 }
+export interface AppUserAuditEntry {
+  id: number;
+  userId: number;
+  userName: string;
+  action: string;
+  previousStatus: string | null;
+  newStatus: string | null;
+  performedBy: string;
+  performedAt: Date;
+}
+
+export async function listUserAuditHistory(
+  limit = 50
+): Promise<AppUserAuditEntry[]> {
+  const safeLimit = Math.min(
+    Math.max(Math.trunc(limit), 1),
+    100
+  );
+
+  const result = await pool.query(
+    `
+SELECT
+  a.id,
+  a.user_id AS "userId",
+  u.name AS "userName",
+  a.action,
+  a.previous_status AS "previousStatus",
+        a.new_status AS "newStatus",
+        a.performed_by AS "performedBy",
+        a.performed_at AS "performedAt"
+      FROM app_user_audit a
+      INNER JOIN app_users u
+        ON u.id = a.user_id
+      ORDER BY a.performed_at DESC, a.id DESC
+      LIMIT $1
+    `,
+    [safeLimit]
+  );
+
+  return result.rows.map(row => ({
+    ...row,
+    id: Number(row.id),
+    userId: Number(row.userId)
+  })) as AppUserAuditEntry[];
+}

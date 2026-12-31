@@ -9,7 +9,8 @@ import {
   rejectPendingUser,
   suspendApprovedUser,
   getUserRegistrationStats,
-  listRegisteredUsers
+  listRegisteredUsers,
+  listUserAuditHistory
 } from "../repositories/app-user.repository";
 
 export async function getPendingUsers(
@@ -239,7 +240,7 @@ export async function getRegisteredUsers(
   res: Response
 ): Promise<void> {
   try {
-    const users = await listRegisteredUsers();
+const users = await listRegisteredUsers();
 
     res.status(200).json({
       total: users.length,
@@ -250,6 +251,25 @@ export async function getRegisteredUsers(
 
     res.status(503).json({
       message: "Não foi possível consultar os utilizadores."
+    });
+  }
+}
+export async function getUserAuditHistory(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const history = await listUserAuditHistory(50);
+
+    res.status(200).json({
+      total: history.length,
+      history
+    });
+  } catch (error) {
+    console.error("APP_USER_AUDIT_HISTORY_ERROR", error);
+
+    res.status(503).json({
+      message: "Não foi possível consultar o histórico administrativo."
     });
   }
 }

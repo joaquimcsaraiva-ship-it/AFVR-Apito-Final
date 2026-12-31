@@ -357,6 +357,28 @@
 
       <div id="pending-users"></div>
     </section>
+
+    <section
+      class="registered-users-section"
+      aria-labelledby="audit-history-title"
+    >
+      <h2 id="audit-history-title">
+        Histórico administrativo
+      </h2>
+
+      <p>
+        Registo das aprovações, rejeições e suspensões
+        de utilizadores.
+      </p>
+
+      <div
+        id="audit-history-list"
+        class="registered-users-list"
+        aria-live="polite"
+      >
+        <p>A carregar histórico...</p>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -811,6 +833,89 @@ void loadRegisteredUsers();
   }
 
   loadPendingUsers();
+async function loadAuditHistory() {
+  const container = document.getElementById("audit-history-list");
+
+  if (!container) return;
+
+  container.textContent = "A carregar histórico...";
+
+  try {
+    const response = await fetch(
+      "/api/admin/users/audit-history",
+      { credentials: "same-origin" }
+    );
+
+    if (!response.ok) {
+      throw new Error("Erro ao carregar histórico");
+    }
+
+    const data = await response.json();
+    const history = Array.isArray(data.history)
+      ? data.history
+      : [];
+
+    container.replaceChildren();
+
+    if (history.length === 0) {
+      container.textContent =
+        "Ainda não existem decisões administrativas registadas.";
+      return;
+    }
+
+    const actionLabels = {
+      approved: "Aprovado",
+      rejected: "Rejeitado",
+      suspended: "Suspenso"
+    };
+
+    for (const entry of history) {
+      const card = document.createElement("article");
+      card.className = "registered-user-card";
+
+      const title = document.createElement("h3");
+      title.textContent = entry.userName || "Utilizador";
+
+      const action = document.createElement("p");
+      action.textContent =
+        "Decisão: " +
+        (actionLabels[entry.action] || entry.action);
+
+      const transition = document.createElement("p");
+      transition.textContent =
+        "Estado: " +
+        (entry.previousStatus || "-") +
+        " → " +
+        (entry.newStatus || "-");
+
+      const responsible = document.createElement("p");
+      responsible.textContent =
+        "Responsável: " + (entry.performedBy || "-");
+
+      const date = document.createElement("p");
+      date.textContent =
+        "Data: " +
+        new Date(entry.performedAt).toLocaleString("pt-PT");
+
+      card.append(
+        title,
+        action,
+        transition,
+        responsible,
+        date
+      );
+
+      container.appendChild(card);
+    }
+  } catch (error) {
+    console.error("AUDIT_HISTORY_ERROR", error);
+
+    container.textContent =
+      "Não foi possível carregar o histórico administrativo.";
+  }
+}
+
+void loadAuditHistory();
 </script>
 </body>
 </html>

@@ -10,6 +10,7 @@ const mockRejectUser = jest.fn();
 const mockSuspendUser = jest.fn();
 const mockGetUserStats = jest.fn();
 const mockGetRegisteredUsers = jest.fn();
+const mockGetUserAuditHistory = jest.fn();
 jest.mock("../src/controllers/app-user-admin.controller", () => ({
   getPendingUsers: (
     req: unknown,
@@ -39,8 +40,14 @@ getUserStats: (
 getRegisteredUsers: (
   req: unknown,
   res: unknown
-) => mockGetRegisteredUsers(req, res)
+) => mockGetRegisteredUsers(req, res),
+
+getUserAuditHistory: (
+  req: unknown,
+  res: unknown
+) => mockGetUserAuditHistory(req, res)
 }));
+
 
 import appUserAdminRoutes from "../src/routes/app-user-admin.routes";
 
@@ -188,6 +195,64 @@ describe("app-user-admin.routes", () => {
     expect(response.body.users[0].status).toBe("pending");
 
     expect(mockGetPendingUsers).toHaveBeenCalledTimes(1);
+  });
+  it("bloqueia historico sem autenticacao", async () => {
+    const response = await request(app)
+      .get("/api/admin/users/audit-history");
+
+    expect(response.status).toBe(401);
+
+    expect(response.body).toEqual({
+      message: "Autenticacao administrativa necessaria."
+    });
+
+    expect(mockGetUserAuditHistory).not.toHaveBeenCalled();
+  });
+
+  it("bloqueia historico para conta Google Play", async () => {
+    const token = createAdminToken("googleplayreview");
+
+    const response = await request(app)
+      .get("/api/admin/users/audit-history")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(403);
+
+    expect(response.body).toEqual({
+      message: "Acesso exclusivo ao administrador principal."
+    });
+
+    expect(mockGetUserAuditHistory).not.toHaveBeenCalled();
+  });
+
+  it("permite historico ao administrador principal", async () => {
+    const token = createAdminToken("admin-test");
+
+    mockGetUserAuditHistory.mockImplementation((_req, res) => {
+      res.status(200).json({
+        total: 0,
+        history: []
+      });
+    });
+
+    const response = await request(app)
+      .get("/api/admin/users/audit-history")
+      .set(
+        "Cookie",
+        `afvr_admin=${encodeURIComponent(token)}`
+      );
+
+    expect(response.status).toBe(200);
+
+    expect(response.body).toEqual({
+      total: 0,
+      history: []
+    });
+
+    expect(mockGetUserAuditHistory).toHaveBeenCalledTimes(1);
   });
   it("bloqueia aprovacao sem autenticacao", async () => {
     const response = await request(app)
