@@ -2018,3 +2018,69 @@ tbody tr:hover {
     font-size: 12px;
   }
 }
+/* ===== AFVR: CABEÇALHO DA FICHA DE JOGO ===== */
+
+.match-page .match-details-summary {
+  padding: 28px;
+  background: linear-gradient(145deg, #f8fafc, #eef4ff);
+  border: 1px solid #dbe4f0;
+  border-radius: 20px;
+}
+
+.match-page .match-details-summary h3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.match-page .match-details-score {
+  padding: 14px 22px;
+  background: #102d55;
+  color: #ffffff;
+  border: 2px solid #d4a72c;
+  border-radius: 14px;
+  font-size: 30px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(16, 45, 85, 0.15);
+}
+
+.match-page .match-details-summary p {
+  color: #52657d;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .match-page .match-details-summary {
+    padding: 18px 12px;
+  }
+
+  .match-page .match-details-summary h3 {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .match-page .match-details-score {
+    padding: 10px 12px;
+    font-size: 22px;
+  }
+}
+/* ===== AFVR: AJUSTE MOVEL DO RESULTADO ===== */
+
+@media (max-width: 600px) {
+  .match-page .match-details-summary h3 {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 6px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .match-page .match-details-score {
+    padding: 10px;
+    font-size: 21px;
+  }
+}
