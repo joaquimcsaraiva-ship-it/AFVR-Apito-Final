@@ -160,6 +160,46 @@
     justify-content: center;
   }
 }
+/* Estatísticas de utilizadores */
+
+.user-stats-section {
+  margin-top: 24px;
+}
+
+.user-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 180px), 1fr)
+  );
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.user-stat-card {
+  padding: 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.user-stat-card strong {
+  display: block;
+  margin-bottom: 12px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.user-stat-card span {
+  color: #12345a;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.user-stats-message {
+  margin-top: 16px;
+  color: #64748b;
+}
   </style>
 
 </head>
@@ -180,6 +220,33 @@
     🏠 Página inicial
   </a>
 </nav>
+<section
+  class="user-stats-section"
+  aria-labelledby="user-stats-title"
+>
+  <h2 id="user-stats-title">
+    📊 Estatísticas de utilizadores
+  </h2>
+
+  <p>
+    Resumo dos registos e estados das contas
+    do AFVR Apito Final.
+  </p>
+
+  <div
+    id="user-stats-grid"
+    class="user-stats-grid"
+    aria-live="polite"
+  >
+    <p>A carregar estatísticas...</p>
+  </div>
+
+  <p
+    id="user-stats-message"
+    class="user-stats-message"
+    role="status"
+  ></p>
+</section>
     <section aria-labelledby="pending-title">
       <h2 id="pending-title">Pedidos de registo pendentes</h2>
 
@@ -195,6 +262,59 @@
     <p>AFVR Apito Final</p>
   </footer>
 <script>
+async function loadUserStats() {
+  const grid = document.getElementById("user-stats-grid");
+  const message = document.getElementById("user-stats-message");
+
+  if (!grid || !message) return;
+
+  try {
+    const response = await fetch("/api/admin/users/stats", {
+      credentials: "same-origin"
+    });
+
+    if (!response.ok) {
+      throw new Error("Não foi possível consultar as estatísticas.");
+    }
+
+    const stats = await response.json();
+
+    const indicators = [
+      ["Total de utilizadores", stats.total],
+      ["Aprovados", stats.approved],
+      ["Pendentes", stats.pending],
+      ["Rejeitados", stats.rejected],
+      ["Suspensos", stats.suspended],
+      ["Últimos 7 dias", stats.last7Days],
+      ["Últimos 30 dias", stats.last30Days]
+    ];
+
+    const cards = indicators.map(([label, value]) => {
+      const card = document.createElement("div");
+      card.className = "user-stat-card";
+
+      const title = document.createElement("strong");
+      title.textContent = label;
+
+      const number = document.createElement("span");
+      number.textContent = String(value ?? 0);
+
+      card.append(title, number);
+
+      return card;
+    });
+
+    grid.replaceChildren(...cards);
+    message.textContent = "";
+
+  } catch (error) {
+    grid.replaceChildren();
+    message.textContent =
+      "Não foi possível carregar as estatísticas de utilizadores.";
+  }
+}
+
+void loadUserStats();
   const statusMessage =
     document.getElementById("status-message");
 

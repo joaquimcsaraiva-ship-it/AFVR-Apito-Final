@@ -8,9 +8,9 @@ import {
   getPendingUsers,
   approveUser,
   rejectUser,
-  suspendUser
+  suspendUser,
+  getUserStats
 } from "../controllers/app-user-admin.controller";
-
 const router = Router();
 
 router.use(requireMainAdmin);
@@ -19,6 +19,7 @@ router.get("/session", (_req, res) => {
 });
 
 router.get("/pending", getPendingUsers);
+router.get("/stats", getUserStats);
 router.post("/:id/approve", approveUser);
 router.post("/:id/reject", rejectUser);
 router.post("/:id/suspend", suspendUser);

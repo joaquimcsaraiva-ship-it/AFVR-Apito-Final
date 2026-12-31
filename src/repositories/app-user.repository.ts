@@ -544,3 +544,49 @@ export async function suspendApprovedUser(
     client.release(discardClient);
   }
 }
+export interface UserRegistrationStats {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  suspended: number;
+  last7Days: number;
+  last30Days: number;
+}
+
+export async function getUserRegistrationStats():
+  Promise<UserRegistrationStats> {
+
+  const result = await pool.query(`
+    SELECT
+      COUNT(*)::int AS total,
+
+      COUNT(*) FILTER (
+        WHERE status = 'pending'
+      )::int AS pending,
+
+      COUNT(*) FILTER (
+        WHERE status = 'approved'
+      )::int AS approved,
+
+      COUNT(*) FILTER (
+        WHERE status = 'rejected'
+      )::int AS rejected,
+
+      COUNT(*) FILTER (
+        WHERE status = 'suspended'
+      )::int AS suspended,
+
+      COUNT(*) FILTER (
+        WHERE created_at >= NOW() - INTERVAL '7 days'
+      )::int AS "last7Days",
+
+      COUNT(*) FILTER (
+        WHERE created_at >= NOW() - INTERVAL '30 days'
+      )::int AS "last30Days"
+
+    FROM app_users
+  `);
+
+  return result.rows[0];
+}

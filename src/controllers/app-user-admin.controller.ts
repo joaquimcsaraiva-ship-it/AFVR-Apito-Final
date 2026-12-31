@@ -7,7 +7,8 @@ import {
   findPendingUsers,
   approvePendingUser,
   rejectPendingUser,
-  suspendApprovedUser
+  suspendApprovedUser,
+  getUserRegistrationStats
 } from "../repositories/app-user.repository";
 
 export async function getPendingUsers(
@@ -213,6 +214,22 @@ export async function suspendUser(
 
     res.status(503).json({
       message: "Nao foi possivel suspender o utilizador."
+    });
+  }
+}
+export async function getUserStats(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const stats = await getUserRegistrationStats();
+
+    res.status(200).json(stats);
+  } catch (error) {
+    console.error("APP_USER_STATS_ERROR", error);
+
+    res.status(503).json({
+      message: "Não foi possível consultar as estatísticas."
     });
   }
 }
