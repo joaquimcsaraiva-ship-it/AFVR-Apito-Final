@@ -171,6 +171,25 @@ export async function findPendingUsers(): Promise<AppUser[]> {
 
   return result.rows.map(mapRow);
 }
+export async function listRegisteredUsers(): Promise<AppUser[]> {
+  const result = await pool.query<AppUserRow>(
+    `
+      SELECT
+        id,
+        name,
+        email,
+        status,
+        created_at,
+        updated_at,
+        approved_at,
+        approved_by
+      FROM app_users
+      ORDER BY created_at DESC, id DESC
+    `
+  );
+
+  return result.rows.map(mapRow);
+}
 export async function approvePendingUser(
   userId: number,
   approvedBy: string

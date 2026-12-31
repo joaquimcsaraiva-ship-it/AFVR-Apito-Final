@@ -9,6 +9,7 @@ const mockApproveUser = jest.fn();
 const mockRejectUser = jest.fn();
 const mockSuspendUser = jest.fn();
 const mockGetUserStats = jest.fn();
+const mockGetRegisteredUsers = jest.fn();
 jest.mock("../src/controllers/app-user-admin.controller", () => ({
   getPendingUsers: (
     req: unknown,
@@ -33,7 +34,12 @@ suspendUser: (
 getUserStats: (
   req: unknown,
   res: unknown
-) => mockGetUserStats(req, res)
+) => mockGetUserStats(req, res),
+
+getRegisteredUsers: (
+  req: unknown,
+  res: unknown
+) => mockGetRegisteredUsers(req, res)
 }));
 
 import appUserAdminRoutes from "../src/routes/app-user-admin.routes";

@@ -200,6 +200,64 @@
   margin-top: 16px;
   color: #64748b;
 }
+/* Listagem de utilizadores registados */
+
+.registered-users-section {
+  margin-top: 24px;
+}
+
+.registered-users-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.registered-users-filters label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.registered-users-filters input,
+.registered-users-filters select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 14px;
+}
+
+.registered-users-list {
+  display: grid;
+  gap: 12px;
+}
+
+.registered-user-card {
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.registered-user-card h3 {
+  margin: 0 0 8px;
+  color: #12345a;
+}
+
+.registered-user-card p {
+  margin: 5px 0;
+  color: #475569;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .registered-users-filters {
+    grid-template-columns: 1fr;
+  }
+}
   </style>
 
 </head>
@@ -246,6 +304,49 @@
     class="user-stats-message"
     role="status"
   ></p>
+</section>
+<section
+  class="registered-users-section"
+  aria-labelledby="registered-users-title"
+>
+  <h2 id="registered-users-title">
+    👥 Utilizadores registados
+  </h2>
+
+  <p>
+    Consulta os utilizadores inscritos no AFVR Apito Final.
+  </p>
+
+  <div class="registered-users-filters">
+    <label for="registered-user-search">
+      Pesquisar utilizador
+    </label>
+    <input
+      id="registered-user-search"
+      type="search"
+      placeholder="Nome ou email"
+      autocomplete="off"
+    >
+
+    <label for="registered-user-status">
+      Estado da conta
+    </label>
+    <select id="registered-user-status">
+      <option value="">Todos os estados</option>
+      <option value="pending">Pendente</option>
+      <option value="approved">Aprovado</option>
+      <option value="rejected">Rejeitado</option>
+      <option value="suspended">Suspenso</option>
+    </select>
+  </div>
+
+  <div
+    id="registered-users-list"
+    class="registered-users-list"
+    aria-live="polite"
+  >
+    <p>A carregar utilizadores...</p>
+  </div>
 </section>
     <section aria-labelledby="pending-title">
       <h2 id="pending-title">Pedidos de registo pendentes</h2>
@@ -315,6 +416,120 @@ async function loadUserStats() {
 }
 
 void loadUserStats();
+// Listagem de utilizadores registados
+
+const registeredUsersList =
+  document.getElementById("registered-users-list");
+
+const registeredUserSearch =
+  document.getElementById("registered-user-search");
+
+const registeredUserStatus =
+  document.getElementById("registered-user-status");
+
+let registeredUsers = [];
+
+function formatUserDate(value) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleString("pt-PT");
+}
+
+function renderRegisteredUsers() {
+  const search = registeredUserSearch.value
+    .trim()
+    .toLocaleLowerCase("pt-PT");
+
+  const status = registeredUserStatus.value;
+
+  const filtered = registeredUsers.filter(user => {
+    const matchesSearch =
+      user.name.toLocaleLowerCase("pt-PT").includes(search) ||
+      user.email.toLocaleLowerCase("pt-PT").includes(search);
+
+    const matchesStatus =
+      !status || user.status === status;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  registeredUsersList.replaceChildren();
+
+  if (!filtered.length) {
+    const message = document.createElement("p");
+    message.textContent =
+      "Não existem utilizadores para os filtros selecionados.";
+
+    registeredUsersList.appendChild(message);
+    return;
+  }
+
+  filtered.forEach(user => {
+    const card = document.createElement("article");
+    card.className = "registered-user-card";
+
+    const title = document.createElement("h3");
+    title.textContent = user.name;
+
+    const email = document.createElement("p");
+    email.textContent = user.email;
+
+    const status = document.createElement("p");
+    status.textContent = `Estado: ${user.status}`;
+
+    const created = document.createElement("p");
+    created.textContent =
+      `Registo: ${formatUserDate(user.createdAt)}`;
+
+    const approved = document.createElement("p");
+    approved.textContent =
+      `Aprovação: ${formatUserDate(user.approvedAt)}`;
+
+    card.append(title, email, status, created, approved);
+    registeredUsersList.appendChild(card);
+  });
+}
+
+async function loadRegisteredUsers() {
+  try {
+    const response = await fetch(
+      "/api/admin/users/registered",
+      { credentials: "same-origin" }
+    );
+
+    if (!response.ok) {
+      throw new Error("Falha ao consultar utilizadores.");
+    }
+
+    const data = await response.json();
+
+    registeredUsers = Array.isArray(data.users)
+      ? data.users
+      : [];
+
+    renderRegisteredUsers();
+
+  } catch (error) {
+    registeredUsersList.textContent =
+      "Não foi possível carregar os utilizadores.";
+  }
+}
+
+registeredUserSearch.addEventListener(
+  "input",
+  renderRegisteredUsers
+);
+
+registeredUserStatus.addEventListener(
+  "change",
+  renderRegisteredUsers
+);
+
+void loadRegisteredUsers();
   const statusMessage =
     document.getElementById("status-message");
 

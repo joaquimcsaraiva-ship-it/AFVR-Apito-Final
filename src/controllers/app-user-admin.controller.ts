@@ -8,7 +8,8 @@ import {
   approvePendingUser,
   rejectPendingUser,
   suspendApprovedUser,
-  getUserRegistrationStats
+  getUserRegistrationStats,
+  listRegisteredUsers
 } from "../repositories/app-user.repository";
 
 export async function getPendingUsers(
@@ -230,6 +231,25 @@ export async function getUserStats(
 
     res.status(503).json({
       message: "Não foi possível consultar as estatísticas."
+    });
+  }
+}
+export async function getRegisteredUsers(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const users = await listRegisteredUsers();
+
+    res.status(200).json({
+      total: users.length,
+      users
+    });
+  } catch (error) {
+    console.error("APP_USER_LIST_ERROR", error);
+
+    res.status(503).json({
+      message: "Não foi possível consultar os utilizadores."
     });
   }
 }
