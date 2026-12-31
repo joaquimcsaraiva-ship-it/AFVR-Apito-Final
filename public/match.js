@@ -63,14 +63,33 @@
           })
         : "Data indisponível";
 
+      const homeLogo = window.AFVRClubLogos?.get(match.homeTeam);
+      const awayLogo = window.AFVRClubLogos?.get(match.awayTeam);
+
+      const renderMatchTeam = (teamName, logo) => `
+        <span class="match-details-team">
+          ${logo ? `
+            <img
+              class="match-details-team-logo"
+              src="${escapeHtml(logo.src)}"
+              alt=""
+              loading="lazy"
+            >
+          ` : ""}
+          <span class="match-details-team-name">
+            ${escapeHtml(teamName)}
+          </span>
+        </span>
+      `;
+
       header.innerHTML = `
         <div class="match-details-summary">
           <h3>
-            ${escapeHtml(match.homeTeam)}
+            ${renderMatchTeam(match.homeTeam, homeLogo)}
             <span class="match-details-score">
               ${escapeHtml(score)}
             </span>
-            ${escapeHtml(match.awayTeam)}
+            ${renderMatchTeam(match.awayTeam, awayLogo)}
           </h3>
 
           <p>📅 ${escapeHtml(date)}</p>

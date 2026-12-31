@@ -2084,3 +2084,42 @@ tbody tr:hover {
     font-size: 21px;
   }
 }
+/* ===== AFVR: EMBLEMAS NA FICHA DE JOGO ===== */
+
+.match-page .match-details-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.match-page .match-details-team-logo {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+
+.match-page .match-details-team-name {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .match-page .match-details-team {
+    gap: 6px;
+  }
+
+  .match-page .match-details-team-logo {
+    width: 42px;
+    height: 42px;
+  }
+
+  .match-page .match-details-team-name {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+}
