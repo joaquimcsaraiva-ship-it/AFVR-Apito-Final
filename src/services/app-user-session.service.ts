@@ -79,6 +79,10 @@ export function verifyUserToken(token: string): number | null {
 
     const supplied = Buffer.from(signaturePart, "base64url");
 
+    if (supplied.toString("base64url") !== signaturePart) {
+      return null;
+    }
+
     if (
       supplied.length !== expected.length ||
       !timingSafeEqual(supplied, expected)
