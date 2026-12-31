@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
@@ -89,6 +89,102 @@
       main { margin: 22px auto; }
       .admin-card { padding: 20px; }
     }
+/* Monitorização das sincronizações FPF */
+
+.sync-monitor {
+  margin-top: 32px;
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+  scroll-margin-top: 20px;
+}
+
+.sync-monitor-header h2 {
+  margin: 0 0 8px;
+  color: #12345a;
+}
+
+.sync-monitor-header p {
+  margin: 0 0 24px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.sync-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.sync-summary-card {
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.sync-summary-card strong {
+  display: block;
+  margin-bottom: 8px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.sync-summary-card span {
+  color: #12345a;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.sync-history {
+  overflow-x: auto;
+}
+
+.sync-history table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.sync-history th,
+.sync-history td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.sync-history th {
+  background: #f1f5f9;
+  color: #12345a;
+}
+
+.sync-status-completed {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.sync-status-failed {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.sync-status-skipped {
+  color: #64748b;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .sync-monitor {
+    padding: 18px;
+  }
+
+  .sync-history table {
+    min-width: 650px;
+  }
+}
   </style>
 </head>
 
@@ -133,10 +229,159 @@
         as ferramentas de gestão existentes.
       </p>
     </a>
-
+<a href="#sync-monitor" class="admin-card">
+  <div class="admin-icon">🔄</div>
+  <h2>Sincronizações FPF</h2>
+  <p>
+    Consultar o estado das atualizações,
+    histórico de execuções e eventuais erros.
+  </p>
+</a>
+  </div>
+<section id="sync-monitor" class="sync-monitor">
+  <div class="sync-monitor-header">
+    <div>
+      <h2>🔄 Monitorização FPF</h2>
+      <p>
+        Estado das sincronizações automáticas
+        e histórico das últimas execuções.
+      </p>
+    </div>
   </div>
 
-</main>
+  <div id="syncSummary" class="sync-summary">
+    <p>A carregar estado das sincronizações...</p>
+  </div>
 
+  <h3>Histórico de sincronizações</h3>
+
+  <div id="syncHistory" class="sync-history">
+    <p>A carregar histórico...</p>
+  </div>
+</section>
+</main>
+<script>
+async function loadSyncMonitor() {
+  const summary = document.getElementById("syncSummary");
+  const historyRegion = document.getElementById("syncHistory");
+
+  try {
+    const response = await fetch(
+      "/api/results/fpf/sync-history",
+      { credentials: "same-origin" }
+    );
+
+    if (!response.ok) {
+      throw new Error("Não foi possível consultar o histórico.");
+    }
+
+    const history = await response.json();
+
+    if (!Array.isArray(history) || history.length === 0) {
+      summary.textContent = "Ainda não existem sincronizações registadas.";
+      historyRegion.textContent = "Sem histórico disponível.";
+      return;
+    }
+
+    const lastCompleted = history.find(
+      run => run.status === "completed"
+    );
+
+    const formatDate = value =>
+      value
+        ? new Date(value).toLocaleString("pt-PT", {
+            timeZone: "Europe/Lisbon"
+          })
+        : "—";
+
+    const createCard = (label, value) => {
+      const card = document.createElement("div");
+      card.className = "sync-summary-card";
+
+      const title = document.createElement("strong");
+      title.textContent = label;
+
+      const content = document.createElement("span");
+      content.textContent = String(value);
+
+      card.append(title, content);
+      return card;
+    };
+
+    summary.replaceChildren(
+      createCard(
+        "Última sincronização",
+        lastCompleted ? formatDate(lastCompleted.finishedAt) : "Sem registo"
+      ),
+      createCard(
+        "Competições",
+        lastCompleted?.competitionsSynced ?? 0
+      ),
+      createCard(
+        "Jogos guardados",
+        lastCompleted?.matchesSaved ?? 0
+      ),
+      createCard(
+        "Estado",
+        lastCompleted ? "Concluída" : "Sem execução concluída"
+      )
+    );
+
+    const table = document.createElement("table");
+
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+
+    ["Data", "Estado", "Competições", "Jogos", "Falhas", "Mensagem"]
+      .forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        headerRow.appendChild(th);
+      });
+
+    thead.appendChild(headerRow);
+
+    const tbody = document.createElement("tbody");
+
+    history.forEach(run => {
+      const row = document.createElement("tr");
+
+      const values = [
+        formatDate(run.startedAt),
+        run.status,
+        run.competitionsSynced,
+        run.matchesSaved,
+        run.failed,
+        run.message || "—"
+      ];
+
+      values.forEach((value, index) => {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+
+        if (index === 1) {
+          cell.className = `sync-status-${run.status}`;
+        }
+
+        row.appendChild(cell);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    table.append(thead, tbody);
+    historyRegion.replaceChildren(table);
+
+  } catch (error) {
+    summary.textContent =
+      "Não foi possível carregar o estado das sincronizações.";
+
+    historyRegion.textContent =
+      error instanceof Error ? error.message : "Erro desconhecido.";
+  }
+}
+
+void loadSyncMonitor();
+</script>
 </body>
 </html>
