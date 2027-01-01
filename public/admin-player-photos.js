@@ -20,6 +20,17 @@
 
   const historyResults =
     document.getElementById("playerPhotoHistoryResults");
+  const authorizationFormSection =
+    document.getElementById("playerPhotoAuthorizationFormSection");
+
+  const authorizationForm =
+    document.getElementById("playerPhotoAuthorizationForm");
+
+  const authorizationPlayer =
+    document.getElementById("playerPhotoAuthorizationPlayer");
+
+  const authorizationFormStatus =
+    document.getElementById("playerPhotoAuthorizationFormStatus");
 
   if (!searchInput || !statusElement || !resultsElement) {
     return;
@@ -30,6 +41,9 @@
   let searchVersion = 0;
   let historyRequest = null;
   let historyVersion = 0;
+  let selectedPlayer = null;
+  let authorizationSubmitting = false;
+
 
   function showStatus(message) {
     statusElement.textContent = message;
@@ -151,6 +165,65 @@
       }
     }
   }
+  function getAuthorizationFormData() {
+    if (!authorizationForm || !selectedPlayer) {
+      throw new Error("Selecione primeiro um jogador.");
+    }
+
+    const formData = new FormData(authorizationForm);
+
+    const photoSource =
+      String(formData.get("photoSource") || "").trim();
+
+    const evidenceReference =
+      String(formData.get("evidenceReference") || "").trim();
+
+    const authorizedBy =
+      String(formData.get("authorizedBy") || "").trim();
+
+    const authorizationScope =
+      String(formData.get("authorizationScope") || "").trim();
+
+    const authorizationExpiresAt =
+      String(formData.get("authorizationExpiresAt") || "").trim();
+
+    if (
+      !photoSource ||
+      !evidenceReference ||
+      !authorizedBy ||
+      !authorizationScope
+    ) {
+      throw new Error(
+        "Preencha todos os campos obrigatórios."
+      );
+    }
+
+    if (
+      photoSource.length > 100 ||
+      authorizedBy.length > 180
+    ) {
+      throw new Error(
+        "Um dos campos ultrapassa o tamanho permitido."
+      );
+    }
+
+    if (
+      !Number.isSafeInteger(selectedPlayer.fpfPlayerId) ||
+      selectedPlayer.fpfPlayerId <= 0
+    ) {
+      throw new Error("Identificador FPF inválido.");
+    }
+
+    return {
+      fpfPlayerId: selectedPlayer.fpfPlayerId,
+      photoSource,
+      evidenceReference,
+      authorizedBy,
+      authorizationScope,
+      authorizationExpiresAt:
+        authorizationExpiresAt || null
+    };
+  }
   function showPlayers(players) {
     clearResults();
 
@@ -186,6 +259,14 @@
       card.append(name, identifier);
 
       card.addEventListener("click", () => {
+        if (authorizationSubmitting) {
+          return;
+        }
+
+        selectedPlayer = {
+          fpfPlayerId: id,
+          displayName: String(player.displayName || "Jogador")
+        };
         resultsElement
           .querySelectorAll(".photo-admin-player")
           .forEach(element => {
@@ -200,7 +281,22 @@
           `Jogador selecionado: ${player.displayName}. ` +
           "A gestão de fotografias ainda não está disponível."
         );
+        if (
+          authorizationFormSection &&
+          authorizationForm &&
+          authorizationPlayer &&
+          authorizationFormStatus
+        ) {
+          authorizationFormSection.hidden = false;
 
+          authorizationPlayer.textContent =
+            `${player.displayName} (FPF: ${id})`;
+
+          authorizationForm.reset();
+
+          authorizationFormStatus.textContent =
+            "Preencha os dados para registar uma autorização pendente.";
+        }
         void loadPlayerHistory(player);
       });
       card.setAttribute("aria-pressed", "false");
@@ -267,7 +363,89 @@
       }
     }
   }
+  if (authorizationForm && authorizationFormStatus) {
+    authorizationForm.addEventListener("submit", async event => {
+      event.preventDefault();
 
+      if (authorizationSubmitting) {
+        return;
+      }
+
+      try {
+        const data = getAuthorizationFormData();
+
+        authorizationSubmitting = true;
+
+        const submitButton =
+          authorizationForm.querySelector(
+            'button[type="submit"]'
+          );
+
+        if (submitButton) {
+          submitButton.disabled = true;
+        }
+
+        authorizationFormStatus.textContent =
+          "A registar autorização pendente...";
+
+        const response = await fetch(
+          "/api/admin/player-photos/authorizations",
+          {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+          }
+        );
+
+        if (response.status === 401 ||
+            response.status === 403) {
+          throw new Error(
+            "Sessão sem autorização administrativa."
+          );
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            "Não foi possível registar a autorização."
+          );
+        }
+
+        authorizationFormStatus.textContent =
+          "Autorização registada com estado pendente.";
+
+        authorizationForm.reset();
+
+        if (selectedPlayer) {
+          await loadPlayerHistory(selectedPlayer);
+        }
+
+      } catch (error) {
+        console.error(
+          "ADMIN_PLAYER_AUTHORIZATION_SUBMIT_ERROR",
+          error
+        );
+
+        authorizationFormStatus.textContent =
+          error.message ||
+          "Não foi possível registar a autorização.";
+
+      } finally {
+        authorizationSubmitting = false;
+
+        const submitButton =
+          authorizationForm.querySelector(
+            'button[type="submit"]'
+          );
+
+        if (submitButton) {
+          submitButton.disabled = false;
+        }
+      }
+    });
+  }
   searchInput.addEventListener("input", () => {
     clearTimeout(searchTimer);
     currentRequest?.abort();
