@@ -163,8 +163,16 @@ ${list.map(player => `
     </span>
 
     <span class="match-player-name">
-      ${escapeHtml(player.name)}
-    </span>
+  ${
+    Number.isSafeInteger(Number(player.fpfPlayerId)) &&
+    Number(player.fpfPlayerId) > 0
+      ? `<a
+           href="/player.html?id=${encodeURIComponent(player.fpfPlayerId)}"
+           class="match-player-link"
+         >${escapeHtml(player.name)}</a>`
+      : escapeHtml(player.name)
+  }
+</span>
   </li>
 `).join("")}
           </ul>

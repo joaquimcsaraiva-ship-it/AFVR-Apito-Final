@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Jogador | AFVR Apito Final</title>
+
+  <link
+    rel="icon"
+    type="image/png"
+    href="/images/logo-afvr-apito-final.png"
+  >
+
+  <link rel="stylesheet" href="/css/layout.css">
+
+  <style>
+    .player-page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 16px 100px;
+    }
+
+    .player-profile-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 28px;
+      margin-top: 24px;
+    }
+
+    .player-profile-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .player-profile-avatar {
+      width: 90px;
+      height: 90px;
+      flex: 0 0 90px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+    }
+
+    .player-profile-name {
+      margin: 0;
+      font-size: 28px;
+      color: #0f172a;
+    }
+
+    .player-profile-meta {
+      margin-top: 8px;
+      color: #64748b;
+    }
+
+    .player-back-link {
+      color: #1e3a5f;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .player-back-link:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      .player-profile-header {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .player-profile-name {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="player-page">
+
+    <a
+      href="/"
+      class="player-back-link"
+    >
+      ← Voltar ao início
+    </a>
+
+    <section
+      class="player-profile-card"
+      aria-labelledby="playerName"
+    >
+      <div class="player-profile-header">
+
+        <div
+          class="player-profile-avatar"
+          aria-hidden="true"
+        >
+          👤
+        </div>
+
+        <div>
+          <h1
+            id="playerName"
+            class="player-profile-name"
+          >
+            A carregar jogador...
+          </h1>
+
+          <p
+            id="playerMeta"
+            class="player-profile-meta"
+          ></p>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/player.js"></script>
+</body>
+</html>
