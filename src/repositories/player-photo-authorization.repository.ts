@@ -183,3 +183,34 @@ export async function listPlayerPhotoAuthorizations(
     updatedAt: row.updatedAt
   }));
 }
+export async function hasValidPlayerPhotoAuthorization(
+  fpfPlayerId: number
+): Promise<boolean> {
+
+  if (
+    !Number.isSafeInteger(fpfPlayerId) ||
+    fpfPlayerId <= 0
+  ) {
+    return false;
+  }
+
+  const result = await pool.query(
+    `
+      SELECT EXISTS (
+        SELECT 1
+        FROM player_photo_authorizations
+        WHERE fpf_player_id = $1
+          AND status = 'approved'
+          AND revoked_at IS NULL
+          AND reviewed_at IS NOT NULL
+          AND (
+            authorization_expires_at IS NULL
+            OR authorization_expires_at > NOW()
+          )
+      ) AS "hasAuthorization"
+    `,
+    [fpfPlayerId]
+  );
+
+  return result.rows[0]?.hasAuthorization === true;
+}
