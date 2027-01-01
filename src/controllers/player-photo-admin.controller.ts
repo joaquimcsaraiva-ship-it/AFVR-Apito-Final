@@ -1,4 +1,7 @@
 import type { Request, Response } from "express";
+import {
+  createPlayerPhotoAuthorization
+} from "../repositories/player-photo-authorization.repository";
 
 import {
   searchPlayerProfiles
@@ -39,6 +42,104 @@ export async function searchAdminPlayerProfiles(
     res.status(503).json({
       message:
         "Não foi possível pesquisar os jogadores."
+    });
+  }
+}
+export async function registerPlayerPhotoAuthorization(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const {
+    fpfPlayerId,
+    photoSource,
+    evidenceReference,
+    authorizedBy,
+    authorizationScope,
+    authorizationExpiresAt
+  } = req.body ?? {};
+
+  if (
+    !Number.isSafeInteger(fpfPlayerId) ||
+    fpfPlayerId <= 0 ||
+    typeof photoSource !== "string" ||
+    typeof evidenceReference !== "string" ||
+    typeof authorizedBy !== "string" ||
+    typeof authorizationScope !== "string"
+  ) {
+    res.status(400).json({
+      message: "Dados de autorização inválidos."
+    });
+    return;
+  }
+
+  let expiresAt: Date | null = null;
+
+  if (authorizationExpiresAt != null) {
+    if (
+      typeof authorizationExpiresAt !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(
+        authorizationExpiresAt
+      )
+    ) {
+      res.status(400).json({
+        message: "Data de validade inválida."
+      });
+      return;
+    }
+
+    expiresAt = new Date(
+      `${authorizationExpiresAt}T00:00:00.000Z`
+    );
+
+    if (
+      !Number.isFinite(expiresAt.getTime()) ||
+      expiresAt.toISOString().slice(0, 10) !==
+        authorizationExpiresAt
+    ) {
+      res.status(400).json({
+        message: "Data de validade inválida."
+      });
+      return;
+    }
+  }
+
+  try {
+    const authorization =
+      await createPlayerPhotoAuthorization({
+        fpfPlayerId,
+        photoSource,
+        evidenceReference,
+        authorizedBy,
+        authorizationScope,
+        authorizationExpiresAt: expiresAt
+      });
+
+    res.status(201).json({
+      message: "Autorização registada como pendente.",
+      authorization
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (
+        error.message === "INVALID_PLAYER_ID" ||
+        error.message === "INVALID_AUTHORIZATION_DATA" ||
+        error.message === "INVALID_EXPIRATION_DATE"
+      )
+    ) {
+      res.status(400).json({
+        message: "Dados de autorização inválidos."
+      });
+      return;
+    }
+
+    console.error(
+      "ADMIN_PLAYER_PHOTO_AUTHORIZATION_ERROR",
+      error
+    );
+
+    res.status(503).json({
+      message: "Não foi possível registar a autorização."
     });
   }
 }

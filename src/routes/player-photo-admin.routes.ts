@@ -5,7 +5,8 @@ import {
 } from "../middleware/require-main-admin";
 
 import {
-  searchAdminPlayerProfiles
+  searchAdminPlayerProfiles,
+  registerPlayerPhotoAuthorization
 } from "../controllers/player-photo-admin.controller";
 
 const router = Router();
@@ -18,5 +19,9 @@ router.get(
   "/search",
   searchAdminPlayerProfiles
 );
-
+// Registar autorização fotográfica pendente
+router.post(
+  "/authorizations",
+  registerPlayerPhotoAuthorization
+);
 export default router;
