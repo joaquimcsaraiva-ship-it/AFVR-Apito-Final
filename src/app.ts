@@ -5,6 +5,7 @@ import pool from "./config/database";
 import authRoutes from "./routes/auth.routes";
 import appUserRoutes from "./routes/app-user.routes";
 import appUserAdminRoutes from "./routes/app-user-admin.routes";
+import playerPhotoAdminRoutes from "./routes/player-photo-admin.routes";
 import editorialNewsRoutes from "./routes/editorial-news.routes";
 import publicEditorialNewsRoutes from "./routes/public-editorial-news.routes";
 import competitionRoutes from "./routes/competition.routes";
@@ -49,6 +50,19 @@ app.get(
   (_req, res) => {
     res.sendFile(
       path.join(process.cwd(), "public", "admin.html")
+    );
+  }
+);
+app.get(
+  "/admin-player-photos.html",
+  requireMainAdmin,
+  (_req, res) => {
+    res.sendFile(
+      path.join(
+        process.cwd(),
+        "public",
+        "admin-player-photos.html"
+      )
     );
   }
 );
@@ -102,7 +116,8 @@ if (
   normalizedPath.toLowerCase() === "/statistics.html" ||
   normalizedPath.toLowerCase() === "/admin-users.html" ||
   normalizedPath.toLowerCase() === "/admin-news.html" ||
-  normalizedPath.toLowerCase() === "/admin.html"
+  normalizedPath.toLowerCase() === "/admin.html" ||
+  normalizedPath.toLowerCase() === "/admin-player-photos.html"
 ) {
     res.status(403).json({
       message: "Acesso direto nao autorizado."
@@ -195,6 +210,7 @@ app.get("/test-search", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", appUserRoutes);
 app.use("/api/admin/users", appUserAdminRoutes);
+app.use("/api/admin/player-photos", playerPhotoAdminRoutes);
 app.use("/api/admin/editorial-news", editorialNewsRoutes);
 app.use("/api/editorial-news", publicEditorialNewsRoutes);
 app.use("/api/competitions", competitionRoutes);

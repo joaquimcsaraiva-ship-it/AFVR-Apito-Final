@@ -270,3 +270,43 @@ competitions: Array.isArray(row.competitions)
 photoUrl: null
   }));
 }
+export interface PlayerProfileSearchResult {
+  id: number;
+  fpfPlayerId: number;
+  displayName: string;
+}
+
+export async function searchPlayerProfiles(
+  searchTerm: string
+): Promise<PlayerProfileSearchResult[]> {
+  const term = searchTerm.trim();
+
+  if (!term || term.length > 100) {
+    return [];
+  }
+
+  const result = await pool.query(
+    `
+      SELECT
+        id,
+        fpf_player_id AS "fpfPlayerId",
+        display_name AS "displayName"
+      FROM player_profiles
+      WHERE
+        fpf_player_id::text = $1
+        OR display_name ILIKE $2 ESCAPE '!'
+      ORDER BY display_name ASC, fpf_player_id ASC
+      LIMIT 20
+    `,
+    [
+      term,
+      `%${term.replace(/[!%_]/g, "!$&")}%`
+    ]
+  );
+
+  return result.rows.map(row => ({
+    id: Number(row.id),
+    fpfPlayerId: Number(row.fpfPlayerId),
+    displayName: String(row.displayName)
+  }));
+}

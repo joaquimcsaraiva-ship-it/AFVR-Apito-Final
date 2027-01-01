@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>Fotografias dos Jogadores | AFVR Apito Final</title>
+
+  <link rel="stylesheet" href="/css/layout.css">
+
+  <style>
+    .photo-admin {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 16px 80px;
+    }
+
+    .photo-admin h1 {
+      color: #1e3a5f;
+      margin-bottom: 12px;
+    }
+
+    .photo-admin-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 24px;
+      margin-top: 20px;
+    }
+
+    .photo-admin-notice {
+      padding: 16px;
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      border-radius: 8px;
+      color: #1e3a5f;
+    }
+
+    .photo-admin-search {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .photo-admin-search input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    .photo-admin-search input:focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    .photo-admin-placeholder {
+      padding: 24px;
+      margin-top: 20px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      color: #64748b;
+      text-align: center;
+    }
+
+    .photo-admin-back {
+      display: inline-block;
+      margin-bottom: 20px;
+      color: #1e3a5f;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    @media (max-width: 600px) {
+      .photo-admin-card {
+        padding: 16px;
+      }
+    }
+/* Resultados da pesquisa de jogadores */
+
+.photo-admin-results {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 260px), 1fr)
+  );
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.photo-admin-player {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+  color: #0f172a;
+}
+
+.photo-admin-player strong {
+  font-size: 16px;
+  color: #1e3a5f;
+}
+
+.photo-admin-player span {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.photo-admin-player:hover {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+
+.photo-admin-player:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.photo-admin-player.selected {
+  background: #dbeafe;
+  border: 2px solid #1d4ed8;
+}
+
+@media (max-width: 600px) {
+  .photo-admin-results {
+    grid-template-columns: 1fr;
+  }
+
+  .photo-admin-player {
+    padding: 14px;
+  }
+}
+  </style>
+</head>
+
+<body>
+  <main class="photo-admin">
+
+    <a href="/admin.html" class="photo-admin-back">
+      ← Voltar à administração
+    </a>
+
+    <h1>📸 Fotografias dos Jogadores</h1>
+
+    <div class="photo-admin-notice" role="status">
+      As fotografias reais encontram-se desativadas
+      na API pública. Esta área está em preparação
+      e ainda não permite publicar imagens.
+    </div>
+
+    <section class="photo-admin-card"
+             aria-labelledby="searchTitle">
+
+      <h2 id="searchTitle">Pesquisar jogador</h2>
+
+      <p>
+        Localize um jogador pelo nome ou identificador FPF.
+      </p>
+
+      <div class="photo-admin-search">
+        <label for="playerPhotoSearch">
+          Nome ou identificador FPF
+        </label>
+
+<input
+  type="search"
+  id="playerPhotoSearch"
+  placeholder="Pesquisar jogador..."
+  autocomplete="off"
+>
+      </div>
+
+<div
+  id="playerPhotoSearchStatus"
+  class="photo-admin-placeholder"
+  role="status"
+  aria-live="polite"
+>
+  Escreva um nome ou identificador FPF para pesquisar.
+</div>
+
+<div
+  id="playerPhotoResults"
+  class="photo-admin-results"
+  aria-label="Resultados da pesquisa de jogadores"
+></div>
+
+
+    </section>
+
+    <section class="photo-admin-card"
+             aria-labelledby="authorizationTitle">
+
+      <h2 id="authorizationTitle">
+        Autorizações fotográficas
+      </h2>
+
+      <p>
+        A gestão de autorizações permitirá registar:
+      </p>
+
+      <ul>
+        <li>Origem e titularidade da fotografia.</li>
+        <li>Identificação de quem autorizou a utilização.</li>
+        <li>Comprovativo documental.</li>
+        <li>Âmbito e validade da autorização.</li>
+        <li>Revogação e histórico de decisões.</li>
+      </ul>
+
+      <div class="photo-admin-placeholder">
+        Nenhuma operação de aprovação ou publicação
+        está disponível nesta versão.
+      </div>
+
+    </section>
+
+  </main>
+<script src="/admin-player-photos.js" defer></script>
+</body>
+</html>

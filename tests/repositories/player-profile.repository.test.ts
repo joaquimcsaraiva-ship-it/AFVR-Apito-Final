@@ -10,7 +10,8 @@ jest.mock("../../src/config/database", () => ({
 import {
   getPlayerProfileByFpfId,
   listPlayerMatchAppearances,
-  listTeamPlayers
+  listTeamPlayers,
+  searchPlayerProfiles
 } from "../../src/repositories/player-profile.repository";
 
 describe("player-profile.repository", () => {
@@ -300,5 +301,108 @@ photoUrl: null
     const sql = mockQuery.mock.calls[0][0];
 
     expect(sql).not.toContain("pp.photo_url");
+  });
+});
+describe("searchPlayerProfiles", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("rejeita termos de pesquisa invalidos", async () => {
+    expect(await searchPlayerProfiles("")).toEqual([]);
+    expect(await searchPlayerProfiles("   ")).toEqual([]);
+    expect(
+      await searchPlayerProfiles("A".repeat(101))
+    ).toEqual([]);
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("pesquisa pelo identificador FPF", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{
+        id: "55",
+        fpfPlayerId: "4534238",
+        displayName: "Daniel Pereira"
+      }]
+    });
+
+    const result = await searchPlayerProfiles("4534238");
+
+    expect(result).toEqual([{
+      id: 55,
+      fpfPlayerId: 4534238,
+      displayName: "Daniel Pereira"
+    }]);
+
+    expect(mockQuery.mock.calls[0][1]).toEqual([
+      "4534238",
+      "%4534238%"
+    ]);
+  });
+
+  it("permite pesquisa parcial pelo nome", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{
+        id: "55",
+        fpfPlayerId: "4534238",
+        displayName: "Daniel Pereira"
+      }]
+    });
+
+    const result = await searchPlayerProfiles("Daniel");
+
+    expect(result[0].displayName).toBe("Daniel Pereira");
+
+    const sql = mockQuery.mock.calls[0][0];
+
+    expect(sql).toContain("display_name ILIKE");
+    expect(sql).toContain("LIMIT 20");
+
+    expect(mockQuery.mock.calls[0][1]).toEqual([
+      "Daniel",
+      "%Daniel%"
+    ]);
+  });
+
+  it("protege caracteres especiais da pesquisa", async () => {
+    mockQuery.mockResolvedValue({
+      rows: []
+    });
+
+    await searchPlayerProfiles("João_%!");
+
+    expect(mockQuery.mock.calls[0][1]).toEqual([
+      "João_%!",
+      "%João!_!%!!%"
+    ]);
+
+    const sql = mockQuery.mock.calls[0][0];
+
+    expect(sql).toContain("ESCAPE '!'");
+  });
+
+  it("nao devolve fotografias nem autorizacoes", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{
+        id: "55",
+        fpfPlayerId: "4534238",
+        displayName: "Daniel Pereira"
+      }]
+    });
+
+    const result = await searchPlayerProfiles("Daniel");
+
+    expect(result[0]).toEqual({
+      id: 55,
+      fpfPlayerId: 4534238,
+      displayName: "Daniel Pereira"
+    });
+
+    const sql = mockQuery.mock.calls[0][0];
+
+    expect(sql).not.toContain("photo_url");
+    expect(sql).not.toContain("photo_authorized");
+    expect(sql).not.toContain("photo_authorization");
   });
 });
