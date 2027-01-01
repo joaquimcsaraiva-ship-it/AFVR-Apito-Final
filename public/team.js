@@ -196,29 +196,71 @@ if (clubLogo) {
 async function loadTeamPlayers() {
   if (!teamPlayers) return;
 
-  try {
-    const response = await fetch(
-      `/api/players/by-team?name=${encodeURIComponent(teamName)}`
+  const searchInput =
+    document.getElementById("teamPlayerSearch");
+
+  const sortSelect =
+    document.getElementById("teamPlayerSort");
+
+  const filterStatus =
+    document.getElementById("teamPlayerFilterStatus");
+
+  let allPlayers = [];
+
+  const normalize = value =>
+    String(value ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("pt-PT")
+      .trim();
+
+  function renderPlayers() {
+    const search = normalize(searchInput?.value);
+    const sort = sortSelect?.value || "name";
+
+    const filtered = allPlayers.filter(player =>
+      normalize(player.displayName).includes(search)
     );
 
-    if (!response.ok) {
-      throw new Error("Erro ao carregar jogadores.");
-    }
+    filtered.sort((a, b) => {
+      if (sort === "appearances") {
+        return Number(b.appearances) -
+          Number(a.appearances);
+      }
 
-    const data = await response.json();
-    const players = Array.isArray(data.players)
-      ? data.players
-      : [];
+      if (sort === "number") {
+        const numberA = a.shirtNumber == null
+          ? Infinity
+          : Number(a.shirtNumber);
+
+        const numberB = b.shirtNumber == null
+          ? Infinity
+          : Number(b.shirtNumber);
+
+        return numberA - numberB;
+      }
+
+      return String(a.displayName).localeCompare(
+        String(b.displayName),
+        "pt-PT"
+      );
+    });
 
     teamPlayers.replaceChildren();
 
-    if (players.length === 0) {
-      teamPlayers.textContent =
-        "Ainda não existem jogadores com participações registadas.";
+    if (filterStatus) {
+      filterStatus.textContent =
+        `${filtered.length} de ${allPlayers.length} jogadores`;
+    }
+
+    if (filtered.length === 0) {
+      teamPlayers.textContent = allPlayers.length === 0
+        ? "Ainda não existem jogadores com participações registadas."
+        : "Nenhum jogador corresponde à pesquisa.";
       return;
     }
 
-    for (const player of players) {
+    for (const player of filtered) {
       const id = Number(player.fpfPlayerId);
 
       if (!Number.isSafeInteger(id) || id <= 0) {
@@ -249,12 +291,40 @@ async function loadTeamPlayers() {
       card.append(avatar, info);
       teamPlayers.appendChild(card);
     }
+  }
+
+  searchInput?.addEventListener("input", renderPlayers);
+  sortSelect?.addEventListener("change", renderPlayers);
+
+  try {
+    const response = await fetch(
+      `/api/players/by-team?name=${encodeURIComponent(teamName)}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Erro ao carregar jogadores.");
+    }
+
+    const data = await response.json();
+
+    allPlayers = Array.isArray(data.players)
+      ? data.players.filter(player =>
+          Number.isSafeInteger(Number(player.fpfPlayerId)) &&
+          Number(player.fpfPlayerId) > 0
+        )
+      : [];
+
+    renderPlayers();
 
   } catch (error) {
     console.error("TEAM_PLAYERS_ERROR", error);
 
     teamPlayers.textContent =
       "Não foi possível carregar os jogadores.";
+
+    if (filterStatus) {
+      filterStatus.textContent = "";
+    }
   }
 }
 // Carregar jogadores com participações registadas

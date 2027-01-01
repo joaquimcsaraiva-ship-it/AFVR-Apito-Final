@@ -118,7 +118,41 @@
     Jogadores identificados nas fichas de jogo disponíveis.
     Esta lista não representa necessariamente o plantel atual.
   </p>
+<div class="team-player-filters">
 
+  <div class="team-player-filter">
+    <label for="teamPlayerSearch">
+      Pesquisar jogador
+    </label>
+
+    <input
+      type="search"
+      id="teamPlayerSearch"
+      placeholder="Nome do jogador..."
+      autocomplete="off"
+    >
+  </div>
+
+  <div class="team-player-filter">
+    <label for="teamPlayerSort">
+      Ordenar por
+    </label>
+
+    <select id="teamPlayerSort">
+      <option value="name">Nome (A-Z)</option>
+      <option value="number">Número da camisola</option>
+      <option value="appearances">Mais participações</option>
+    </select>
+  </div>
+
+</div>
+
+<p
+  id="teamPlayerFilterStatus"
+  class="team-player-filter-status"
+  role="status"
+  aria-live="polite"
+></p>
   <div
     id="teamPlayers"
     class="team-players-grid"
