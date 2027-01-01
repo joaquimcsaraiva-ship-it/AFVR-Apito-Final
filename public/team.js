@@ -296,10 +296,25 @@ function renderPlayers() {
       const name = document.createElement("strong");
       name.textContent = player.displayName;
 
-      const details = document.createElement("span");
-      details.textContent =
-        `Camisola ${player.shirtNumber ?? "-"} · ` +
-        `${player.appearances} jogo(s) registado(s)`;
+const selectedCompetition = competitionSelect?.value || "";
+
+const competitionStats = selectedCompetition
+  ? player.competitions?.find(
+      competition =>
+        String(competition.competitionId) === selectedCompetition
+    )
+  : null;
+
+const stats = competitionStats || player;
+
+const details = document.createElement("span");
+
+details.textContent =
+  `Camisola ${player.shirtNumber ?? "-"} · ` +
+  `${stats.appearances ?? 0} jogos · ` +
+  `${stats.starts ?? 0} titularidades · ` +
+  `${stats.substitutes ?? 0} como suplente`;
+
 
       info.append(name, details);
       card.append(avatar, info);

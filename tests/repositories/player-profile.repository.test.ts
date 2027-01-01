@@ -233,7 +233,10 @@ competitions: [
   {
     competitionId: 6,
     competitionName:
-      "Campeonato Distrital da Divisão de Honra SONORGAS"
+      "Campeonato Distrital da Divisão de Honra SONORGAS",
+    appearances: "3",
+    starts: "2",
+    substitutes: "1"
   }
 ]
       }]
@@ -252,7 +255,10 @@ competitions: [
   {
     competitionId: 6,
     competitionName:
-      "Campeonato Distrital da Divisão de Honra SONORGAS"
+      "Campeonato Distrital da Divisão de Honra SONORGAS",
+    appearances: 3,
+    starts: 2,
+    substitutes: 1
   }
 ],
 photoUrl: null

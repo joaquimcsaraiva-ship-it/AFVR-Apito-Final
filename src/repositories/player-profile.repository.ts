@@ -121,10 +121,13 @@ export interface TeamPlayer {
   appearances: number;
   starts: number;
   substitutes: number;
-  competitions: {
-    competitionId: number;
-    competitionName: string;
-  }[];
+competitions: {
+  competitionId: number;
+  competitionName: string;
+  appearances: number;
+  starts: number;
+  substitutes: number;
+}[];
   photoUrl: null;
 }
 
@@ -194,7 +197,27 @@ COALESCE(
     SELECT json_agg(
       json_build_object(
         'competitionId', c.id,
-        'competitionName', c.name
+        'competitionName', c.name,
+        'appearances', (
+          SELECT COUNT(DISTINCT p3.match_id)
+          FROM participations p3
+          WHERE p3.fpf_player_id = p.fpf_player_id
+            AND p3.competition_id = c.id
+        ),
+        'starts', (
+          SELECT COUNT(DISTINCT p3.match_id)
+          FROM participations p3
+          WHERE p3.fpf_player_id = p.fpf_player_id
+            AND p3.competition_id = c.id
+            AND p3.role = 'starter'
+        ),
+        'substitutes', (
+          SELECT COUNT(DISTINCT p3.match_id)
+          FROM participations p3
+          WHERE p3.fpf_player_id = p.fpf_player_id
+            AND p3.competition_id = c.id
+            AND p3.role = 'substitute'
+        )
       )
       ORDER BY c.name
     )
@@ -233,9 +256,15 @@ competitions: Array.isArray(row.competitions)
   ? row.competitions.map((competition: {
       competitionId: number;
       competitionName: string;
+      appearances: number | string;
+      starts: number | string;
+      substitutes: number | string;
     }) => ({
       competitionId: Number(competition.competitionId),
-      competitionName: String(competition.competitionName)
+      competitionName: String(competition.competitionName),
+      appearances: Number(competition.appearances),
+      starts: Number(competition.starts),
+      substitutes: Number(competition.substitutes)
     }))
   : [],
 photoUrl: null
