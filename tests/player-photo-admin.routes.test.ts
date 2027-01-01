@@ -4,6 +4,7 @@ import request from "supertest";
 const mockRequireMainAdmin = jest.fn();
 const mockSearchPlayerProfiles = jest.fn();
 const mockCreatePlayerPhotoAuthorization = jest.fn();
+const mockListPlayerPhotoAuthorizations = jest.fn();
 
 jest.mock("../src/middleware/require-main-admin", () => ({
   requireMainAdmin: (req: any, res: any, next: any) =>
@@ -18,7 +19,10 @@ jest.mock(
   "../src/repositories/player-photo-authorization.repository",
   () => ({
     createPlayerPhotoAuthorization: (...args: unknown[]) =>
-      mockCreatePlayerPhotoAuthorization(...args)
+      mockCreatePlayerPhotoAuthorization(...args),
+
+    listPlayerPhotoAuthorizations: (...args: unknown[]) =>
+      mockListPlayerPhotoAuthorizations(...args)
   })
 );
 import playerPhotoAdminRoutes from
@@ -49,6 +53,8 @@ mockCreatePlayerPhotoAuthorization.mockResolvedValue({
   status: "pending",
   createdAt: new Date("2027-01-01T12:00:00Z")
 });
+
+mockListPlayerPhotoAuthorizations.mockResolvedValue([]);
   });
 
   it("bloqueia utilizadores nao autenticados", async () => {
@@ -203,6 +209,87 @@ it("trata erros da base de dados", async () => {
   const response = await request(app)
     .post("/api/admin/player-photos/authorizations")
     .send(validAuthorization);
+
+  expect(response.status).toBe(503);
+});
+it("consulta historico de autorizacoes", async () => {
+  const authorizations = [{
+    id: 1,
+    fpfPlayerId: 4534238,
+    photoSource: "Clube",
+    evidenceReference: "Documento de teste",
+    authorizedBy: "Responsável autorizado",
+    authorizationScope: "Perfil do jogador",
+    authorizationExpiresAt: null,
+    status: "pending",
+    reviewedBy: null,
+    reviewedAt: null,
+    revokedAt: null,
+    createdAt: new Date("2027-01-01T12:00:00Z"),
+    updatedAt: new Date("2027-01-01T12:00:00Z")
+  }];
+
+  mockListPlayerPhotoAuthorizations
+    .mockResolvedValue(authorizations);
+
+  const response = await request(app)
+    .get("/api/admin/player-photos/authorizations/4534238");
+
+  expect(response.status).toBe(200);
+  expect(response.body.total).toBe(1);
+  expect(response.body.authorizations[0].status)
+    .toBe("pending");
+
+  expect(mockListPlayerPhotoAuthorizations)
+    .toHaveBeenCalledWith(4534238);
+});
+
+it("bloqueia historico sem autenticacao", async () => {
+  mockRequireMainAdmin.mockImplementation((_req, res) => {
+    res.status(401).json({
+      message: "Não autenticado."
+    });
+  });
+
+  const response = await request(app)
+    .get("/api/admin/player-photos/authorizations/4534238");
+
+  expect(response.status).toBe(401);
+  expect(mockListPlayerPhotoAuthorizations)
+    .not.toHaveBeenCalled();
+});
+
+it("bloqueia historico sem permissoes", async () => {
+  mockRequireMainAdmin.mockImplementation((_req, res) => {
+    res.status(403).json({
+      message: "Acesso negado."
+    });
+  });
+
+  const response = await request(app)
+    .get("/api/admin/player-photos/authorizations/4534238");
+
+  expect(response.status).toBe(403);
+  expect(mockListPlayerPhotoAuthorizations)
+    .not.toHaveBeenCalled();
+});
+
+it("rejeita identificador FPF invalido", async () => {
+  const response = await request(app)
+    .get("/api/admin/player-photos/authorizations/abc");
+
+  expect(response.status).toBe(400);
+  expect(mockListPlayerPhotoAuthorizations)
+    .not.toHaveBeenCalled();
+});
+
+it("trata erros ao consultar historico", async () => {
+  mockListPlayerPhotoAuthorizations.mockRejectedValue(
+    new Error("DATABASE_ERROR")
+  );
+
+  const response = await request(app)
+    .get("/api/admin/player-photos/authorizations/4534238");
 
   expect(response.status).toBe(503);
 });

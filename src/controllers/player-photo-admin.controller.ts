@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import {
-  createPlayerPhotoAuthorization
+  createPlayerPhotoAuthorization,
+  listPlayerPhotoAuthorizations
 } from "../repositories/player-photo-authorization.repository";
 
 import {
@@ -140,6 +141,43 @@ export async function registerPlayerPhotoAuthorization(
 
     res.status(503).json({
       message: "Não foi possível registar a autorização."
+    });
+  }
+}
+export async function getPlayerPhotoAuthorizationHistory(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const fpfPlayerId = Number(req.params.fpfPlayerId);
+
+  if (
+    !Number.isSafeInteger(fpfPlayerId) ||
+    fpfPlayerId <= 0
+  ) {
+    res.status(400).json({
+      message: "Identificador FPF inválido."
+    });
+    return;
+  }
+
+  try {
+    const authorizations =
+      await listPlayerPhotoAuthorizations(fpfPlayerId);
+
+    res.status(200).json({
+      fpfPlayerId,
+      authorizations,
+      total: authorizations.length
+    });
+  } catch (error) {
+    console.error(
+      "ADMIN_PLAYER_PHOTO_HISTORY_ERROR",
+      error
+    );
+
+    res.status(503).json({
+      message:
+        "Não foi possível consultar o histórico de autorizações."
     });
   }
 }

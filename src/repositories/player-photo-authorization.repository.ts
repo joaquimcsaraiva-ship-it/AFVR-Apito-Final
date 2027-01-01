@@ -116,3 +116,70 @@ export async function createPlayerPhotoAuthorization(
     createdAt: row.createdAt
   };
 }
+export interface PlayerPhotoAuthorizationHistory {
+  id: number;
+  fpfPlayerId: number;
+  photoSource: string;
+  evidenceReference: string;
+  authorizedBy: string;
+  authorizationScope: string;
+  authorizationExpiresAt: Date | null;
+  status: "pending" | "approved" | "rejected" | "revoked";
+  reviewedBy: string | null;
+  reviewedAt: Date | null;
+  revokedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export async function listPlayerPhotoAuthorizations(
+  fpfPlayerId: number
+): Promise<PlayerPhotoAuthorizationHistory[]> {
+  if (
+    !Number.isSafeInteger(fpfPlayerId) ||
+    fpfPlayerId <= 0
+  ) {
+    throw new Error("INVALID_PLAYER_ID");
+  }
+
+  const result = await pool.query(
+    `
+      SELECT
+        id,
+        fpf_player_id AS "fpfPlayerId",
+        photo_source AS "photoSource",
+        evidence_reference AS "evidenceReference",
+        authorized_by AS "authorizedBy",
+        authorization_scope AS "authorizationScope",
+        authorization_expires_at AS "authorizationExpiresAt",
+        status,
+        reviewed_by AS "reviewedBy",
+        reviewed_at AS "reviewedAt",
+        revoked_at AS "revokedAt",
+        created_at AS "createdAt",
+        updated_at AS "updatedAt"
+      FROM player_photo_authorizations
+      WHERE fpf_player_id = $1
+      ORDER BY created_at DESC, id DESC
+      LIMIT 100
+    `,
+    [fpfPlayerId]
+  );
+
+  return result.rows.map(row => ({
+    id: Number(row.id),
+    fpfPlayerId: Number(row.fpfPlayerId),
+    photoSource: String(row.photoSource),
+    evidenceReference: String(row.evidenceReference),
+    authorizedBy: String(row.authorizedBy),
+    authorizationScope: String(row.authorizationScope),
+    authorizationExpiresAt:
+      row.authorizationExpiresAt ?? null,
+    status: row.status,
+    reviewedBy: row.reviewedBy ?? null,
+    reviewedAt: row.reviewedAt ?? null,
+    revokedAt: row.revokedAt ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt
+  }));
+}

@@ -6,7 +6,8 @@ import {
 
 import {
   searchAdminPlayerProfiles,
-  registerPlayerPhotoAuthorization
+  registerPlayerPhotoAuthorization,
+  getPlayerPhotoAuthorizationHistory
 } from "../controllers/player-photo-admin.controller";
 
 const router = Router();
@@ -23,5 +24,10 @@ router.get(
 router.post(
   "/authorizations",
   registerPlayerPhotoAuthorization
+);
+// Consultar histórico de autorizações de um jogador
+router.get(
+  "/authorizations/:fpfPlayerId",
+  getPlayerPhotoAuthorizationHistory
 );
 export default router;
