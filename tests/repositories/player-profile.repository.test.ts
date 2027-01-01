@@ -228,7 +228,14 @@ describe("listTeamPlayers", () => {
         shirtNumber: 2,
         appearances: 3,
         starts: 2,
-        substitutes: 1
+        substitutes: 1,
+competitions: [
+  {
+    competitionId: 6,
+    competitionName:
+      "Campeonato Distrital da Divisão de Honra SONORGAS"
+  }
+]
       }]
     });
 
@@ -241,7 +248,14 @@ describe("listTeamPlayers", () => {
       appearances: 3,
       starts: 2,
       substitutes: 1,
-      photoUrl: null
+competitions: [
+  {
+    competitionId: 6,
+    competitionName:
+      "Campeonato Distrital da Divisão de Honra SONORGAS"
+  }
+],
+photoUrl: null
     }]);
   });
 

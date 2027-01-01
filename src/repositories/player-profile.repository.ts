@@ -121,6 +121,10 @@ export interface TeamPlayer {
   appearances: number;
   starts: number;
   substitutes: number;
+  competitions: {
+    competitionId: number;
+    competitionName: string;
+  }[];
   photoUrl: null;
 }
 
@@ -142,7 +146,8 @@ export async function listTeamPlayers(
           mp.shirt_number,
           mp.role,
           m.id AS match_id,
-          m.played_at,
+m.competition_id,
+m.played_at,
           ROW_NUMBER() OVER (
             PARTITION BY mp.fpf_player_id
             ORDER BY
@@ -182,8 +187,26 @@ export async function listTeamPlayers(
           FILTER (WHERE p.role = 'starter')::int
           AS starts,
         COUNT(DISTINCT p.match_id)
-          FILTER (WHERE p.role = 'substitute')::int
-          AS substitutes
+  FILTER (WHERE p.role = 'substitute')::int
+  AS substitutes,
+COALESCE(
+  (
+    SELECT json_agg(
+      json_build_object(
+        'competitionId', c.id,
+        'competitionName', c.name
+      )
+      ORDER BY c.name
+    )
+    FROM competitions c
+    WHERE c.id IN (
+      SELECT DISTINCT p2.competition_id
+      FROM participations p2
+      WHERE p2.fpf_player_id = p.fpf_player_id
+    )
+  ),
+  '[]'::json
+) AS "competitions"
       FROM participations p
       LEFT JOIN player_profiles pp
         ON pp.fpf_player_id = p.fpf_player_id
@@ -206,6 +229,15 @@ export async function listTeamPlayers(
     appearances: Number(row.appearances),
     starts: Number(row.starts),
     substitutes: Number(row.substitutes),
-    photoUrl: null
+competitions: Array.isArray(row.competitions)
+  ? row.competitions.map((competition: {
+      competitionId: number;
+      competitionName: string;
+    }) => ({
+      competitionId: Number(competition.competitionId),
+      competitionName: String(competition.competitionName)
+    }))
+  : [],
+photoUrl: null
   }));
 }

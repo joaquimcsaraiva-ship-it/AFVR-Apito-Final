@@ -202,6 +202,9 @@ async function loadTeamPlayers() {
   const sortSelect =
     document.getElementById("teamPlayerSort");
 
+const competitionSelect =
+  document.getElementById("teamPlayerCompetition");
+
   const filterStatus =
     document.getElementById("teamPlayerFilterStatus");
 
@@ -214,14 +217,25 @@ async function loadTeamPlayers() {
       .toLocaleLowerCase("pt-PT")
       .trim();
 
-  function renderPlayers() {
-    const search = normalize(searchInput?.value);
-    const sort = sortSelect?.value || "name";
+function renderPlayers() {
+  const search = normalize(searchInput?.value);
+  const sort = sortSelect?.value || "name";
+  const competitionId = competitionSelect?.value || "";
 
-    const filtered = allPlayers.filter(player =>
-      normalize(player.displayName).includes(search)
-    );
+  const filtered = allPlayers.filter(player => {
+    const matchesName =
+      normalize(player.displayName).includes(search);
 
+    const matchesCompetition =
+      !competitionId ||
+      (Array.isArray(player.competitions) &&
+        player.competitions.some(
+          competition =>
+            String(competition.competitionId) === competitionId
+        ));
+
+    return matchesName && matchesCompetition;
+  });
     filtered.sort((a, b) => {
       if (sort === "appearances") {
         return Number(b.appearances) -
@@ -295,6 +309,10 @@ async function loadTeamPlayers() {
 
   searchInput?.addEventListener("input", renderPlayers);
   sortSelect?.addEventListener("change", renderPlayers);
+competitionSelect?.addEventListener(
+  "change",
+  renderPlayers
+);
 
   try {
     const response = await fetch(
@@ -313,7 +331,46 @@ async function loadTeamPlayers() {
           Number(player.fpfPlayerId) > 0
         )
       : [];
+// Preencher o filtro com as competições disponíveis
+if (competitionSelect) {
+  const competitionsMap = new Map();
 
+  for (const player of allPlayers) {
+    if (!Array.isArray(player.competitions)) continue;
+
+    for (const competition of player.competitions) {
+      const id = Number(competition.competitionId);
+
+      if (!Number.isSafeInteger(id) || id <= 0) continue;
+
+      if (!competitionsMap.has(id)) {
+        competitionsMap.set(
+          id,
+          String(competition.competitionName)
+        );
+      }
+    }
+  }
+
+  const competitions = [...competitionsMap.entries()]
+    .sort((a, b) =>
+      a[1].localeCompare(b[1], "pt-PT")
+    );
+
+  competitionSelect.replaceChildren();
+
+  const allOption = document.createElement("option");
+  allOption.value = "";
+  allOption.textContent = "Todas as competições";
+  competitionSelect.appendChild(allOption);
+
+  for (const [id, name] of competitions) {
+    const option = document.createElement("option");
+    option.value = String(id);
+    option.textContent = name;
+    competitionSelect.appendChild(option);
+  }
+}
     renderPlayers();
 
   } catch (error) {
