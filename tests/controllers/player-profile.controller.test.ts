@@ -1,16 +1,20 @@
 import type { Request, Response } from "express";
 
 const mockGetPlayerProfileByFpfId = jest.fn();
+const mockListPlayerMatchAppearances = jest.fn();
 
 jest.mock(
   "../../src/repositories/player-profile.repository",
   () => ({
     getPlayerProfileByFpfId: (
       id: number
-    ) => mockGetPlayerProfileByFpfId(id)
+    ) => mockGetPlayerProfileByFpfId(id),
+
+    listPlayerMatchAppearances: (
+      id: number
+    ) => mockListPlayerMatchAppearances(id)
   })
 );
-
 import {
   getPublicPlayerProfile
 } from "../../src/controllers/player-profile.controller";
@@ -24,6 +28,7 @@ describe("player-profile.controller", () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+mockListPlayerMatchAppearances.mockResolvedValue([]);
 
     statusMock = jest.fn();
     jsonMock = jest.fn();
@@ -80,12 +85,53 @@ describe("player-profile.controller", () => {
 
     expect(statusMock).toHaveBeenCalledWith(200);
 
-    expect(jsonMock).toHaveBeenCalledWith(profile);
+    expect(jsonMock).toHaveBeenCalledWith({
+  ...profile,
+  stats: {
+    appearances: 0,
+    starts: 0,
+    substitutions: 0
+  },
+  appearances: []
+});
 
     expect(mockGetPlayerProfileByFpfId)
       .toHaveBeenCalledWith(4534238);
   });
+  it("calcula estatisticas das participacoes", async () => {
+    const profile = {
+      id: 55,
+      fpfPlayerId: 4534238,
+      displayName: "Daniel Pereira",
+      photoUrl: null
+    };
 
+    const appearances = [
+      { matchId: 322, role: "starter" },
+      { matchId: 323, role: "starter" },
+      { matchId: 324, role: "substitute" }
+    ];
+
+    mockGetPlayerProfileByFpfId.mockResolvedValue(profile);
+    mockListPlayerMatchAppearances.mockResolvedValue(appearances);
+
+    await getPublicPlayerProfile(req, res);
+
+    expect(statusMock).toHaveBeenCalledWith(200);
+
+    expect(jsonMock).toHaveBeenCalledWith({
+      ...profile,
+      stats: {
+        appearances: 3,
+        starts: 2,
+        substitutions: 1
+      },
+      appearances
+    });
+
+    expect(mockListPlayerMatchAppearances)
+      .toHaveBeenCalledWith(4534238);
+  });
   it("devolve 503 quando a base de dados falha", async () => {
     mockGetPlayerProfileByFpfId.mockRejectedValue(
       new Error("Erro simulado")

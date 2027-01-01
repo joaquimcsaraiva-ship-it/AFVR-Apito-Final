@@ -44,3 +44,60 @@ const result = await pool.query(
     photoUrl: row.photoUrl ?? null
   };
 }
+export interface PlayerMatchAppearance {
+  matchId: number;
+  playedAt: Date | null;
+  homeTeam: string;
+  awayTeam: string;
+  team: "home" | "away";
+  role: "starter" | "substitute";
+  shirtNumber: number | null;
+  status: string;
+}
+
+export async function listPlayerMatchAppearances(
+  fpfPlayerId: number
+): Promise<PlayerMatchAppearance[]> {
+  if (
+    !Number.isSafeInteger(fpfPlayerId) ||
+    fpfPlayerId <= 0
+  ) {
+    return [];
+  }
+
+  const result = await pool.query(
+    `
+      SELECT
+        m.id AS "matchId",
+        m.played_at AS "playedAt",
+        m.home_team AS "homeTeam",
+        m.away_team AS "awayTeam",
+        mp.team,
+        mp.role,
+        mp.shirt_number AS "shirtNumber",
+        m.status
+      FROM match_players mp
+      INNER JOIN matches m
+        ON m.id = mp.match_id
+      WHERE mp.fpf_player_id = $1
+      ORDER BY
+        m.played_at DESC NULLS LAST,
+        m.id DESC
+    `,
+    [fpfPlayerId]
+  );
+
+  return result.rows.map(row => ({
+    matchId: Number(row.matchId),
+    playedAt: row.playedAt ?? null,
+    homeTeam: String(row.homeTeam),
+    awayTeam: String(row.awayTeam),
+    team: row.team,
+    role: row.role,
+    shirtNumber:
+      row.shirtNumber == null
+        ? null
+        : Number(row.shirtNumber),
+    status: String(row.status)
+  }));
+}

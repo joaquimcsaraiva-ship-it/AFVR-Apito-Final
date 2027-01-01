@@ -2,13 +2,18 @@ import express from "express";
 import request from "supertest";
 
 const mockGetPlayerProfileByFpfId = jest.fn();
+const mockListPlayerMatchAppearances = jest.fn();
 
 jest.mock(
   "../src/repositories/player-profile.repository",
   () => ({
     getPlayerProfileByFpfId: (
       id: number
-    ) => mockGetPlayerProfileByFpfId(id)
+    ) => mockGetPlayerProfileByFpfId(id),
+
+    listPlayerMatchAppearances: (
+      id: number
+    ) => mockListPlayerMatchAppearances(id)
   })
 );
 
@@ -22,6 +27,7 @@ describe("player-profile.routes", () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+mockListPlayerMatchAppearances.mockResolvedValue([]);
   });
 
   it("rejeita identificador zero", async () => {
@@ -65,7 +71,15 @@ describe("player-profile.routes", () => {
       .get("/api/players/4534238");
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual(profile);
+    expect(response.body).toEqual({
+  ...profile,
+  stats: {
+    appearances: 0,
+    starts: 0,
+    substitutions: 0
+  },
+  appearances: []
+});
   });
 
   it("devolve 503 quando o repositorio falha", async () => {

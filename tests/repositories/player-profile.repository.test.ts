@@ -8,7 +8,8 @@ jest.mock("../../src/config/database", () => ({
 }));
 
 import {
-  getPlayerProfileByFpfId
+  getPlayerProfileByFpfId,
+  listPlayerMatchAppearances
 } from "../../src/repositories/player-profile.repository";
 
 describe("player-profile.repository", () => {
@@ -84,6 +85,81 @@ describe("player-profile.repository", () => {
     });
 
     await getPlayerProfileByFpfId(4534238);
+
+    expect(mockQuery.mock.calls[0][1]).toEqual([
+      4534238
+    ]);
+  });
+});
+describe("listPlayerMatchAppearances", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("rejeita identificadores FPF invalidos", async () => {
+    expect(await listPlayerMatchAppearances(0)).toEqual([]);
+    expect(await listPlayerMatchAppearances(-1)).toEqual([]);
+    expect(await listPlayerMatchAppearances(NaN)).toEqual([]);
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("devolve lista vazia sem participacoes", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [],
+      rowCount: 0
+    });
+
+    const result = await listPlayerMatchAppearances(4534238);
+
+    expect(result).toEqual([]);
+  });
+
+  it("devolve participacoes com dados corretos", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{
+        matchId: "322",
+        playedAt: new Date("2026-09-06T00:00:00.000Z"),
+        homeTeam: "Sc Mesão Frio",
+        awayTeam: "Juv. Pedras Salgadas Adrc",
+        team: "home",
+        role: "starter",
+        shirtNumber: 2,
+        status: "played"
+      }]
+    });
+
+    const result = await listPlayerMatchAppearances(4534238);
+
+    expect(result).toHaveLength(1);
+    expect(result[0].matchId).toBe(322);
+    expect(result[0].team).toBe("home");
+    expect(result[0].role).toBe("starter");
+    expect(result[0].shirtNumber).toBe(2);
+  });
+
+  it("ordena jogos por data descendente", async () => {
+    mockQuery.mockResolvedValue({
+      rows: []
+    });
+
+    await listPlayerMatchAppearances(4534238);
+
+    const sql = mockQuery.mock.calls[0][0];
+
+    expect(sql).toContain(
+      "m.played_at DESC NULLS LAST"
+    );
+
+    expect(sql).toContain("m.id DESC");
+  });
+
+  it("utiliza consulta parametrizada", async () => {
+    mockQuery.mockResolvedValue({
+      rows: []
+    });
+
+    await listPlayerMatchAppearances(4534238);
 
     expect(mockQuery.mock.calls[0][1]).toEqual([
       4534238

@@ -70,6 +70,86 @@
     .player-back-link:hover {
       text-decoration: underline;
     }
+/* Estatísticas individuais */
+.player-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.player-stat-card {
+  padding: 20px 12px;
+  background: #f1f5f9;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.player-stat-card strong {
+  display: block;
+  font-size: 28px;
+  color: #1e3a5f;
+}
+
+.player-stat-card span {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #475569;
+}
+
+/* Histórico de jogos */
+.player-matches-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.player-match-card {
+  display: block;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  color: #0f172a;
+  text-decoration: none;
+}
+
+.player-match-card:hover,
+.player-match-card:focus-visible {
+  border-color: #1e3a5f;
+  background: #eff6ff;
+}
+
+.player-match-card strong {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.player-match-card span {
+  display: block;
+  margin-top: 4px;
+  color: #475569;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .player-stats-grid {
+    gap: 8px;
+  }
+
+  .player-stat-card {
+    padding: 14px 6px;
+  }
+
+  .player-stat-card strong {
+    font-size: 23px;
+  }
+
+  .player-stat-card span {
+    font-size: 12px;
+  }
+}
 
     @media (max-width: 600px) {
       .player-profile-header {
@@ -121,6 +201,46 @@
           ></p>
         </div>
 
+      </div>
+    </section>
+
+    <!-- Estatísticas do jogador -->
+    <section
+      class="player-profile-card"
+      aria-labelledby="playerStatsTitle"
+    >
+      <h2 id="playerStatsTitle">
+        Estatísticas
+      </h2>
+
+      <p>
+        Dados relativos às fichas de jogo disponíveis.
+      </p>
+
+      <div
+        id="playerStats"
+        class="player-stats-grid"
+        aria-live="polite"
+      >
+        <p>A carregar estatísticas...</p>
+      </div>
+    </section>
+
+    <!-- Histórico de participações -->
+    <section
+      class="player-profile-card"
+      aria-labelledby="playerMatchesTitle"
+    >
+      <h2 id="playerMatchesTitle">
+        Histórico de jogos
+      </h2>
+
+      <div
+        id="playerMatches"
+        class="player-matches-list"
+        aria-live="polite"
+      >
+        <p>A carregar jogos...</p>
       </div>
     </section>
 

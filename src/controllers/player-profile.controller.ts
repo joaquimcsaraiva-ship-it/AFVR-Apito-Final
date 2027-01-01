@@ -4,7 +4,8 @@ import type {
 } from "express";
 
 import {
-  getPlayerProfileByFpfId
+  getPlayerProfileByFpfId,
+  listPlayerMatchAppearances
 } from "../repositories/player-profile.repository";
 
 export async function getPublicPlayerProfile(
@@ -35,7 +36,25 @@ export async function getPublicPlayerProfile(
       return;
     }
 
-    res.status(200).json(profile);
+    const appearances = await listPlayerMatchAppearances(
+  fpfPlayerId
+);
+
+const stats = {
+  appearances: appearances.length,
+  starts: appearances.filter(
+    match => match.role === "starter"
+  ).length,
+  substitutions: appearances.filter(
+    match => match.role === "substitute"
+  ).length
+};
+
+res.status(200).json({
+  ...profile,
+  stats,
+  appearances
+});
 
   } catch (error) {
     console.error(
