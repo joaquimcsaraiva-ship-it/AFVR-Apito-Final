@@ -114,3 +114,98 @@ return result.rows.map(row => ({
     status: String(row.status)
   }));
 }
+export interface TeamPlayer {
+  fpfPlayerId: number;
+  displayName: string;
+  shirtNumber: number | null;
+  appearances: number;
+  starts: number;
+  substitutes: number;
+  photoUrl: null;
+}
+
+export async function listTeamPlayers(
+  teamName: string
+): Promise<TeamPlayer[]> {
+  const name = teamName.trim();
+
+  if (!name || name.length > 180) {
+    return [];
+  }
+
+  const result = await pool.query(
+    `
+      WITH participations AS (
+        SELECT
+          mp.fpf_player_id,
+          mp.name,
+          mp.shirt_number,
+          mp.role,
+          m.id AS match_id,
+          m.played_at,
+          ROW_NUMBER() OVER (
+            PARTITION BY mp.fpf_player_id
+            ORDER BY
+              m.played_at DESC NULLS LAST,
+              m.id DESC
+          ) AS latest
+        FROM match_players mp
+        JOIN matches m
+          ON m.id = mp.match_id
+        WHERE mp.fpf_player_id IS NOT NULL
+          AND (
+            (
+              mp.team = 'home'
+              AND LOWER(TRIM(m.home_team)) =
+                  LOWER(TRIM($1))
+            )
+            OR
+            (
+              mp.team = 'away'
+              AND LOWER(TRIM(m.away_team)) =
+                  LOWER(TRIM($1))
+            )
+          )
+      )
+      SELECT
+        p.fpf_player_id AS "fpfPlayerId",
+        COALESCE(
+          pp.display_name,
+          MIN(p.name)
+        ) AS "displayName",
+        MAX(p.shirt_number)
+          FILTER (WHERE p.latest = 1)
+          AS "shirtNumber",
+        COUNT(DISTINCT p.match_id)::int
+          AS appearances,
+        COUNT(DISTINCT p.match_id)
+          FILTER (WHERE p.role = 'starter')::int
+          AS starts,
+        COUNT(DISTINCT p.match_id)
+          FILTER (WHERE p.role = 'substitute')::int
+          AS substitutes
+      FROM participations p
+      LEFT JOIN player_profiles pp
+        ON pp.fpf_player_id = p.fpf_player_id
+      GROUP BY
+        p.fpf_player_id,
+        pp.display_name
+      ORDER BY "displayName"
+      LIMIT 200
+    `,
+    [name]
+  );
+
+  return result.rows.map(row => ({
+    fpfPlayerId: Number(row.fpfPlayerId),
+    displayName: String(row.displayName),
+    shirtNumber:
+      row.shirtNumber == null
+        ? null
+        : Number(row.shirtNumber),
+    appearances: Number(row.appearances),
+    starts: Number(row.starts),
+    substitutes: Number(row.substitutes),
+    photoUrl: null
+  }));
+}

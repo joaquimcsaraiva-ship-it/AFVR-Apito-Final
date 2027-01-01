@@ -157,6 +157,8 @@ const teamForm =
 
 const teamCompetitions =
   document.getElementById("teamCompetitions");
+const teamPlayers =
+  document.getElementById("teamPlayers");
 
 const teamStandings =
   document.getElementById("teamStandings");
@@ -191,6 +193,72 @@ if (clubLogo) {
 
   teamNameElement.prepend(logoElement);
 }
+async function loadTeamPlayers() {
+  if (!teamPlayers) return;
+
+  try {
+    const response = await fetch(
+      `/api/players/by-team?name=${encodeURIComponent(teamName)}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Erro ao carregar jogadores.");
+    }
+
+    const data = await response.json();
+    const players = Array.isArray(data.players)
+      ? data.players
+      : [];
+
+    teamPlayers.replaceChildren();
+
+    if (players.length === 0) {
+      teamPlayers.textContent =
+        "Ainda não existem jogadores com participações registadas.";
+      return;
+    }
+
+    for (const player of players) {
+      const id = Number(player.fpfPlayerId);
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        continue;
+      }
+
+      const card = document.createElement("a");
+      card.className = "team-player-card";
+      card.href = `/player.html?id=${id}`;
+
+      const avatar = document.createElement("span");
+      avatar.className = "team-player-avatar";
+      avatar.textContent = "👤";
+      avatar.setAttribute("aria-hidden", "true");
+
+      const info = document.createElement("div");
+      info.className = "team-player-info";
+
+      const name = document.createElement("strong");
+      name.textContent = player.displayName;
+
+      const details = document.createElement("span");
+      details.textContent =
+        `Camisola ${player.shirtNumber ?? "-"} · ` +
+        `${player.appearances} jogo(s) registado(s)`;
+
+      info.append(name, details);
+      card.append(avatar, info);
+      teamPlayers.appendChild(card);
+    }
+
+  } catch (error) {
+    console.error("TEAM_PLAYERS_ERROR", error);
+
+    teamPlayers.textContent =
+      "Não foi possível carregar os jogadores.";
+  }
+}
+// Carregar jogadores com participações registadas
+void loadTeamPlayers();
 async function loadTeamNews() {
   if (!teamRegionalNews) return;
 

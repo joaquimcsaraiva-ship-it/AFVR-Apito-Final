@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 
 const mockGetPlayerProfileByFpfId = jest.fn();
 const mockListPlayerMatchAppearances = jest.fn();
+const mockListTeamPlayers = jest.fn();
 
 jest.mock(
   "../../src/repositories/player-profile.repository",
@@ -12,11 +13,16 @@ jest.mock(
 
     listPlayerMatchAppearances: (
       id: number
-    ) => mockListPlayerMatchAppearances(id)
+    ) => mockListPlayerMatchAppearances(id),
+
+    listTeamPlayers: (
+      name: string
+    ) => mockListTeamPlayers(name)
   })
 );
 import {
-  getPublicPlayerProfile
+  getPublicPlayerProfile,
+  getPublicTeamPlayers
 } from "../../src/controllers/player-profile.controller";
 
 describe("player-profile.controller", () => {
@@ -181,6 +187,137 @@ appearances
       expect(jsonMock).toHaveBeenCalledWith({
         message:
           "Não foi possível consultar o perfil do jogador."
+      });
+    } finally {
+      consoleSpy.mockRestore();
+    }
+  });
+});
+describe("getPublicTeamPlayers", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("rejeita nome de equipa invalido", async () => {
+    const req = {
+      query: { name: "" }
+    } as unknown as Request;
+
+    const json = jest.fn();
+    const status = jest.fn().mockReturnValue({ json });
+
+    const res = {
+      status,
+      json
+    } as unknown as Response;
+
+    await getPublicTeamPlayers(req, res);
+
+    expect(status).toHaveBeenCalledWith(400);
+    expect(mockListTeamPlayers).not.toHaveBeenCalled();
+  });
+
+  it("devolve jogadores da equipa", async () => {
+    const req = {
+      query: { name: "Sc Mesao Frio" }
+    } as unknown as Request;
+
+    const players = [{
+      fpfPlayerId: 4534238,
+      displayName: "Daniel Pereira",
+      shirtNumber: 2,
+      appearances: 1,
+      starts: 1,
+      substitutes: 0,
+      photoUrl: null
+    }];
+
+    mockListTeamPlayers.mockResolvedValue(players);
+
+    const json = jest.fn();
+    const status = jest.fn().mockReturnValue({ json });
+
+    const res = {
+      status,
+      json
+    } as unknown as Response;
+
+    await getPublicTeamPlayers(req, res);
+
+    expect(status).toHaveBeenCalledWith(200);
+
+    expect(json).toHaveBeenCalledWith({
+      teamName: "Sc Mesao Frio",
+      players,
+      total: 1
+    });
+  });
+});
+describe("getPublicTeamPlayers - equipa sem jogadores", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("devolve lista vazia", async () => {
+    const req = {
+      query: { name: "Equipa Teste" }
+    } as unknown as Request;
+
+    mockListTeamPlayers.mockResolvedValue([]);
+
+    const json = jest.fn();
+    const status = jest.fn().mockReturnValue({ json });
+
+    const res = {
+      status,
+      json
+    } as unknown as Response;
+
+    await getPublicTeamPlayers(req, res);
+
+    expect(status).toHaveBeenCalledWith(200);
+
+    expect(json).toHaveBeenCalledWith({
+      teamName: "Equipa Teste",
+      players: [],
+      total: 0
+    });
+  });
+});
+describe("getPublicTeamPlayers - erro de consulta", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("devolve 503 quando a consulta falha", async () => {
+    const req = {
+      query: { name: "Equipa Teste" }
+    } as unknown as Request;
+
+    mockListTeamPlayers.mockRejectedValue(
+      new Error("Erro simulado")
+    );
+
+    const json = jest.fn();
+    const status = jest.fn().mockReturnValue({ json });
+
+    const res = {
+      status,
+      json
+    } as unknown as Response;
+
+    const consoleSpy = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    try {
+      await getPublicTeamPlayers(req, res);
+
+      expect(status).toHaveBeenCalledWith(503);
+
+      expect(json).toHaveBeenCalledWith({
+        message:
+          "Não foi possível consultar os jogadores da equipa."
       });
     } finally {
       consoleSpy.mockRestore();

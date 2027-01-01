@@ -9,7 +9,8 @@ jest.mock("../../src/config/database", () => ({
 
 import {
   getPlayerProfileByFpfId,
-  listPlayerMatchAppearances
+  listPlayerMatchAppearances,
+  listTeamPlayers
 } from "../../src/repositories/player-profile.repository";
 
 describe("player-profile.repository", () => {
@@ -193,5 +194,91 @@ it("identifica o clube do jogador visitante", async () => {
     expect(mockQuery.mock.calls[0][1]).toEqual([
       4534238
     ]);
+  });
+});
+describe("listTeamPlayers", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("rejeita nomes de equipas invalidos", async () => {
+    expect(await listTeamPlayers("")).toEqual([]);
+    expect(await listTeamPlayers("   ")).toEqual([]);
+    expect(await listTeamPlayers("A".repeat(181))).toEqual([]);
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("devolve lista vazia sem jogadores", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [],
+      rowCount: 0
+    });
+
+    const result = await listTeamPlayers("Sc Mesao Frio");
+
+    expect(result).toEqual([]);
+  });
+
+  it("devolve jogadores e estatisticas", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{
+        fpfPlayerId: "4534238",
+        displayName: "Daniel Pereira",
+        shirtNumber: 2,
+        appearances: 3,
+        starts: 2,
+        substitutes: 1
+      }]
+    });
+
+    const result = await listTeamPlayers("Sc Mesao Frio");
+
+    expect(result).toEqual([{
+      fpfPlayerId: 4534238,
+      displayName: "Daniel Pereira",
+      shirtNumber: 2,
+      appearances: 3,
+      starts: 2,
+      substitutes: 1,
+      photoUrl: null
+    }]);
+  });
+
+  it("preserva a distincao entre equipas A e B", async () => {
+    mockQuery.mockResolvedValue({ rows: [] });
+
+    await listTeamPlayers('Clube "B"');
+
+    const sql = mockQuery.mock.calls[0][0];
+
+    expect(sql).toContain("LOWER(TRIM(m.home_team))");
+    expect(sql).toContain("LOWER(TRIM(m.away_team))");
+    expect(sql).not.toContain("LIKE");
+
+    expect(mockQuery.mock.calls[0][1]).toEqual([
+      'Clube "B"'
+    ]);
+  });
+
+  it("nao disponibiliza fotografias reais", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{
+        fpfPlayerId: "4534238",
+        displayName: "Daniel Pereira",
+        shirtNumber: 2,
+        appearances: 1,
+        starts: 1,
+        substitutes: 0
+      }]
+    });
+
+    const result = await listTeamPlayers("Sc Mesao Frio");
+
+    expect(result[0].photoUrl).toBeNull();
+
+    const sql = mockQuery.mock.calls[0][0];
+
+    expect(sql).not.toContain("pp.photo_url");
   });
 });

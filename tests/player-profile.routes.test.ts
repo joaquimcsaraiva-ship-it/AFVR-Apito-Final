@@ -3,6 +3,7 @@ import request from "supertest";
 
 const mockGetPlayerProfileByFpfId = jest.fn();
 const mockListPlayerMatchAppearances = jest.fn();
+const mockListTeamPlayers = jest.fn();
 
 jest.mock(
   "../src/repositories/player-profile.repository",
@@ -13,7 +14,11 @@ jest.mock(
 
     listPlayerMatchAppearances: (
       id: number
-    ) => mockListPlayerMatchAppearances(id)
+    ) => mockListPlayerMatchAppearances(id),
+
+    listTeamPlayers: (
+      name: string
+    ) => mockListTeamPlayers(name)
   })
 );
 
@@ -27,6 +32,7 @@ describe("player-profile.routes", () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+mockListTeamPlayers.mockResolvedValue([]);
 mockListPlayerMatchAppearances.mockResolvedValue([]);
   });
 
@@ -100,5 +106,55 @@ expect(response.body).toEqual({
     } finally {
       consoleSpy.mockRestore();
     }
+  });
+});
+describe("player-profile.routes - by-team", () => {
+  const app = express();
+
+  app.use(express.json());
+  app.use("/api/players", playerProfileRoutes);
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockListTeamPlayers.mockResolvedValue([]);
+  });
+
+  it("rejeita nome de equipa em falta", async () => {
+    const response = await request(app)
+      .get("/api/players/by-team");
+
+    expect(response.status).toBe(400);
+    expect(mockListTeamPlayers).not.toHaveBeenCalled();
+  });
+
+  it("devolve jogadores da equipa", async () => {
+    const players = [{
+      fpfPlayerId: 4534238,
+      displayName: "Daniel Pereira",
+      shirtNumber: 2,
+      appearances: 1,
+      starts: 1,
+      substitutes: 0,
+      photoUrl: null
+    }];
+
+    mockListTeamPlayers.mockResolvedValue(players);
+
+    const response = await request(app)
+      .get("/api/players/by-team")
+      .query({ name: "Sc Mesao Frio" });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      teamName: "Sc Mesao Frio",
+      players,
+      total: 1
+    });
+
+    expect(mockListTeamPlayers)
+      .toHaveBeenCalledWith("Sc Mesao Frio");
+
+    expect(mockGetPlayerProfileByFpfId)
+      .not.toHaveBeenCalled();
   });
 });

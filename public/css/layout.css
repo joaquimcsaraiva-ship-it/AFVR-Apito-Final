@@ -2253,3 +2253,73 @@ tbody tr:hover {
     font-size: 12px;
   }
 }
+/* AFVR - Jogadores com participações registadas */
+
+.team-players-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 240px), 1fr)
+  );
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.team-player-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  color: #0f172a;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.team-player-card:hover,
+.team-player-card:focus-visible {
+  background: #eff6ff;
+  border-color: #1e3a5f;
+}
+
+.team-player-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  font-size: 22px;
+}
+
+.team-player-info {
+  min-width: 0;
+}
+
+.team-player-info strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+
+.team-player-info span {
+  display: block;
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .team-players-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .team-player-card {
+    padding: 12px;
+  }
+}
