@@ -17,33 +17,19 @@ export async function getPlayerProfileByFpfId(
     return null;
   }
 
-  const result = await pool.query(
-    `
-      SELECT
-        id,
-        fpf_player_id AS "fpfPlayerId",
-        display_name AS "displayName",
-
-        CASE
-          WHEN photo_authorized = TRUE
-            AND photo_authorized_at IS NOT NULL
-            AND photo_authorized_by IS NOT NULL
-            AND photo_authorization_scope IS NOT NULL
-            AND photo_authorization_revoked_at IS NULL
-            AND (
-              photo_authorization_expires_at IS NULL
-              OR photo_authorization_expires_at > NOW()
-            )
-          THEN photo_url
-          ELSE NULL
-        END AS "photoUrl"
-
-      FROM player_profiles
-      WHERE fpf_player_id = $1
-      LIMIT 1
-    `,
-    [fpfPlayerId]
-  );
+const result = await pool.query(
+  `
+    SELECT
+      id,
+      fpf_player_id AS "fpfPlayerId",
+      display_name AS "displayName",
+      NULL::text AS "photoUrl"
+    FROM player_profiles
+    WHERE fpf_player_id = $1
+    LIMIT 1
+  `,
+  [fpfPlayerId]
+);
 
   if (!result.rows.length) {
     return null;

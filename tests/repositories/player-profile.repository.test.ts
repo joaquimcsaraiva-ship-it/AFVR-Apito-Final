@@ -57,31 +57,25 @@ describe("player-profile.repository", () => {
     });
   });
 
-  it("consulta apenas fotografias autorizadas", async () => {
+  it("nao disponibiliza fotografias na API publica", async () => {
     mockQuery.mockResolvedValue({
       rows: [{
         id: "1",
         fpfPlayerId: "4534238",
         displayName: "Daniel Pereira",
-        photoUrl: "https://example.invalid/photo.jpg"
+        photoUrl: null
       }]
     });
 
     const result = await getPlayerProfileByFpfId(4534238);
 
-    expect(result?.photoUrl).toBe(
-      "https://example.invalid/photo.jpg"
-    );
+    expect(result?.photoUrl).toBeNull();
 
     const sql = mockQuery.mock.calls[0][0];
 
-    expect(sql).toContain("photo_authorized = TRUE");
-    expect(sql).toContain(
-      "photo_authorization_revoked_at IS NULL"
-    );
-    expect(sql).toContain(
-      "photo_authorization_expires_at > NOW()"
-    );
+    expect(sql).toContain('NULL::text AS "photoUrl"');
+
+    expect(sql).not.toContain("THEN photo_url");
   });
 
   it("utiliza consulta parametrizada", async () => {
