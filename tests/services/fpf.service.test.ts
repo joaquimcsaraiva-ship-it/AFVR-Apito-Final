@@ -10,7 +10,20 @@ import {
 type FpfCompetition
 } from "../../src/services/fpf.service";
 
+function createMockFpfResponse(
+  html: string,
+  status = 200
+): Response {
+  return new Response(html, {
+    status,
+    headers: {
+      "content-type": "text/html; charset=utf-8"
+    }
+  });
+}
+
 const competition: FpfCompetition = {
+
   fpfCompetitionId: 29925,
   seasonId: 106,
   season: "2026/2027",
@@ -358,13 +371,11 @@ it("propaga phaseName e groupName para jogos estaticos", () => {
       </div>
     `;
 
-    const fetchSpy =
-      jest.spyOn(globalThis, "fetch")
-        .mockResolvedValue({
-          ok: true,
-          status: 200,
-          text: async () => html
-        } as Response);
+const fetchSpy =
+  jest.spyOn(globalThis, "fetch")
+    .mockResolvedValue(
+      createMockFpfResponse(html)
+    );
 
     try {
       const result =
@@ -411,16 +422,12 @@ it(
 
     const fetchSpy =
       jest.spyOn(globalThis, "fetch")
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 200,
-          text: async () => invalidHtml
-        } as Response)
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 200,
-          text: async () => validHtml
-        } as Response);
+        .mockResolvedValueOnce(
+          createMockFpfResponse(invalidHtml)
+        )
+        .mockResolvedValueOnce(
+          createMockFpfResponse(validHtml)
+        );
 
     try {
       const result =
@@ -456,11 +463,9 @@ it(
 
     const fetchSpy =
       jest.spyOn(globalThis, "fetch")
-        .mockResolvedValue({
-          ok: true,
-          status: 200,
-          text: async () => invalidHtml
-        } as Response);
+        .mockImplementation(async () =>
+          createMockFpfResponse(invalidHtml)
+        );
 
     try {
       await expect(
@@ -494,11 +499,9 @@ it(
 
     const fetchSpy =
       jest.spyOn(globalThis, "fetch")
-        .mockResolvedValue({
-          ok: true,
-          status: 200,
-          text: async () => maintenanceHtml
-        } as Response);
+        .mockResolvedValue(
+          createMockFpfResponse(maintenanceHtml)
+        );
 
     try {
       await expect(
@@ -564,11 +567,9 @@ describe("FPF - contagem de jogos ignorados", () => {
 
     const fetchSpy = jest
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue({
-        ok: true,
-        status: 200,
-        text: async () => html
-      } as Response);
+      .mockResolvedValue(
+        createMockFpfResponse(html)
+      );
 
     try {
       const result = await fetchFpfMatchesForCompetition(competition);
@@ -614,11 +615,9 @@ describe("FPF - validacao de identificadores", () => {
 
     const fetchSpy = jest
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue({
-        ok: true,
-        status: 200,
-        text: async () => html
-      } as Response);
+      .mockResolvedValue(
+        createMockFpfResponse(html)
+      );
 
     try {
       const result = await fetchFpfMatchesForCompetition(competition);
@@ -653,11 +652,9 @@ describe("FPF - reconciliacao de reagendamentos", () => {
 
     const fetchSpy = jest
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue({
-        ok: true,
-        status: 200,
-        text: async () => html
-      } as Response);
+      .mockResolvedValue(
+        createMockFpfResponse(html)
+      );
 
     try {
       const result = await fetchFpfMatchesForCompetition({
@@ -711,11 +708,9 @@ describe("FPF - protecao contra reconciliacao ambigua", () => {
 
     const fetchSpy = jest
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue({
-        ok: true,
-        status: 200,
-        text: async () => html
-      } as Response);
+      .mockResolvedValue(
+        createMockFpfResponse(html)
+      );
 
     try {
       const result = await fetchFpfMatchesForCompetition({
@@ -738,6 +733,68 @@ describe("FPF - protecao contra reconciliacao ambigua", () => {
           2898528092
         ])
       );
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+});
+describe("FPF - limite de tamanho HTML", () => {
+  it("rejeita HTML superior a 2 MB", async () => {
+    const oversizedHtml =
+      "<html><body>" +
+      "A".repeat(2 * 1024 * 1024) +
+      "</body></html>";
+
+    const fetchSpy = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        createMockFpfResponse(oversizedHtml)
+      );
+
+    try {
+      await expect(
+        fetchFpfMatchDetail(
+          "https://centroderesultados-as-prd.azurewebsites.net/Match/GetMatchInformation?matchId=12345"
+        )
+      ).rejects.toThrow("FPF_HTML_TOO_LARGE");
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+  it("cancela a leitura quando o HTML ultrapassa 2 MB", async () => {
+    let cancelled = false;
+
+    const oversizedChunk =
+      new Uint8Array(2 * 1024 * 1024 + 1);
+
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(oversizedChunk);
+      },
+      cancel() {
+        cancelled = true;
+      }
+    });
+
+    const response = new Response(stream, {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8"
+      }
+    });
+
+    const fetchSpy = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(response);
+
+    try {
+      await expect(
+        fetchFpfMatchDetail(
+          "https://centroderesultados-as-prd.azurewebsites.net/Match/GetMatchInformation?matchId=12345"
+        )
+      ).rejects.toThrow("FPF_HTML_TOO_LARGE");
+
+      expect(cancelled).toBe(true);
     } finally {
       fetchSpy.mockRestore();
     }

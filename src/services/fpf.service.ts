@@ -8,6 +8,8 @@ import {
 import type { FpfSyncDTO } from "../validators/result.validator";
 
 const FPF_ORIGIN = "https://centroderesultados-as-prd.azurewebsites.net";
+// Limite máximo para respostas HTML da FPF: 2 MB
+const FPF_MAX_HTML_BYTES = 2 * 1024 * 1024;
 const MONTHS: Record<string, number> = {
   jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6,
   jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12
@@ -73,7 +75,48 @@ function anchorEntries(html: string): Array<{ href: string; markup: string; text
   }
   return anchors;
 }
+async function readFpfHtmlWithLimit(
+  response: Response
+): Promise<string> {
+  if (!response.body) {
+    throw new Error("FPF_HTML_EMPTY_BODY");
+  }
 
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", {
+    fatal: true
+  });
+
+  let totalBytes = 0;
+  let html = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) break;
+
+      totalBytes += value.byteLength;
+
+      if (totalBytes > FPF_MAX_HTML_BYTES) {
+        throw new Error("FPF_HTML_TOO_LARGE");
+      }
+
+      html += decoder.decode(value, {
+        stream: true
+      });
+    }
+
+    html += decoder.decode();
+
+    return html;
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
 async function fetchFpfPage(url: URL): Promise<string> {
   if (url.origin !== FPF_ORIGIN) {
     throw new Error("O endereço pedido não pertence ao Centro de Resultados da FPF.");
@@ -94,7 +137,7 @@ async function fetchFpfPage(url: URL): Promise<string> {
     throw new Error(`A FPF respondeu com o estado ${response.status}.`);
   }
 
-  const html = await response.text();
+  const html = await readFpfHtmlWithLimit(response);
 
   if (
     /\bsite-offline\b/i.test(html) &&
