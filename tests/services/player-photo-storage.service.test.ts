@@ -4,15 +4,17 @@ import sharp from "sharp";
 import { v2 as cloudinary } from "cloudinary";
 
 import {
-  uploadProtectedPlayerPhoto
+  uploadProtectedPlayerPhoto,
+  deleteProtectedPlayerPhoto
 } from "../../src/services/player-photo-storage.service";
 
 jest.mock("cloudinary", () => ({
   v2: {
     config: jest.fn(),
     uploader: {
-      upload_stream: jest.fn()
-    }
+  upload_stream: jest.fn(),
+  destroy: jest.fn()
+}
   }
 }));
 
@@ -142,5 +144,66 @@ describe("Player Photo Storage Service", () => {
       "PLAYER_PHOTO_STORAGE_FAILED"
     );
   });
+it("rejeita eliminacao de fotografias fora da pasta protegida", async () => {
+  const mockDestroy =
+    cloudinary.uploader.destroy as jest.Mock;
 
+  await expect(
+    deleteProtectedPlayerPhoto(
+      "outra-pasta/fotografia"
+    )
+  ).rejects.toThrow(
+    "INVALID_PLAYER_PHOTO_PUBLIC_ID"
+  );
+
+  await expect(
+    deleteProtectedPlayerPhoto(
+      "afvr-apito-final/players/pending/../foto"
+    )
+  ).rejects.toThrow(
+    "INVALID_PLAYER_PHOTO_PUBLIC_ID"
+  );
+
+  expect(mockDestroy).not.toHaveBeenCalled();
+});
+it("elimina fotografia protegida com sucesso", async () => {
+  const mockDestroy =
+    cloudinary.uploader.destroy as jest.Mock;
+
+  mockDestroy.mockResolvedValue({
+    result: "ok"
+  });
+
+  const publicId =
+    "afvr-apito-final/players/pending/foto-teste";
+
+  const deleted = await deleteProtectedPlayerPhoto(
+    publicId
+  );
+
+  expect(mockDestroy).toHaveBeenCalledWith(
+    publicId,
+    {
+      resource_type: "image",
+      type: "authenticated",
+      invalidate: true
+    }
+  );
+
+  expect(deleted).toBe(true);
+});
+it("devolve false quando Cloudinary nao elimina a fotografia", async () => {
+  const mockDestroy =
+    cloudinary.uploader.destroy as jest.Mock;
+
+  mockDestroy.mockResolvedValue({
+    result: "not found"
+  });
+
+  const deleted = await deleteProtectedPlayerPhoto(
+    "afvr-apito-final/players/pending/foto-inexistente"
+  );
+
+  expect(deleted).toBe(false);
+});
 });
