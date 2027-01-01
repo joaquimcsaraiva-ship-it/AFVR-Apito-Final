@@ -124,9 +124,13 @@ async function fetchFpfPage(url: URL): Promise<string> {
   let response: Response;
   try {
     response = await fetch(url, {
-      headers: { accept: "text/html", "user-agent": "AFVR-Resultados/1.0" },
-      signal: AbortSignal.timeout(20000)
-    });
+  headers: {
+    accept: "text/html",
+    "user-agent": "AFVR-Resultados/1.0"
+  },
+  redirect: "manual",
+  signal: AbortSignal.timeout(20000)
+});
   } catch {
     throw new Error("Não foi possível ligar ao Centro de Resultados da FPF. Verifique o acesso à Internet e tente novamente.");
   }
@@ -136,7 +140,14 @@ async function fetchFpfPage(url: URL): Promise<string> {
     }
     throw new Error(`A FPF respondeu com o estado ${response.status}.`);
   }
+  const contentType =
+    response.headers.get("content-type")?.toLowerCase() ?? "";
 
+  if (
+    !/^text\/html(?:\s*;|$)/i.test(contentType)
+  ) {
+    throw new Error("FPF_INVALID_CONTENT_TYPE");
+  }
   const html = await readFpfHtmlWithLimit(response);
 
   if (

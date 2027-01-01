@@ -799,4 +799,60 @@ describe("FPF - limite de tamanho HTML", () => {
       fetchSpy.mockRestore();
     }
   });
+  it("rejeita respostas que nao sejam HTML", async () => {
+    const response = new Response(
+      JSON.stringify({ status: "ok" }),
+      {
+        status: 200,
+        headers: {
+          "content-type": "application/json"
+        }
+      }
+    );
+
+    const fetchSpy = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(response);
+
+    try {
+      await expect(
+        fetchFpfMatchDetail(
+          "https://centroderesultados-as-prd.azurewebsites.net/Match/GetMatchInformation?matchId=12345"
+        )
+      ).rejects.toThrow("FPF_INVALID_CONTENT_TYPE");
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+  it("bloqueia redirecionamentos HTTP da FPF", async () => {
+    const response = new Response(null, {
+      status: 302,
+      headers: {
+        location: "https://example.com/redirect"
+      }
+    });
+
+    const fetchSpy = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(response);
+
+    try {
+      await expect(
+        fetchFpfMatchDetail(
+          "https://centroderesultados-as-prd.azurewebsites.net/Match/GetMatchInformation?matchId=12345"
+        )
+      ).rejects.toThrow("A FPF respondeu com o estado 302.");
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.any(URL),
+        expect.objectContaining({
+          redirect: "manual"
+        })
+      );
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
 });
