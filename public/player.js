@@ -74,7 +74,56 @@
       card.append(number, description);
       statsElement.appendChild(card);
     }
+// Estatísticas por competição
+const competitionsElement =
+  document.getElementById("playerCompetitions");
 
+const competitions = Array.isArray(player.competitions)
+  ? player.competitions
+  : [];
+
+if (competitionsElement) {
+  competitionsElement.replaceChildren();
+
+  if (competitions.length === 0) {
+    competitionsElement.textContent =
+      "Ainda não existem competições registadas.";
+  } else {
+    for (const competition of competitions) {
+      const card = document.createElement("div");
+      card.className = "player-competition-card";
+
+      const title = document.createElement("h3");
+      title.textContent = competition.competitionName;
+
+      const statsGrid = document.createElement("div");
+      statsGrid.className = "player-competition-stats";
+
+      const items = [
+        ["Jogos", competition.appearances],
+        ["Titularidades", competition.starts],
+        ["Como suplente", competition.substitutes]
+      ];
+
+      for (const [label, value] of items) {
+        const stat = document.createElement("div");
+        stat.className = "player-competition-stat";
+
+        const number = document.createElement("strong");
+        number.textContent = String(value ?? 0);
+
+        const description = document.createElement("span");
+        description.textContent = label;
+
+        stat.append(number, description);
+        statsGrid.appendChild(stat);
+      }
+
+      card.append(title, statsGrid);
+      competitionsElement.appendChild(card);
+    }
+  }
+}
     // Histórico de jogos
     matchesElement.replaceChildren();
 

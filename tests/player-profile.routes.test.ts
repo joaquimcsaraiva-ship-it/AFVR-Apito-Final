@@ -71,13 +71,14 @@ mockListPlayerMatchAppearances.mockResolvedValue([]);
       .get("/api/players/4534238");
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({
+expect(response.body).toEqual({
   ...profile,
   stats: {
     appearances: 0,
     starts: 0,
     substitutions: 0
   },
+  competitions: [],
   appearances: []
 });
   });

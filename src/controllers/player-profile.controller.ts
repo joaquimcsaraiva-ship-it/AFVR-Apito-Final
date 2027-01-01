@@ -49,10 +49,44 @@ const stats = {
     match => match.role === "substitute"
   ).length
 };
+const competitionsMap = new Map<
+  number,
+  {
+    competitionId: number;
+    competitionName: string;
+    appearances: number;
+    starts: number;
+    substitutes: number;
+  }
+>();
 
+for (const match of appearances) {
+  const existing = competitionsMap.get(match.competitionId);
+
+  const competition = existing ?? {
+    competitionId: match.competitionId,
+    competitionName: match.competitionName,
+    appearances: 0,
+    starts: 0,
+    substitutes: 0
+  };
+
+  competition.appearances += 1;
+
+  if (match.role === "starter") {
+    competition.starts += 1;
+  } else if (match.role === "substitute") {
+    competition.substitutes += 1;
+  }
+
+  competitionsMap.set(match.competitionId, competition);
+}
+
+const competitions = [...competitionsMap.values()];
 res.status(200).json({
   ...profile,
   stats,
+  competitions,
   appearances
 });
 

@@ -119,6 +119,8 @@ describe("listPlayerMatchAppearances", () => {
     mockQuery.mockResolvedValue({
       rows: [{
         matchId: "322",
+competitionId: "6",
+competitionName: "Campeonato Distrital da Divisão de Honra SONORGAS",
         playedAt: new Date("2026-09-06T00:00:00.000Z"),
         homeTeam: "Sc Mesão Frio",
         awayTeam: "Juv. Pedras Salgadas Adrc",
@@ -133,6 +135,11 @@ describe("listPlayerMatchAppearances", () => {
 
     expect(result).toHaveLength(1);
     expect(result[0].matchId).toBe(322);
+expect(result[0].competitionId).toBe(6);
+
+expect(result[0].competitionName).toBe(
+  "Campeonato Distrital da Divisão de Honra SONORGAS"
+);
     expect(result[0].team).toBe("home");
     expect(result[0].clubName).toBe("Sc Mesão Frio");
     expect(result[0].role).toBe("starter");

@@ -132,7 +132,70 @@
   color: #475569;
   font-size: 14px;
 }
+/* Estatísticas por competição */
+.player-competitions-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
 
+.player-competition-card {
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.player-competition-card h3 {
+  margin: 0 0 14px;
+  color: #1e3a5f;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.player-competition-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.player-competition-stat {
+  padding: 12px 8px;
+  background: #ffffff;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.player-competition-stat strong {
+  display: block;
+  color: #0f172a;
+  font-size: 22px;
+}
+
+.player-competition-stat span {
+  display: block;
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .player-competition-card {
+    padding: 14px;
+  }
+
+  .player-competition-stats {
+    gap: 6px;
+  }
+
+  .player-competition-stat {
+    padding: 10px 5px;
+  }
+
+  .player-competition-stat strong {
+    font-size: 20px;
+  }
+}
 @media (max-width: 600px) {
   .player-stats-grid {
     gap: 8px;
@@ -225,7 +288,27 @@
         <p>A carregar estatísticas...</p>
       </div>
     </section>
+<!-- Estatísticas por competição -->
+<section
+  class="player-profile-card"
+  aria-labelledby="playerCompetitionsTitle"
+>
+  <h2 id="playerCompetitionsTitle">
+    Estatísticas por competição
+  </h2>
 
+  <p>
+    Participações registadas nas fichas de jogo disponíveis.
+  </p>
+
+  <div
+    id="playerCompetitions"
+    class="player-competitions-list"
+    aria-live="polite"
+  >
+    <p>A carregar competições...</p>
+  </div>
+</section>
     <!-- Histórico de participações -->
     <section
       class="player-profile-card"

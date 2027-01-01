@@ -85,13 +85,14 @@ mockListPlayerMatchAppearances.mockResolvedValue([]);
 
     expect(statusMock).toHaveBeenCalledWith(200);
 
-    expect(jsonMock).toHaveBeenCalledWith({
+expect(jsonMock).toHaveBeenCalledWith({
   ...profile,
   stats: {
     appearances: 0,
     starts: 0,
     substitutions: 0
   },
+  competitions: [],
   appearances: []
 });
 
@@ -106,11 +107,26 @@ mockListPlayerMatchAppearances.mockResolvedValue([]);
       photoUrl: null
     };
 
-    const appearances = [
-      { matchId: 322, role: "starter" },
-      { matchId: 323, role: "starter" },
-      { matchId: 324, role: "substitute" }
-    ];
+const appearances = [
+  {
+    matchId: 322,
+    competitionId: 6,
+    competitionName: "Divisão de Honra SONORGAS",
+    role: "starter"
+  },
+  {
+    matchId: 323,
+    competitionId: 6,
+    competitionName: "Divisão de Honra SONORGAS",
+    role: "starter"
+  },
+  {
+    matchId: 324,
+    competitionId: 7,
+    competitionName: "Campeonato de Juniores A",
+    role: "substitute"
+  }
+];
 
     mockGetPlayerProfileByFpfId.mockResolvedValue(profile);
     mockListPlayerMatchAppearances.mockResolvedValue(appearances);
@@ -121,12 +137,28 @@ mockListPlayerMatchAppearances.mockResolvedValue([]);
 
     expect(jsonMock).toHaveBeenCalledWith({
       ...profile,
-      stats: {
-        appearances: 3,
-        starts: 2,
-        substitutions: 1
-      },
-      appearances
+stats: {
+  appearances: 3,
+  starts: 2,
+  substitutions: 1
+},
+competitions: [
+  {
+    competitionId: 6,
+    competitionName: "Divisão de Honra SONORGAS",
+    appearances: 2,
+    starts: 2,
+    substitutes: 0
+  },
+  {
+    competitionId: 7,
+    competitionName: "Campeonato de Juniores A",
+    appearances: 1,
+    starts: 0,
+    substitutes: 1
+  }
+],
+appearances
     });
 
     expect(mockListPlayerMatchAppearances)

@@ -46,6 +46,8 @@ const result = await pool.query(
 }
 export interface PlayerMatchAppearance {
   matchId: number;
+  competitionId: number;
+  competitionName: string;
   playedAt: Date | null;
   homeTeam: string;
   awayTeam: string;
@@ -69,8 +71,10 @@ export async function listPlayerMatchAppearances(
   const result = await pool.query(
     `
       SELECT
-        m.id AS "matchId",
-        m.played_at AS "playedAt",
+  m.id AS "matchId",
+  m.competition_id AS "competitionId",
+  c.name AS "competitionName",
+  m.played_at AS "playedAt",
         m.home_team AS "homeTeam",
         m.away_team AS "awayTeam",
         mp.team,
@@ -78,9 +82,11 @@ export async function listPlayerMatchAppearances(
         mp.shirt_number AS "shirtNumber",
         m.status
       FROM match_players mp
-      INNER JOIN matches m
-        ON m.id = mp.match_id
-      WHERE mp.fpf_player_id = $1
+INNER JOIN matches m
+  ON m.id = mp.match_id
+INNER JOIN competitions c
+  ON c.id = m.competition_id
+WHERE mp.fpf_player_id = $1
       ORDER BY
         m.played_at DESC NULLS LAST,
         m.id DESC
@@ -88,9 +94,11 @@ export async function listPlayerMatchAppearances(
     [fpfPlayerId]
   );
 
-  return result.rows.map(row => ({
-    matchId: Number(row.matchId),
-    playedAt: row.playedAt ?? null,
+return result.rows.map(row => ({
+  matchId: Number(row.matchId),
+  competitionId: Number(row.competitionId),
+  competitionName: String(row.competitionName),
+  playedAt: row.playedAt ?? null,
     homeTeam: String(row.homeTeam),
     awayTeam: String(row.awayTeam),
   clubName:
