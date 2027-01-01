@@ -49,6 +49,7 @@ export interface PlayerMatchAppearance {
   playedAt: Date | null;
   homeTeam: string;
   awayTeam: string;
+  clubName: string;
   team: "home" | "away";
   role: "starter" | "substitute";
   shirtNumber: number | null;
@@ -92,6 +93,10 @@ export async function listPlayerMatchAppearances(
     playedAt: row.playedAt ?? null,
     homeTeam: String(row.homeTeam),
     awayTeam: String(row.awayTeam),
+  clubName:
+    row.team === "home"
+      ? String(row.homeTeam)
+      : String(row.awayTeam),
     team: row.team,
     role: row.role,
     shirtNumber:

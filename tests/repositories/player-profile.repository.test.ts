@@ -134,10 +134,32 @@ describe("listPlayerMatchAppearances", () => {
     expect(result).toHaveLength(1);
     expect(result[0].matchId).toBe(322);
     expect(result[0].team).toBe("home");
+    expect(result[0].clubName).toBe("Sc Mesão Frio");
     expect(result[0].role).toBe("starter");
     expect(result[0].shirtNumber).toBe(2);
   });
+it("identifica o clube do jogador visitante", async () => {
+  mockQuery.mockResolvedValue({
+    rows: [{
+      matchId: "322",
+      playedAt: new Date("2026-09-06T00:00:00.000Z"),
+      homeTeam: "Sc Mesão Frio",
+      awayTeam: "Juv. Pedras Salgadas Adrc",
+      team: "away",
+      role: "starter",
+      shirtNumber: 20,
+      status: "played"
+    }]
+  });
 
+  const result = await listPlayerMatchAppearances(4499320);
+
+  expect(result).toHaveLength(1);
+  expect(result[0].clubName).toBe(
+    "Juv. Pedras Salgadas Adrc"
+  );
+  expect(result[0].team).toBe("away");
+});
   it("ordena jogos por data descendente", async () => {
     mockQuery.mockResolvedValue({
       rows: []

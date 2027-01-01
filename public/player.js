@@ -112,9 +112,10 @@
 
         const participation = document.createElement("span");
 
-        const teamName = match.team === "home"
-          ? match.homeTeam
-          : match.awayTeam;
+        const teamName = match.clubName ||
+  (match.team === "home"
+    ? match.homeTeam
+    : match.awayTeam);
 
         const role = match.role === "starter"
           ? "Titular"
