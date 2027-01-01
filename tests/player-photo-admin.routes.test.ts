@@ -152,7 +152,8 @@ it("regista uma autorizacao pendente", async () => {
   expect(mockCreatePlayerPhotoAuthorization)
     .toHaveBeenCalledWith({
       ...validAuthorization,
-      authorizationExpiresAt: null
+      authorizationExpiresAt: null,
+      photoSha256: null
     });
 });
 
