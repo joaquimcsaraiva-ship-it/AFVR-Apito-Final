@@ -3,7 +3,9 @@ import pool from "../config/database";
 export interface CreatePlayerPhotoAuthorizationInput {
   fpfPlayerId: number;
   photoSource: string;
+  photoSha256?: string | null;
   evidenceReference: string;
+
   authorizedBy: string;
   authorizationScope: string;
   authorizationExpiresAt?: Date | null;
@@ -13,6 +15,7 @@ export interface PlayerPhotoAuthorization {
   id: number;
   fpfPlayerId: number;
   photoSource: string;
+  photoSha256: string | null;
   evidenceReference: string;
   authorizedBy: string;
   authorizationScope: string;
@@ -54,7 +57,15 @@ export async function createPlayerPhotoAuthorization(
   ) {
     throw new Error("INVALID_AUTHORIZATION_DATA");
   }
-
+  if (
+    input.photoSha256 != null &&
+    (
+      typeof input.photoSha256 !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.photoSha256.trim())
+    )
+  ) {
+    throw new Error("INVALID_PHOTO_SHA256");
+  }
   const expiresAt =
     input.authorizationExpiresAt ?? null;
 
@@ -73,17 +84,19 @@ export async function createPlayerPhotoAuthorization(
       INSERT INTO player_photo_authorizations (
         fpf_player_id,
         photo_source,
+        photo_sha256,
         evidence_reference,
         authorized_by,
         authorization_scope,
         authorization_expires_at,
         status
       )
-      VALUES ($1, $2, $3, $4, $5, $6, 'pending')
+      VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')
       RETURNING
         id,
         fpf_player_id AS "fpfPlayerId",
         photo_source AS "photoSource",
+        photo_sha256 AS "photoSha256",
         evidence_reference AS "evidenceReference",
         authorized_by AS "authorizedBy",
         authorization_scope AS "authorizationScope",
@@ -94,6 +107,7 @@ export async function createPlayerPhotoAuthorization(
     [
       input.fpfPlayerId,
       input.photoSource.trim(),
+      input.photoSha256?.trim() ?? null,
       input.evidenceReference.trim(),
       input.authorizedBy.trim(),
       input.authorizationScope.trim(),
@@ -107,6 +121,7 @@ export async function createPlayerPhotoAuthorization(
     id: Number(row.id),
     fpfPlayerId: Number(row.fpfPlayerId),
     photoSource: String(row.photoSource),
+    photoSha256: row.photoSha256 ?? null,
     evidenceReference: String(row.evidenceReference),
     authorizedBy: String(row.authorizedBy),
     authorizationScope: String(row.authorizationScope),
@@ -120,6 +135,7 @@ export interface PlayerPhotoAuthorizationHistory {
   id: number;
   fpfPlayerId: number;
   photoSource: string;
+  photoSha256: string | null;
   evidenceReference: string;
   authorizedBy: string;
   authorizationScope: string;
@@ -148,6 +164,7 @@ export async function listPlayerPhotoAuthorizations(
         id,
         fpf_player_id AS "fpfPlayerId",
         photo_source AS "photoSource",
+        photo_sha256 AS "photoSha256",
         evidence_reference AS "evidenceReference",
         authorized_by AS "authorizedBy",
         authorization_scope AS "authorizationScope",
@@ -170,6 +187,7 @@ export async function listPlayerPhotoAuthorizations(
     id: Number(row.id),
     fpfPlayerId: Number(row.fpfPlayerId),
     photoSource: String(row.photoSource),
+    photoSha256: row.photoSha256 ?? null,
     evidenceReference: String(row.evidenceReference),
     authorizedBy: String(row.authorizedBy),
     authorizationScope: String(row.authorizationScope),

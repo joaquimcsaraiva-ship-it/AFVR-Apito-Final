@@ -53,6 +53,7 @@ export async function registerPlayerPhotoAuthorization(
   const {
     fpfPlayerId,
     photoSource,
+    photoSha256,
     evidenceReference,
     authorizedBy,
     authorizationScope,
@@ -72,7 +73,18 @@ export async function registerPlayerPhotoAuthorization(
     });
     return;
   }
-
+  if (
+    photoSha256 != null &&
+    (
+      typeof photoSha256 !== "string" ||
+      !/^[a-f0-9]{64}$/.test(photoSha256.trim())
+    )
+  ) {
+    res.status(400).json({
+      message: "Hash SHA-256 da fotografia inválido."
+    });
+    return;
+  }
   let expiresAt: Date | null = null;
 
   if (authorizationExpiresAt != null) {
@@ -109,6 +121,7 @@ export async function registerPlayerPhotoAuthorization(
       await createPlayerPhotoAuthorization({
         fpfPlayerId,
         photoSource,
+        photoSha256: photoSha256?.trim() ?? null,
         evidenceReference,
         authorizedBy,
         authorizationScope,
@@ -125,7 +138,8 @@ export async function registerPlayerPhotoAuthorization(
       (
         error.message === "INVALID_PLAYER_ID" ||
         error.message === "INVALID_AUTHORIZATION_DATA" ||
-        error.message === "INVALID_EXPIRATION_DATE"
+        error.message === "INVALID_EXPIRATION_DATE" ||
+        error.message === "INVALID_PHOTO_SHA256"
       )
     ) {
       res.status(400).json({

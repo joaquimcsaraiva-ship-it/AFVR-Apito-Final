@@ -1,7 +1,21 @@
 import type { Request, Response } from "express";
 
 const mockSearchPlayerProfiles = jest.fn();
+const mockCreatePlayerPhotoAuthorization = jest.fn();
+const mockListPlayerPhotoAuthorizations = jest.fn();
 
+jest.mock(
+  "../../src/repositories/player-photo-authorization.repository",
+  () => ({
+    createPlayerPhotoAuthorization: (
+      input: unknown
+    ) => mockCreatePlayerPhotoAuthorization(input),
+
+    listPlayerPhotoAuthorizations: (
+      fpfPlayerId: number
+    ) => mockListPlayerPhotoAuthorizations(fpfPlayerId)
+  })
+);
 jest.mock(
   "../../src/repositories/player-profile.repository",
   () => ({
@@ -9,9 +23,9 @@ jest.mock(
       mockSearchPlayerProfiles(term)
   })
 );
-
 import {
-  searchAdminPlayerProfiles
+  searchAdminPlayerProfiles,
+  registerPlayerPhotoAuthorization
 } from "../../src/controllers/player-photo-admin.controller";
 
 describe("player-photo-admin.controller", () => {
@@ -123,5 +137,61 @@ describe("player-photo-admin.controller", () => {
     expect(player).not.toHaveProperty("photoUrl");
     expect(player).not.toHaveProperty("photoAuthorized");
     expect(player).not.toHaveProperty("photoSource");
+  });
+  it("regista autorizacao com SHA-256 valido", async () => {
+    const photoSha256 = "a".repeat(64);
+
+    req.body = {
+      fpfPlayerId: 4534238,
+      photoSource: "FPF",
+      photoSha256,
+      evidenceReference: "TEST-EVIDENCE",
+      authorizedBy: "Test Admin",
+      authorizationScope: "armazenamento"
+    };
+
+    const authorization = {
+      id: 1,
+      ...req.body,
+      status: "pending"
+    };
+
+    mockCreatePlayerPhotoAuthorization.mockResolvedValue(
+      authorization
+    );
+
+    await registerPlayerPhotoAuthorization(req, res);
+
+    expect(mockCreatePlayerPhotoAuthorization)
+      .toHaveBeenCalledWith(
+        expect.objectContaining({
+          fpfPlayerId: 4534238,
+          photoSource: "FPF",
+          photoSha256
+        })
+      );
+
+    expect(statusMock).toHaveBeenCalledWith(201);
+  });
+  it("rejeita autorizacao com SHA-256 invalido", async () => {
+    req.body = {
+      fpfPlayerId: 4534238,
+      photoSource: "FPF",
+      photoSha256: "hash-invalido",
+      evidenceReference: "TEST-EVIDENCE",
+      authorizedBy: "Test Admin",
+      authorizationScope: "armazenamento"
+    };
+
+    await registerPlayerPhotoAuthorization(req, res);
+
+    expect(statusMock).toHaveBeenCalledWith(400);
+
+    expect(jsonMock).toHaveBeenCalledWith({
+      message: "Hash SHA-256 da fotografia inválido."
+    });
+
+    expect(mockCreatePlayerPhotoAuthorization)
+      .not.toHaveBeenCalled();
   });
 });
