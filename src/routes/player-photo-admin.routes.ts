@@ -7,7 +7,8 @@ import {
 import {
   searchAdminPlayerProfiles,
   registerPlayerPhotoAuthorization,
-  getPlayerPhotoAuthorizationHistory
+  getPlayerPhotoAuthorizationHistory,
+  reviewPlayerPhotoAuthorizationAdmin
 } from "../controllers/player-photo-admin.controller";
 
 const router = Router();
@@ -29,5 +30,10 @@ router.post(
 router.get(
   "/authorizations/:fpfPlayerId",
   getPlayerPhotoAuthorizationHistory
+);
+// Aprovar ou rejeitar uma autorização fotográfica pendente
+router.patch(
+  "/authorizations/:authorizationId/review",
+  reviewPlayerPhotoAuthorizationAdmin
 );
 export default router;

@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
 import {
   createPlayerPhotoAuthorization,
-  listPlayerPhotoAuthorizations
+  listPlayerPhotoAuthorizations,
+  reviewPlayerPhotoAuthorization
 } from "../repositories/player-photo-authorization.repository";
-
 import {
   searchPlayerProfiles
 } from "../repositories/player-profile.repository";
@@ -192,6 +192,70 @@ export async function getPlayerPhotoAuthorizationHistory(
     res.status(503).json({
       message:
         "Não foi possível consultar o histórico de autorizações."
+    });
+  }
+}
+export async function reviewPlayerPhotoAuthorizationAdmin(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const authorizationId = Number(
+    req.params.authorizationId
+  );
+
+  const { decision } = req.body ?? {};
+  const reviewedBy = res.locals.mainAdminUsername;
+
+  if (
+    !Number.isSafeInteger(authorizationId) ||
+    authorizationId <= 0 ||
+    (decision !== "approved" && decision !== "rejected")
+  ) {
+    res.status(400).json({
+      message: "Dados de decisao invalidos."
+    });
+    return;
+  }
+
+  if (
+    typeof reviewedBy !== "string" ||
+    !reviewedBy.trim()
+  ) {
+    res.status(403).json({
+      message: "Administrador nao identificado."
+    });
+    return;
+  }
+
+  try {
+    const reviewed =
+      await reviewPlayerPhotoAuthorization({
+        authorizationId,
+        decision,
+        reviewedBy
+      });
+
+    if (!reviewed) {
+      res.status(409).json({
+        message:
+          "Autorizacao inexistente, ja decidida ou sem requisitos."
+      });
+      return;
+    }
+
+    res.status(200).json({
+      message: "Decisao registada com sucesso.",
+      authorizationId,
+      decision
+    });
+  } catch (error) {
+    console.error(
+      "PLAYER_PHOTO_REVIEW_ERROR",
+      error
+    );
+
+    res.status(503).json({
+      message: "Nao foi possivel registar a decisao."
     });
   }
 }

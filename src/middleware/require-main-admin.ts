@@ -57,6 +57,7 @@ export function requireMainAdmin(
       return;
     }
 
+    res.locals.mainAdminUsername = payload.sub;
     next();
   } catch {
     res.status(403).json({

@@ -232,3 +232,66 @@ export async function hasValidPlayerPhotoAuthorization(
 
   return result.rows[0]?.hasAuthorization === true;
 }
+export interface ReviewPlayerPhotoAuthorizationInput {
+  authorizationId: number;
+  decision: "approved" | "rejected";
+  reviewedBy: string;
+}
+export async function reviewPlayerPhotoAuthorization(
+  input: ReviewPlayerPhotoAuthorizationInput
+): Promise<boolean> {
+  if (
+    !Number.isSafeInteger(input.authorizationId) ||
+    input.authorizationId <= 0
+  ) {
+    throw new Error("INVALID_AUTHORIZATION_ID");
+  }
+
+  if (
+    input.decision !== "approved" &&
+    input.decision !== "rejected"
+  ) {
+    throw new Error("INVALID_AUTHORIZATION_DECISION");
+  }
+
+  if (
+    typeof input.reviewedBy !== "string" ||
+    !input.reviewedBy.trim() ||
+    input.reviewedBy.trim().length > 180
+  ) {
+    throw new Error("INVALID_REVIEW_ACTOR");
+  }
+
+  const result = await pool.query(
+    `
+      UPDATE player_photo_authorizations
+      SET
+        status = $2,
+        reviewed_by = $3,
+        reviewed_at = NOW(),
+        updated_at = NOW()
+      WHERE id = $1
+        AND status = 'pending'
+        AND (
+          $2 = 'rejected'
+          OR (
+            photo_sha256 IS NOT NULL
+            AND evidence_reference IS NOT NULL
+            AND authorization_scope IS NOT NULL
+            AND (
+              authorization_expires_at IS NULL
+              OR authorization_expires_at > NOW()
+            )
+          )
+        )
+      RETURNING id
+    `,
+    [
+      input.authorizationId,
+      input.decision,
+      input.reviewedBy.trim()
+    ]
+  );
+
+  return (result.rowCount ?? 0) === 1;
+}

@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 const mockSearchPlayerProfiles = jest.fn();
 const mockCreatePlayerPhotoAuthorization = jest.fn();
 const mockListPlayerPhotoAuthorizations = jest.fn();
+const mockReviewPlayerPhotoAuthorization = jest.fn();
 
 jest.mock(
   "../../src/repositories/player-photo-authorization.repository",
@@ -11,9 +12,13 @@ jest.mock(
       input: unknown
     ) => mockCreatePlayerPhotoAuthorization(input),
 
-    listPlayerPhotoAuthorizations: (
-      fpfPlayerId: number
-    ) => mockListPlayerPhotoAuthorizations(fpfPlayerId)
+listPlayerPhotoAuthorizations: (
+  fpfPlayerId: number
+) => mockListPlayerPhotoAuthorizations(fpfPlayerId),
+
+reviewPlayerPhotoAuthorization: (
+  input: unknown
+) => mockReviewPlayerPhotoAuthorization(input)
   })
 );
 jest.mock(
@@ -25,7 +30,8 @@ jest.mock(
 );
 import {
   searchAdminPlayerProfiles,
-  registerPlayerPhotoAuthorization
+  registerPlayerPhotoAuthorization,
+  reviewPlayerPhotoAuthorizationAdmin
 } from "../../src/controllers/player-photo-admin.controller";
 
 describe("player-photo-admin.controller", () => {
@@ -41,10 +47,13 @@ describe("player-photo-admin.controller", () => {
     jsonMock = jest.fn();
     statusMock = jest.fn();
 
-    res = {
-      status: statusMock,
-      json: jsonMock
-    } as unknown as Response;
+res = {
+  status: statusMock,
+  json: jsonMock,
+  locals: {
+    mainAdminUsername: "Test Admin"
+  }
+} as unknown as Response;
 
     statusMock.mockReturnValue(res);
 
@@ -194,4 +203,87 @@ describe("player-photo-admin.controller", () => {
     expect(mockCreatePlayerPhotoAuthorization)
       .not.toHaveBeenCalled();
   });
+it("aprova autorizacao com identidade do administrador autenticado", async () => {
+  req.params = {
+    authorizationId: "10"
+  };
+
+  req.body = {
+    decision: "approved",
+    reviewedBy: "Administrador Falso"
+  };
+
+  mockReviewPlayerPhotoAuthorization.mockResolvedValueOnce(true);
+
+  await reviewPlayerPhotoAuthorizationAdmin(req, res);
+
+  expect(mockReviewPlayerPhotoAuthorization).toHaveBeenCalledWith({
+    authorizationId: 10,
+    decision: "approved",
+    reviewedBy: "Test Admin"
+  });
+
+  expect(statusMock).toHaveBeenCalledWith(200);
+
+  expect(jsonMock).toHaveBeenCalledWith({
+    message: "Decisao registada com sucesso.",
+    authorizationId: 10,
+    decision: "approved"
+  });
+});
+it("rejeita autorizacao com identidade autenticada", async () => {
+  req.params = {
+    authorizationId: "10"
+  };
+
+  req.body = {
+    decision: "rejected"
+  };
+
+  mockReviewPlayerPhotoAuthorization.mockResolvedValueOnce(true);
+
+  await reviewPlayerPhotoAuthorizationAdmin(req, res);
+
+  expect(mockReviewPlayerPhotoAuthorization).toHaveBeenCalledWith({
+    authorizationId: 10,
+    decision: "rejected",
+    reviewedBy: "Test Admin"
+  });
+
+  expect(statusMock).toHaveBeenCalledWith(200);
+});
+it("rejeita decisao administrativa invalida", async () => {
+  req.params = {
+    authorizationId: "10"
+  };
+
+  req.body = {
+    decision: "published"
+  };
+
+  await reviewPlayerPhotoAuthorizationAdmin(req, res);
+
+  expect(statusMock).toHaveBeenCalledWith(400);
+  expect(mockReviewPlayerPhotoAuthorization).not.toHaveBeenCalled();
+});
+it("bloqueia decisao repetida ou sem requisitos", async () => {
+  req.params = {
+    authorizationId: "10"
+  };
+
+  req.body = {
+    decision: "approved"
+  };
+
+  mockReviewPlayerPhotoAuthorization.mockResolvedValueOnce(false);
+
+  await reviewPlayerPhotoAuthorizationAdmin(req, res);
+
+  expect(statusMock).toHaveBeenCalledWith(409);
+
+  expect(jsonMock).toHaveBeenCalledWith({
+    message:
+      "Autorizacao inexistente, ja decidida ou sem requisitos."
+  });
+});
 });

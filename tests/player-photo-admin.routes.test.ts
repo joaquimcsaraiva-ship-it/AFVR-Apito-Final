@@ -5,6 +5,7 @@ const mockRequireMainAdmin = jest.fn();
 const mockSearchPlayerProfiles = jest.fn();
 const mockCreatePlayerPhotoAuthorization = jest.fn();
 const mockListPlayerPhotoAuthorizations = jest.fn();
+const mockReviewPlayerPhotoAuthorization = jest.fn();
 
 jest.mock("../src/middleware/require-main-admin", () => ({
   requireMainAdmin: (req: any, res: any, next: any) =>
@@ -22,7 +23,10 @@ jest.mock(
       mockCreatePlayerPhotoAuthorization(...args),
 
     listPlayerPhotoAuthorizations: (...args: unknown[]) =>
-      mockListPlayerPhotoAuthorizations(...args)
+  mockListPlayerPhotoAuthorizations(...args),
+
+reviewPlayerPhotoAuthorization: (...args: unknown[]) =>
+  mockReviewPlayerPhotoAuthorization(...args)
   })
 );
 import playerPhotoAdminRoutes from
@@ -38,8 +42,11 @@ describe("player-photo-admin.routes", () => {
     jest.resetAllMocks();
 
     mockRequireMainAdmin.mockImplementation(
-      (_req, _res, next) => next()
-    );
+  (_req, res, next) => {
+    res.locals.mainAdminUsername = "Test Admin";
+    next();
+  }
+);
 
     mockSearchPlayerProfiles.mockResolvedValue([]);
 mockCreatePlayerPhotoAuthorization.mockResolvedValue({
@@ -293,5 +300,88 @@ it("trata erros ao consultar historico", async () => {
     .get("/api/admin/player-photos/authorizations/4534238");
 
   expect(response.status).toBe(503);
+});
+it("aprova autorizacao pela rota administrativa", async () => {
+  mockReviewPlayerPhotoAuthorization.mockResolvedValueOnce(true);
+
+  const response = await request(app)
+    .patch("/api/admin/player-photos/authorizations/10/review")
+    .send({
+      decision: "approved",
+      reviewedBy: "Administrador Falso"
+    });
+
+  expect(response.status).toBe(200);
+
+  expect(mockReviewPlayerPhotoAuthorization).toHaveBeenCalledWith({
+    authorizationId: 10,
+    decision: "approved",
+    reviewedBy: "Test Admin"
+  });
+
+  expect(response.body).toEqual({
+    message: "Decisao registada com sucesso.",
+    authorizationId: 10,
+    decision: "approved"
+  });
+});
+it("rejeita autorizacao pela rota administrativa", async () => {
+  mockReviewPlayerPhotoAuthorization.mockResolvedValueOnce(true);
+
+  const response = await request(app)
+    .patch("/api/admin/player-photos/authorizations/10/review")
+    .send({
+      decision: "rejected"
+    });
+
+  expect(response.status).toBe(200);
+
+  expect(mockReviewPlayerPhotoAuthorization).toHaveBeenCalledWith({
+    authorizationId: 10,
+    decision: "rejected",
+    reviewedBy: "Test Admin"
+  });
+
+  expect(response.body.decision).toBe("rejected");
+});
+it("bloqueia aprovacao sem autenticacao", async () => {
+  mockRequireMainAdmin.mockImplementation(
+    (_req, res) => {
+      res.status(401).json({
+        message: "Nao autenticado."
+      });
+    }
+  );
+
+  const response = await request(app)
+    .patch("/api/admin/player-photos/authorizations/10/review")
+    .send({
+      decision: "approved"
+    });
+
+  expect(response.status).toBe(401);
+
+  expect(mockReviewPlayerPhotoAuthorization)
+    .not.toHaveBeenCalled();
+});
+it("bloqueia aprovacao sem permissoes administrativas", async () => {
+  mockRequireMainAdmin.mockImplementation(
+    (_req, res) => {
+      res.status(403).json({
+        message: "Acesso negado."
+      });
+    }
+  );
+
+  const response = await request(app)
+    .patch("/api/admin/player-photos/authorizations/10/review")
+    .send({
+      decision: "approved"
+    });
+
+  expect(response.status).toBe(403);
+
+  expect(mockReviewPlayerPhotoAuthorization)
+    .not.toHaveBeenCalled();
 });
 });

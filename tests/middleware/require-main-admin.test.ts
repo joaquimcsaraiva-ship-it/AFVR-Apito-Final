@@ -59,10 +59,11 @@ describe("requireMainAdmin", () => {
       }
     } as Request;
 
-    const res = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn()
-    } as unknown as Response;
+const res = {
+  status: jest.fn().mockReturnThis(),
+  json: jest.fn(),
+  locals: {}
+} as unknown as Response;
 
     const next = jest.fn() as NextFunction;
 
